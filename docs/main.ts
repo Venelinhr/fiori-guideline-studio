@@ -1395,9 +1395,13 @@ async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
   const [pub, list] = await Promise.all([publishedOf(slug), versionsOf(slug)]);
   const item = (text: string, hash: string, on: boolean) => { const b = h("button", "", text) as HTMLButtonElement; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on)); b.addEventListener("click", () => { closeVersionMenu(); location.hash = hash; }); return b; };
   m.replaceChildren(h("div", "mhead", title()));
-  if (pub || mainIndex.some((g) => g.slug === slug)) m.append(item(`Published ${pub || "—"}`, `#/${slug}`, !version));
-  for (const v of list) m.append(item(`${toDisplayVersion(v)} · update`, `#/${v}/${slug}`, v === version));
-  if (version && !list.includes(version)) m.append(item(`${toDisplayVersion(version)} · not saved yet`, `#/${version}/${slug}`, true));
+  // Every version, the highest number first. The highest one is marked "latest".
+  const rows: { v: string; label: string; hash: string; on: boolean }[] = [];
+  if (pub) rows.push({ v: toBranchVersion(pub), label: "published", hash: `#/${slug}`, on: !version });
+  for (const v of list) rows.push({ v, label: "update", hash: `#/${v}/${slug}`, on: v === version });
+  if (version && !list.includes(version)) rows.push({ v: version, label: "not saved yet", hash: `#/${version}/${slug}`, on: true });
+  rows.sort((x, y) => newestFirst(x.v, y.v));
+  rows.forEach((row, i) => m.append(item(`${toDisplayVersion(row.v)} · ${row.label}${i === 0 ? " · latest" : ""}`, row.hash, row.on)));
 }
 $("#verchip").addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu($("#verchip"), "up"); });
 $("#vermenu").addEventListener("click", (e) => e.stopPropagation());

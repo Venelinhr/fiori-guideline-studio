@@ -3594,9 +3594,12 @@ async function openVersionMenu(anchor, dir) {
     return b;
   };
   m.replaceChildren(h("div", "mhead", title()));
-  if (pub || mainIndex.some((g) => g.slug === slug2)) m.append(item(`Published ${pub || "\u2014"}`, `#/${slug2}`, !version));
-  for (const v of list) m.append(item(`${toDisplayVersion(v)} \xB7 update`, `#/${v}/${slug2}`, v === version));
-  if (version && !list.includes(version)) m.append(item(`${toDisplayVersion(version)} \xB7 not saved yet`, `#/${version}/${slug2}`, true));
+  const rows = [];
+  if (pub) rows.push({ v: toBranchVersion(pub), label: "published", hash: `#/${slug2}`, on: !version });
+  for (const v of list) rows.push({ v, label: "update", hash: `#/${v}/${slug2}`, on: v === version });
+  if (version && !list.includes(version)) rows.push({ v: version, label: "not saved yet", hash: `#/${version}/${slug2}`, on: true });
+  rows.sort((x, y) => newestFirst(x.v, y.v));
+  rows.forEach((row, i) => m.append(item(`${toDisplayVersion(row.v)} \xB7 ${row.label}${i === 0 ? " \xB7 latest" : ""}`, row.hash, row.on)));
 }
 $("#verchip").addEventListener("click", (e) => {
   e.stopPropagation();
