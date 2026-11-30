@@ -20,13 +20,25 @@
     }
   ],
   "status": "editor",
-  "lastCheck": {
+  "dismissed": {
     "by": "Krisi",
     "role": "editor",
-    "time": "2026-11-30T13:12:17.237Z",
-    "errors": 0,
-    "hints": 2,
-    "fixes": 0,
-    "copilot": "not asked (no pull request yet)"
-  }
+    "time": "2026-11-30T13:14:13.922Z"
+  },
+  "aiDone": [
+    "ExpandableExpandable text→Expandable text",
+    "Keyboard Navigation→Keyboard navigation",
+    "Screen Reader Support→Screen reader support",
+    "Expanding/Collapsing→Expanding/collapsing",
+    "Gestures and Mapping→Gestures and mapping",
+    "Wrapping and Truncation→Wrapping and truncation",
+    "Show Less link is added at the end to let the user collapse it back.→A Show Less link is added at the end to let you collapse it back.",
+    "the user can copy it→you can copy it",
+    "Keyboard interaction is supported through the Show More / Show Less link, which follows the keyboard behavior of the Link component.→Add a sentence on contrast, for example: The Show More and Show Less links meet the contrast requirements for text and interactive elements.",
+    "B. Less than 100 characters: Text is displayed in full and no Show More link.→B. 100 characters or less: Text is displayed in full and no Show More link.",
+    "making it easier to read and interact with the content→so that the full content is displayed in one view",
+    "Link (visual design)\nText→Remove the second 'Text' entry.",
+    "SAP Fiori for Web UI Kit /→UI Kit (Figma)",
+    "This component is available in the following libraries:→Add an inline heading (h3) 'Component availability' above this line, as required by the layout."
+  ]
 }
