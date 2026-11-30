@@ -623,3 +623,6 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .hero .breadcrumb { top: 20px; gap: 10px; align-items: center; }
 .hero h1 { top: 56px; }
 .hero .version { top: 122px; }
+
+/* The guideline and version are in the header; the work bar does not repeat them. */
+.workbar #verchip { display: none !important; }
