@@ -1066,7 +1066,7 @@ function openBlockMenu() {
   if (selBid) {
     const bid = selBid, b = B.findBlock(model, bid)?.block;
     item("add", "Add below…", "", () => openPicker({ after: bid }));
-    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit in Text dialog", "Double-click", () => openTextDialog(blockKey(b)));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2× click", () => openTextDialog(blockKey(b)));
     if (b?.type === "image") item("image", "Image settings and alt text", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
     bmenu.append(h("hr"));
     item("duplicate", "Duplicate", "⌘D", () => dupBlock(bid)); item("copy", "Copy", "⌘C", () => copyBlock(bid));
@@ -1082,7 +1082,7 @@ function openBlockMenu() {
     if (clip()) item("paste", "Paste at the end", "⌘V", () => pasteBlock({ afterSection: sid }));
     bmenu.append(h("hr"));
     item("rename", "Rename", "", () => { const el = $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${sid}:title`)}"]`); el?.focus(); });
-    item("edit", "Edit heading and level", "Double-click", () => openTextDialog(`${sid}:title`));
+    item("edit", "Edit heading", "2× click", () => openTextDialog(`${sid}:title`));
     item("duplicate", "Duplicate section", "", () => dupSection(sid));
     item("trash", "Delete section", "", () => void delSection(sid), "danger");
     bmenu.append(h("hr"));

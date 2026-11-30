@@ -442,3 +442,11 @@ svg { display: block; flex: none; }
 .iopen { display: inline-flex; align-items: center; gap: 6px; font: 600 15px var(--font); color: var(--link); text-decoration: none; }
 .iopen:hover { text-decoration: underline; }
 .isize { gap: 20px; font-size: 15px; }
+
+/* Actions menu size, matched to the AEM Universal Editor menu (236 px wide, rows about 34 px). */
+.blkmenu { width: 236px; min-width: 236px; padding: 8px; }
+.blkmenu .mhead { font: 700 14px var(--font); padding: 4px 10px 6px; }
+.blkmenu button { grid-template-columns: 20px 1fr auto; gap: 10px; font: 600 14px/20px var(--font); padding: 6px 10px; white-space: nowrap; }
+.blkmenu .mi svg { width: 20px; height: 20px; }
+.blkmenu kbd { font: 12px var(--font); }
+.blkmenu hr { margin: 4px 2px; }

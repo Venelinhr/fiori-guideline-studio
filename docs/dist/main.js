@@ -2908,7 +2908,7 @@ function openBlockMenu() {
   if (selBid) {
     const bid = selBid, b = findBlock(model, bid)?.block;
     item("add", "Add below\u2026", "", () => openPicker({ after: bid }));
-    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit in Text dialog", "Double-click", () => openTextDialog(blockKey(b)));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2\xD7 click", () => openTextDialog(blockKey(b)));
     if (b?.type === "image") item("image", "Image settings and alt text", "", () => {
       tab = "image";
       document.body.classList.add("drawer-open");
@@ -2934,7 +2934,7 @@ function openBlockMenu() {
       const el = $("#content").querySelector(`[data-key="${CSS.escape(`${sid}:title`)}"]`);
       el?.focus();
     });
-    item("edit", "Edit heading and level", "Double-click", () => openTextDialog(`${sid}:title`));
+    item("edit", "Edit heading", "2\xD7 click", () => openTextDialog(`${sid}:title`));
     item("duplicate", "Duplicate section", "", () => dupSection(sid));
     item("trash", "Delete section", "", () => void delSection(sid), "danger");
     bmenu.append(h("hr"));
