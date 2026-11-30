@@ -3713,7 +3713,9 @@ function openGuidelinesMenu(anchor) {
     m.append(b);
   }
   m.append(h("hr"));
-  const home = h("button", "", "\u2302 Start screen");
+  const home = h("button", "homeitem");
+  home.innerHTML = `${svg("home", 18)}<span>Home</span>`;
+  home.title = "Start screen";
   home.addEventListener("click", () => {
     closeVersionMenu();
     location.hash = "#/";

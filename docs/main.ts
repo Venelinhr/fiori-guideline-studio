@@ -1482,7 +1482,7 @@ function openGuidelinesMenu(anchor: HTMLElement) {
     b.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/" + g.slug; }); m.append(b);
   }
   m.append(h("hr"));
-  const home = h("button", "", "⌂ Start screen") as HTMLButtonElement; home.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/"; }); m.append(home);
+  const home = h("button", "homeitem") as HTMLButtonElement; home.innerHTML = `${svg("home", 18)}<span>Home</span>`; home.title = "Start screen"; home.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/"; }); m.append(home);
   m.hidden = false;
 }
 // Under the three cards on the start screen: your recent work, and every guideline with its versions.

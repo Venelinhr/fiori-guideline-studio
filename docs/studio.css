@@ -611,3 +611,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 #vermenu button { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 #vermenu button[aria-checked="true"]::after { content: ""; float: none; margin: 0; width: 18px; height: 18px; flex: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230064d9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* The version button sits below the guideline name, on the left. */
+.hero .version { right: auto; left: 85px; top: 120px; }
+#vermenu button.homeitem { justify-content: flex-start; gap: 10px; }
