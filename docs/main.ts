@@ -928,7 +928,8 @@ function showLanding() {
     if (pub && toBranchVersion(pub) === bv) { toast(`${d} is the published version. Type the next version.`, "err"); nV.focus(); return; }
     const from = nFrom.value ? gh.branchName(nFrom.value, s) : gh.MAIN;
     history.replaceState(null, "", `#/${bv}/${s}`);
-    load(s, bv, true, from).catch((e) => toast(`Could not start ${d}: ${(e as Error).message}`, "err"));
+    // Keep the new version in this browser at once, so a reload does not lose it (it is still not on GitHub).
+    load(s, bv, true, from).then(() => save()).catch((e) => toast(`Could not start ${d}: ${(e as Error).message}`, "err"));
   }, "go");
   nv.append(labelled("Guideline", nG), labelled("Copy from", nFrom), labelled("New version", nV), dl, nGo);
 
@@ -1026,11 +1027,19 @@ async function createGuideline(o: { name: string; slug: string; version: string;
   guidelines.push({ slug: s, title: name, draft: true });
   history.replaceState(null, "", `#/${bv}/${s}`);
   await load(s, bv, true);
+  save(); // kept in this browser until Save version
   toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
 }
 // Shown when the address names no guideline. Lists the ones that exist.
+// The header with the title and the pattern stays on every screen. Only the content below it changes.
+function plainHeader(text = "Guideline Studio") {
+  const hero = $("#hero"); hero.replaceChildren();
+  const bc = h("div", "breadcrumb"); bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Guideline Studio"));
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
+  $("#onpage-list").replaceChildren();
+}
 function showUnknown(name: string, v: string) {
-  $("#hero").replaceChildren(); $("#onpage-list").replaceChildren(); $("#saved").textContent = "";
+  plainHeader(); $("#saved").textContent = "";
   const box = $("#content"); box.replaceChildren(); const card = h("div", "missing");
   card.append(h("h2", "", `No guideline named "${name}"`), h("p", "", "Pick one of these:"));
   for (const g of guidelines) { const a = h("a", "", g.title) as HTMLAnchorElement; a.href = `#/${v ? `${v}/` : ""}${g.slug}`; card.append(a); }
@@ -1038,7 +1047,7 @@ function showUnknown(name: string, v: string) {
 }
 // Shown instead of a 404 when a version is not started yet. Starting it copies the latest published version.
 function showMissing(s: string, v: string, pub: string) {
-  $("#hero").replaceChildren(); $("#onpage-list").replaceChildren(); $("#saved").textContent = "";
+  plainHeader(); $("#saved").textContent = "";
   const box = $("#content"); box.replaceChildren();
   const card = h("div", "missing");
   const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "—";

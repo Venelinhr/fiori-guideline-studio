@@ -2423,7 +2423,7 @@ function showLanding() {
     }
     const from = nFrom.value ? branchName(nFrom.value, s) : MAIN;
     history.replaceState(null, "", `#/${bv}/${s}`);
-    load(s, bv, true, from).catch((e) => toast(`Could not start ${d}: ${e.message}`, "err"));
+    load(s, bv, true, from).then(() => save()).catch((e) => toast(`Could not start ${d}: ${e.message}`, "err"));
   }, "go");
   nv.append(labelled("Guideline", nG), labelled("Copy from", nFrom), labelled("New version", nV), dl, nGo);
   const ng = landingCard("Create a new guideline", "Start blank, copy an existing guideline, or import files from the Figma export.");
@@ -2604,11 +2604,19 @@ async function createGuideline(o) {
   guidelines.push({ slug: s, title: name, draft: true });
   history.replaceState(null, "", `#/${bv}/${s}`);
   await load(s, bv, true);
+  save();
   toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
 }
-function showUnknown(name, v) {
-  $("#hero").replaceChildren();
+function plainHeader(text = "Guideline Studio") {
+  const hero = $("#hero");
+  hero.replaceChildren();
+  const bc = h("div", "breadcrumb");
+  bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Guideline Studio"));
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
   $("#onpage-list").replaceChildren();
+}
+function showUnknown(name, v) {
+  plainHeader();
   $("#saved").textContent = "";
   const box = $("#content");
   box.replaceChildren();
@@ -2622,8 +2630,7 @@ function showUnknown(name, v) {
   box.append(card2);
 }
 function showMissing(s, v, pub) {
-  $("#hero").replaceChildren();
-  $("#onpage-list").replaceChildren();
+  plainHeader();
   $("#saved").textContent = "";
   const box = $("#content");
   box.replaceChildren();
