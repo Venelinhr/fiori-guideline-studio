@@ -754,6 +754,265 @@ function toBase64(buf) {
   return btoa(s);
 }
 
+// docs/blocks.ts
+var uid = () => Math.random().toString(36).slice(2, 10);
+var emptyText = () => "<p></p>";
+function newBlock(kind) {
+  let b;
+  switch (kind) {
+    case "title":
+      b = { type: "title", level: 4, text: "" };
+      break;
+    case "text":
+      b = { type: "text", html: emptyText() };
+      break;
+    case "image-large":
+    case "image-small":
+      b = { type: "image", ref: "", caption: "", alt: "", variant: kind === "image-large" ? "large" : "small" };
+      break;
+    case "table":
+      b = { type: "table", rows: [["Header 1", "Header 2"], ["", ""]] };
+      break;
+    case "ms-information":
+    case "ms-warning":
+      b = { type: "message-strip", style: kind === "ms-information" ? "information" : "warning", html: emptyText() };
+      break;
+    case "info-toptip":
+      b = { type: "info", infoClass: "toptip", html: emptyText() };
+      break;
+    case "columns-2":
+    case "columns-3": {
+      const n = kind === "columns-2" ? 2 : 3;
+      b = { type: "columns", columnCount: n, columns: Array.from({ length: n }, () => [{ type: "text", html: emptyText() }]) };
+      break;
+    }
+    case "dodont":
+      b = { type: "when-to-use", items: [{ doOrDont: "do", html: emptyText(), showDivider: false }, { doOrDont: "dont", html: emptyText(), showDivider: false }] };
+      break;
+    default:
+      throw new Error(`Not a block kind: ${kind}`);
+  }
+  return reId(b);
+}
+function reId(b) {
+  b.id = uid();
+  if (b.type === "columns") b.columns.forEach((col) => col.forEach(reId));
+  return b;
+}
+var cloneBlock = (b) => reId(JSON.parse(JSON.stringify(b)));
+function idsIn(b) {
+  return [b.id, ...b.type === "columns" ? b.columns.flat().flatMap(idsIn) : []];
+}
+function findBlock(m, id) {
+  for (let si = 0; si < m.sections.length; si++) {
+    const walk = (list, inColumns) => {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.id === id) return { list, index: i, si, block: b, inColumns };
+        if (b.type === "columns") for (const col of b.columns) {
+          const r2 = walk(col, true);
+          if (r2) return r2;
+        }
+      }
+      return null;
+    };
+    const r = walk(m.sections[si].blocks, false);
+    if (r) return r;
+  }
+  return null;
+}
+var sectionIndex = (m, sid) => m.sections.findIndex((s) => s.id === sid);
+var isSub2 = (s) => s.titleLevel === "h3" || s.titleLevel === "h4";
+function groupRange(m, si) {
+  const s = m.sections[si];
+  if (!s || s.noTitle || isSub2(s)) return [si, si + 1];
+  let e = si + 1;
+  while (e < m.sections.length && isSub2(m.sections[e])) e++;
+  return [si, e];
+}
+function insertAfter(m, afterId, b) {
+  const hit = findBlock(m, afterId);
+  if (!hit) return false;
+  hit.list.splice(hit.index + 1, 0, b);
+  return true;
+}
+function insertAtStart(m, sid, b) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  m.sections[si].blocks.unshift(b);
+  return true;
+}
+function removeBlock(m, id) {
+  const hit = findBlock(m, id);
+  if (!hit) return null;
+  return hit.list.splice(hit.index, 1)[0];
+}
+function moveBlock(m, id, dir) {
+  const hit = findBlock(m, id);
+  if (!hit) return false;
+  const { list, index } = hit;
+  const b = list[index];
+  if (dir === "top") {
+    if (index === 0) return false;
+    list.splice(index, 1);
+    list.unshift(b);
+    return true;
+  }
+  if (dir === "bottom") {
+    if (index === list.length - 1) return false;
+    list.splice(index, 1);
+    list.push(b);
+    return true;
+  }
+  const to = dir === "up" ? index - 1 : index + 1;
+  if (to >= 0 && to < list.length) {
+    list.splice(index, 1);
+    list.splice(to, 0, b);
+    return true;
+  }
+  if (hit.inColumns) return false;
+  const next = dir === "up" ? hit.si - 1 : hit.si + 1;
+  const target = m.sections[next];
+  if (!target) return false;
+  list.splice(index, 1);
+  if (dir === "up") target.blocks.push(b);
+  else target.blocks.unshift(b);
+  return true;
+}
+function moveBlockTo(m, id, to) {
+  const hit = findBlock(m, id);
+  if (!hit) return false;
+  const targetId = to.beforeId ?? to.afterId;
+  if (targetId && idsIn(hit.block).includes(targetId)) return false;
+  const b = hit.list.splice(hit.index, 1)[0];
+  if (to.sectionEnd) {
+    const si = sectionIndex(m, to.sectionEnd);
+    if (si < 0) {
+      hit.list.splice(hit.index, 0, b);
+      return false;
+    }
+    m.sections[si].blocks.push(b);
+    return true;
+  }
+  const t = findBlock(m, targetId);
+  if (!t) {
+    hit.list.splice(hit.index, 0, b);
+    return false;
+  }
+  t.list.splice(to.beforeId ? t.index : t.index + 1, 0, b);
+  return true;
+}
+function newSection(level2, title2) {
+  return { id: uid(), title: title2, titleLevel: level2, blocks: [newBlock("text")] };
+}
+function insertSectionAfter(m, sid, s) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  const at = s.titleLevel === "h2" ? groupRange(m, si)[1] : si + 1;
+  m.sections.splice(at, 0, s);
+  return true;
+}
+function duplicateSection(m, sid) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return null;
+  const [a, e] = groupRange(m, si);
+  const copies = m.sections.slice(a, e).map((s) => {
+    const c = JSON.parse(JSON.stringify(s));
+    c.id = uid();
+    c.blocks.forEach(reId);
+    delete c.aemPath;
+    delete c.titlePath;
+    delete c.childPaths;
+    delete c.parentAemPath;
+    return c;
+  });
+  copies[0].title = `${copies[0].title} (copy)`;
+  m.sections.splice(e, 0, ...copies);
+  return copies[0];
+}
+function moveSection(m, sid, dir) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  const secs = m.sections;
+  const [a, e] = groupRange(m, si);
+  const s = secs[si];
+  if (isSub2(s)) {
+    const to = dir === "up" ? si - 1 : si + 1;
+    if (to < 0 || to >= secs.length || secs[to].noTitle) return false;
+    secs.splice(si, 1);
+    secs.splice(to, 0, s);
+    return true;
+  }
+  const group = secs.slice(a, e);
+  if (dir === "up") {
+    let p = a - 1;
+    while (p >= 0 && isSub2(secs[p])) p--;
+    if (p < 0 || secs[p].noTitle) return false;
+    secs.splice(a, group.length);
+    secs.splice(p, 0, ...group);
+    return true;
+  }
+  if (e >= secs.length) return false;
+  const [, ne] = groupRange(m, e);
+  secs.splice(a, group.length);
+  secs.splice(ne - group.length, 0, ...group);
+  return true;
+}
+function moveSectionTo(m, sid, beforeSid) {
+  const si = sectionIndex(m, sid);
+  if (si < 0 || sid === beforeSid) return false;
+  const secs = m.sections;
+  const [a, e] = groupRange(m, si);
+  const group = secs.splice(a, e - a);
+  if (beforeSid && group.some((g) => g.id === beforeSid)) {
+    secs.splice(a, 0, ...group);
+    return false;
+  }
+  const at = beforeSid ? secs.findIndex((s) => s.id === beforeSid) : secs.length;
+  secs.splice(at < 0 ? secs.length : at, 0, ...group);
+  return true;
+}
+var isMarker = (b) => b?.type === "text" && /^\s*(<p>)?\s*\[\/?(internal|external)_only\]\s*(<\/p>)?\s*$/i.test(b.html ?? "");
+
+// docs/components.ts
+var COMPONENTS = [
+  { name: "Section heading (H2)", group: "Default Content", kind: "section-h2", hint: "AEM Section: a new section with its own entry in On this page" },
+  { name: "Sub-heading (H3)", group: "Default Content", kind: "section-h3", hint: "A sub-section inside the current section" },
+  { name: "Title (H4)", group: "Default Content", kind: "title", hint: "AEM Title: a small heading inside a section or a column" },
+  { name: "Image \u2013 wide", group: "Default Content", kind: "image-large", hint: "AEM Image: full width, with caption and alt text" },
+  { name: "Image \u2013 small", group: "Default Content", kind: "image-small", hint: "AEM Image: smaller, with caption and alt text" },
+  { name: "Text", group: "Blocks", kind: "text", hint: "Paragraphs, headings, lists and links" },
+  { name: "Table", group: "Blocks", kind: "table", hint: "Header row and rows" },
+  { name: "Message Strip \u2013 information", group: "Blocks", kind: "ms-information" },
+  { name: "Message Strip \u2013 warning", group: "Blocks", kind: "ms-warning" },
+  { name: "Info \u2013 Top tips", group: "Blocks", kind: "info-toptip", hint: "AEM Info box" },
+  { name: "Columns \u2013 2", group: "Blocks", kind: "columns-2" },
+  { name: "Columns \u2013 3", group: "Blocks", kind: "columns-3" },
+  { name: "When to use (Do / Don't)", group: "Blocks", kind: "dodont" },
+  // Other AEM components of the design-system section. The sender cannot write them yet.
+  { name: "Button", group: "Default Content" },
+  { name: "Accordion", group: "Blocks" },
+  { name: "Annotations", group: "Blocks" },
+  { name: "Cards", group: "Blocks" },
+  { name: "Carousel", group: "Blocks" },
+  { name: "Code Examples", group: "Blocks" },
+  { name: "Design System Hero", group: "Blocks" },
+  { name: "Embed", group: "Blocks" },
+  { name: "Error", group: "Blocks" },
+  { name: "Figma Embed", group: "Blocks" },
+  { name: "Hero", group: "Blocks" },
+  { name: "Lightbox", group: "Blocks" },
+  { name: "Link List", group: "Blocks" },
+  { name: "Overview Page List", group: "Blocks" },
+  { name: "Page Tabs", group: "Blocks" },
+  { name: "Product List", group: "Blocks" },
+  { name: "Promo Tiles", group: "Blocks" },
+  { name: "Quote", group: "Blocks" },
+  { name: "Search", group: "Blocks" },
+  { name: "Search Global", group: "Blocks" },
+  { name: "Tiles", group: "Blocks" }
+];
+
 // checks/rules.ts
 var ENT3 = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 var plain2 = (h2) => h2.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENT3[m]).replace(/&nbsp;/g, "\xA0").trim();
@@ -837,7 +1096,7 @@ var store = { get: (k) => {
 } };
 var now = () => (/* @__PURE__ */ new Date()).toISOString();
 var when = (t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-var uid = () => Math.random().toString(36).slice(2, 10);
+var uid2 = () => Math.random().toString(36).slice(2, 10);
 var branch = MAIN;
 var version = "";
 var docRef = {};
@@ -985,7 +1244,7 @@ function collect(m) {
   return out;
 }
 var esc3 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-var BLOCK = /* @__PURE__ */ new Set(["p", "div", "ul", "ol", "h3", "h4"]);
+var BLOCK = /* @__PURE__ */ new Set(["p", "div", "ul", "ol", "h2", "h3", "h4", "h5", "h6"]);
 function clean(html, inline = false) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const out = (n) => {
@@ -1007,8 +1266,15 @@ function clean(html, inline = false) {
       }
       case "br":
         return "<br>";
+      case "u":
+      case "sup":
+      case "sub":
+        return inner.trim() ? `<${tag}>${inner}</${tag}>` : inner;
+      case "h2":
       case "h3":
       case "h4":
+      case "h5":
+      case "h6":
         return inline ? inner : inner.trim() ? `<${tag}>${inner}</${tag}>` : "";
       // an inline heading, for example Component availability
       case "p":
@@ -1140,6 +1406,12 @@ function badgeEl(raw) {
   return t;
 }
 function blockEl(b) {
+  const el = blockInner(b);
+  el.dataset.bid = b.id;
+  el.classList.add("blk");
+  return el;
+}
+function blockInner(b) {
   switch (b.type) {
     case "title":
       return fieldEl(`${b.id}:text`, `h${Math.min(Math.max(Math.round(b.level) || 4, 2), 6)}`, "Heading");
@@ -1248,7 +1520,7 @@ function renderPage() {
   let body = null, first = true;
   for (const s of model.sections) {
     if (s.noTitle) {
-      s.blocks.forEach((b) => content.append(blockEl(b)));
+      s.blocks.forEach((b) => content.append(blockEl(b), insLine({ after: b.id })));
       continue;
     }
     if (s.titleLevel === "h3" || s.titleLevel === "h4") {
@@ -1259,8 +1531,9 @@ function renderPage() {
         content.append(sec2);
       }
       const sub = h("div", `sub ${s.titleLevel}`);
-      sub.append(fieldEl(`${s.id}:title`, s.titleLevel, "Heading"));
-      s.blocks.forEach((b) => sub.append(blockEl(b)));
+      sub.dataset.sid = s.id;
+      sub.append(fieldEl(`${s.id}:title`, s.titleLevel, "Heading"), insLine({ start: s.id }));
+      s.blocks.forEach((b) => sub.append(blockEl(b), insLine({ after: b.id })));
       body.append(sub);
       continue;
     }
@@ -1272,16 +1545,34 @@ function renderPage() {
     sec.append(fieldEl(`${s.id}:title`, "h2", "Heading"));
     body = h("div", "sec-body");
     sec.append(body);
-    s.blocks.forEach((b) => body.append(blockEl(b)));
+    body.append(insLine({ start: s.id }));
+    s.blocks.forEach((b) => body.append(blockEl(b), insLine({ after: b.id })));
     content.append(sec);
     const a = h("a", "op-item", s.title);
     a.href = `#sec-${s.id}`;
     a.dataset.sid = s.id;
+    a.draggable = !locked();
     nav.append(a);
   }
+  const lastSec = model.sections.filter((x) => !x.noTitle).pop();
+  if (lastSec) content.append(insLine({ afterSection: lastSec.id }, true));
   window.scrollTo(0, y);
   flag();
   spy();
+  markSel();
+}
+function insLine(t, section = false) {
+  const d = h("div", section ? "ins sec editonly" : "ins editonly");
+  if (locked()) {
+    d.hidden = true;
+    return d;
+  }
+  const b = h("button", "", section ? "+ Add a section or block" : "+");
+  b.type = "button";
+  b.title = section ? "Add a section or block here" : "Add a block here";
+  d.dataset.t = JSON.stringify(t);
+  d.append(b);
+  return d;
 }
 function spy() {
   const items = [...document.querySelectorAll("#onpage-list .op-item")];
@@ -1335,7 +1626,7 @@ function commit(key, val, kind = "edit") {
   if (!f || locked()) return;
   const old = f.get();
   if (old === val) return refreshField(key);
-  if (suggesting() && kind !== "restore") review.suggestions.push({ id: uid(), key, label: f.label, section: f.section, old, new: val, author: me(), time: now(), status: "open" });
+  if (suggesting() && kind !== "restore") review.suggestions.push({ id: uid2(), key, label: f.label, section: f.section, old, new: val, author: me(), time: now(), status: "open" });
   else {
     f.set(val);
     log(f, old, val, kind);
@@ -1582,7 +1873,7 @@ var btn = (text, fn, cls = "small") => {
 };
 function renderSide() {
   const ch = changesVsBaseline();
-  const counts = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false] };
+  const counts = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll("#tabs button").forEach((b) => {
     const id = b.dataset.tab;
     b.classList.toggle("on", id === tab);
@@ -1672,7 +1963,7 @@ function renderSide() {
     }));
     p.append(s);
     if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
-    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by" };
+    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
     for (const x of list) {
       const f = F.get(x.key);
       const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
@@ -1696,6 +1987,7 @@ function renderSide() {
     }
   }
   if (tab === "aem") renderAem(p);
+  if (tab === "image") renderImagePanel(p);
   if (tab === "jira") {
     const inp = h("input", "jirakey");
     inp.placeholder = "Jira key, for example FIORIDESIGN-17845";
@@ -2073,11 +2365,22 @@ page.addEventListener("click", (e) => {
   }
   const a = t.closest("a");
   if (a && t.closest("[contenteditable=true]")) e.preventDefault();
-  const box = t.closest(".imgbox");
-  if (box && !locked()) {
-    pickFor = box.dataset.img;
-    $("#file").click();
+  const ins = t.closest(".ins");
+  if (ins) {
+    openPicker(JSON.parse(ins.dataset.t));
+    return;
   }
+  const blk = t.closest("#content [data-bid]");
+  if (blk) {
+    if (blk.dataset.bid !== selBid) selectBlock(blk.dataset.bid);
+    return;
+  }
+  const sec = t.closest("#content [data-sid]");
+  if (sec) {
+    if (sec.dataset.sid !== selSid) selectSection(sec.dataset.sid);
+    return;
+  }
+  if (t.closest("#content")) clearSel();
 });
 var pickFor = "";
 var findImage = (id) => {
@@ -2154,6 +2457,934 @@ $("#tabs").addEventListener("click", (e) => {
   store.set("tab", tab);
   renderSide();
 });
+var selBid = "";
+var selSid = "";
+var KIND_LABEL = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
+var chip = h("div", "blkchip");
+chip.hidden = true;
+var grip = h("span", "grip", "\u22EE\u22EE");
+grip.draggable = true;
+grip.title = "Drag to move";
+var chipBtn = h("button", "chipbtn");
+chipBtn.type = "button";
+chipBtn.title = "Actions";
+chip.append(grip, chipBtn);
+var bar = h("div", "blkbar");
+bar.hidden = true;
+bar.setAttribute("role", "toolbar");
+bar.setAttribute("aria-label", "Block actions");
+var bmenu = h("div", "rolemenu vermenu blkmenu");
+bmenu.hidden = true;
+bmenu.setAttribute("role", "menu");
+var dropline = h("div", "dropline");
+dropline.hidden = true;
+document.body.append(chip, bar, bmenu, dropline);
+var selEl = () => {
+  const c = $("#content");
+  if (!c) return null;
+  return selBid ? c.querySelector(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector(`[data-sid="${CSS.escape(selSid)}"]`) : null;
+};
+var secOf = (bid) => {
+  const hit = findBlock(model, bid);
+  return hit ? model.sections[hit.si] : null;
+};
+var secName = (s) => s ? s.noTitle ? "Top of the page" : s.title : "";
+function h2Of(sid) {
+  let i = sectionIndex(model, sid);
+  const secs = model.sections;
+  while (i > 0 && (secs[i].titleLevel === "h3" || secs[i].titleLevel === "h4")) i--;
+  return secs[i];
+}
+function selectBlock(bid) {
+  selBid = bid;
+  selSid = "";
+  showSel();
+}
+function selectSection(sid) {
+  selSid = sid;
+  selBid = "";
+  showSel();
+}
+function clearSel() {
+  selBid = selSid = "";
+  showSel();
+}
+function markSel() {
+  document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
+  const el = selEl();
+  if (!el) {
+    if (selBid || selSid) {
+      selBid = selSid = "";
+    }
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  el.classList.add("selected");
+  place();
+}
+function showSel() {
+  bmenu.hidden = true;
+  if (onLanding || !model) {
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  const el = selEl();
+  if (!el) {
+    selBid = selSid = "";
+    markSel();
+    if (tab === "image") renderSide();
+    return;
+  }
+  let label = "Section";
+  if (selBid) {
+    const hit = findBlock(model, selBid);
+    label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block";
+  } else {
+    const s = model.sections[sectionIndex(model, selSid)];
+    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
+  }
+  chipBtn.textContent = `${label} \u25BE`;
+  buildBar();
+  markSel();
+  const img = selBid && findBlock(model, selBid)?.block.type === "image";
+  if (img) {
+    tab = "image";
+    document.body.classList.add("drawer-open");
+    renderSide();
+  } else if (tab === "image") renderSide();
+}
+var placing = 0;
+function place() {
+  const el = selEl();
+  if (!el) {
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  const r = el.getBoundingClientRect(), vh = window.innerHeight - 64;
+  const off = r.bottom < 20 || r.top > vh || locked();
+  chip.hidden = bar.hidden = off;
+  if (off) return;
+  chip.style.left = `${Math.max(4, r.left)}px`;
+  chip.style.top = `${Math.max(4, r.top - 30)}px`;
+  const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
+  const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
+  bar.style.left = `${Math.min(r.right + 12, edge - bw)}px`;
+  const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
+  bar.style.top = `${Math.min(top, vh - bh)}px`;
+}
+var schedulePlace = () => {
+  if (!placing) placing = requestAnimationFrame(() => {
+    placing = 0;
+    place();
+  });
+};
+window.addEventListener("scroll", schedulePlace, { passive: true });
+window.addEventListener("resize", schedulePlace);
+function barBtn(glyph, title2, fn, cls = "") {
+  const b = h("button", cls, glyph);
+  b.type = "button";
+  b.title = title2;
+  b.setAttribute("aria-label", title2);
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    fn();
+  });
+  return b;
+}
+function buildBar() {
+  bar.replaceChildren();
+  if (selBid) {
+    const hit = findBlock(model, selBid);
+    if (!hit) return;
+    const t = hit.block.type;
+    bar.append(
+      barBtn("\u2295", "Add below", () => openPicker({ after: selBid })),
+      h("hr"),
+      barBtn("\u29C9", "Duplicate (\u2318D)", () => dupBlock(selBid)),
+      barBtn("\u2B1A", "Copy (\u2318C)", () => copyBlock(selBid)),
+      barBtn("\u2191", "Move up (\u2325\u2191)", () => moveBlk(selBid, "up")),
+      barBtn("\u2193", "Move down (\u2325\u2193)", () => moveBlk(selBid, "down"))
+    );
+    if (t === "image") bar.append(barBtn("ALT", "Image settings and alt text", () => {
+      tab = "image";
+      document.body.classList.add("drawer-open");
+      renderSide();
+    }, "txtbtn"));
+    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("\u270E", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
+    bar.append(barBtn("\u{1F5D1}", "Delete (\u21E7\u232B)", () => delBlock(selBid), "danger"));
+  } else if (selSid) {
+    bar.append(
+      barBtn("\u2295", "Add a block at the start of this section", () => openPicker({ start: selSid })),
+      barBtn("\xA7", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
+      h("hr"),
+      barBtn("\u29C9", "Duplicate section", () => dupSection(selSid)),
+      barBtn("\u2191", "Move section up", () => moveSec(selSid, "up")),
+      barBtn("\u2193", "Move section down", () => moveSec(selSid, "down")),
+      barBtn("\u{1F5D1}", "Delete section", () => delSection(selSid), "danger")
+    );
+  }
+}
+var blockKey = (b) => b.type === "title" ? `${b.id}:text` : `${b.id}:html`;
+function guard() {
+  if (locked()) {
+    toast("This version is approved and locked. Start a new update to change its structure.", "err");
+    return false;
+  }
+  return true;
+}
+function structChange(what, section, key, mutate) {
+  if (!guard()) return false;
+  if (mutate() === false) return false;
+  review.history.push({ key, label: "Structure", section, old: "", new: what, author: me(), time: now(), kind: "structure" });
+  changed();
+  return true;
+}
+function confirmBox(msg, ok = "Delete") {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "gate";
+    const row = h("div", "row");
+    const end = (v) => {
+      d.close();
+      d.remove();
+      resolve(v);
+    };
+    row.append(btn(ok, () => end(true), "small danger"), btn("Cancel", () => end(false), "small"));
+    d.append(h("p", "", msg), row);
+    d.addEventListener("cancel", () => end(false));
+    document.body.append(d);
+    d.showModal();
+  });
+}
+function hasContent(b) {
+  if (b.type === "image") return true;
+  if (b.type === "columns") return b.columns.flat().some(hasContent);
+  const raw = b.type === "title" ? b.text : b.type === "table" ? b.rows.flat().join(" ") : b.type === "when-to-use" ? b.items.map((i) => i.html).join(" ") : b.html ?? "";
+  return !!String(raw ?? "").replace(/<[^>]+>/g, "").trim();
+}
+function imageNameFor(b) {
+  let n = 0;
+  for (const s of model.sections) {
+    const walk = (bs) => bs.forEach((x) => {
+      if (x.type === "image") n++;
+      if (x.type === "columns") x.columns.forEach(walk);
+    });
+    walk(s.blocks);
+  }
+  return `${String(n + 1).padStart(2, "0")}_${title()}_New image ${b.id}_v${shownVersion() || "1.000"}`;
+}
+async function copyImageFile(from, to) {
+  const p = `content/${slug2}/${imageFile(to)}`;
+  const have = pending.get(from.path);
+  const buf = have ? null : await readBinary(from.path, from.ref).catch(() => void 0);
+  if (!have && !buf) return;
+  pending.set(p, have ? { ...have } : { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  renderPage();
+}
+function renameImages(b, fromSlug, fromRef) {
+  const walk = (x) => {
+    if (x.type === "image") {
+      const src = { path: `content/${fromSlug}/${imageFile(x)}`, ref: fromRef };
+      x.figmaName = imageNameFor(x);
+      void copyImageFile(src, x);
+    }
+    if (x.type === "columns") x.columns.flat().forEach(walk);
+  };
+  walk(b);
+}
+function dupBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It is not copied.", "err");
+    return;
+  }
+  const copy = cloneBlock(hit.block);
+  if (structChange(`duplicated a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${copy.id}:block`, () => {
+    hit.list.splice(hit.index + 1, 0, copy);
+    renameImages(copy, slug2, branch);
+  })) selectBlock(copy.id);
+}
+var CLIP = "blockclip";
+function copyBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  store.set(CLIP, JSON.stringify({ slug: slug2, ref: branch, block: hit.block }));
+  toast(`${KIND_LABEL[hit.block.type] ?? "Block"} copied. Use Paste (\u2318V or the picker) to put it in.`, "ok");
+}
+var clip = () => {
+  try {
+    return JSON.parse(store.get(CLIP) || "null");
+  } catch {
+    return null;
+  }
+};
+function pasteBlock(t) {
+  const c = clip();
+  if (!c) {
+    toast("Nothing copied yet. Select a block and use Copy.", "err");
+    return;
+  }
+  const b = cloneBlock(c.block);
+  renameImages(b, c.slug, c.ref);
+  const where = t.after ? secOf(t.after) : model.sections[sectionIndex(model, t.start ?? t.afterSection)];
+  if (structChange(`pasted a ${KIND_LABEL[b.type] ?? "block"}`, secName(where), `${b.id}:block`, () => putBlock(b, t))) selectBlock(b.id);
+}
+function putBlock(b, t) {
+  if (t.after) return insertAfter(model, t.after, b);
+  if (t.start) return insertAtStart(model, t.start, b);
+  const si = sectionIndex(model, t.afterSection);
+  if (si < 0) return false;
+  model.sections[si].blocks.push(b);
+  return true;
+}
+async function delBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit || !guard()) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It cannot be deleted.", "err");
+    return;
+  }
+  const name = KIND_LABEL[hit.block.type] ?? "block";
+  if (hasContent(hit.block) && !await confirmBox(`Delete this ${name}? You can undo it with \u21B6.`)) return;
+  const ids = idsIn(hit.block);
+  const next = hit.list[hit.index + 1]?.id ?? hit.list[hit.index - 1]?.id ?? "";
+  structChange(`deleted a ${name}`, secName(model.sections[hit.si]), `${bid}:block`, () => {
+    removeBlock(model, bid);
+    const gone = review.suggestions.filter((s) => s.status === "open" && ids.some((id) => s.key.startsWith(`${id}:`)));
+    gone.forEach((s) => {
+      s.status = "rejected";
+      s.by = me();
+      s.byTime = now();
+    });
+  });
+  if (next) selectBlock(next);
+  else clearSel();
+}
+function moveBlk(bid, dir) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It stays in place.", "err");
+    return;
+  }
+  const words = { up: "up", down: "down", top: "to the top", bottom: "to the bottom" }[dir];
+  if (!structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"} ${words}`, secName(model.sections[hit.si]), `${bid}:block`, () => moveBlock(model, bid, dir))) {
+    toast("It cannot move further.", "err");
+    return;
+  }
+  selectBlock(bid);
+}
+async function delSection(sid) {
+  const si = sectionIndex(model, sid);
+  if (si < 0 || !guard()) return;
+  const s = model.sections[si];
+  const required = (rules2?.requiredSections ?? []).some((r) => r.toLowerCase() === String(s.title).toLowerCase());
+  if (!await confirmBox(`Delete the section "${s.title}"${s.titleLevel === "h2" || !s.titleLevel ? " with its sub-sections" : ""}?${required ? " It is a required section: the check will show an error." : ""} You can undo it with \u21B6.`)) return;
+  structChange(`deleted the section "${s.title}"`, s.title, `${sid}:section`, () => {
+    const [a, e] = groupRange(model, si);
+    const gone = model.sections.splice(a, e - a);
+    const ids = gone.flatMap((g) => [g.id, ...g.blocks.flatMap(idsIn)]);
+    review.suggestions.filter((x) => x.status === "open" && ids.some((id) => x.key.startsWith(`${id}:`))).forEach((x) => {
+      x.status = "rejected";
+      x.by = me();
+      x.byTime = now();
+    });
+  });
+  clearSel();
+}
+function dupSection(sid) {
+  const s = model.sections[sectionIndex(model, sid)];
+  if (!s) return;
+  let copy = null;
+  if (structChange(`duplicated the section "${s.title}"`, s.title, `${sid}:section`, () => {
+    copy = duplicateSection(model, sid);
+    if (!copy) return false;
+    copy.blocks.forEach((b) => renameImages(b, slug2, branch));
+  })) selectSection(copy.id);
+}
+function moveSec(sid, dir) {
+  const s = model.sections[sectionIndex(model, sid)];
+  if (!s) return;
+  if (!structChange(`moved the section "${s.title}" ${dir}`, s.title, `${sid}:section`, () => moveSection(model, sid, dir))) {
+    toast("It cannot move further.", "err");
+    return;
+  }
+  selectSection(sid);
+}
+function openBlockMenu() {
+  if (!bmenu.hidden) {
+    bmenu.hidden = true;
+    return;
+  }
+  const r = chip.getBoundingClientRect();
+  bmenu.style.left = `${r.left}px`;
+  bmenu.style.top = `${r.bottom + 4}px`;
+  bmenu.style.bottom = "auto";
+  bmenu.replaceChildren(h("div", "mhead", "Actions"));
+  const item = (text, keys, fn, cls = "") => {
+    const b = h("button", cls);
+    b.type = "button";
+    b.append(h("span", "", text), h("kbd", "", keys));
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      bmenu.hidden = true;
+      fn();
+    });
+    bmenu.append(b);
+  };
+  if (selBid) {
+    const bid = selBid, b = findBlock(model, bid)?.block;
+    item("Add below\u2026", "", () => openPicker({ after: bid }));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("Edit in Text dialog", "dbl-click", () => openTextDialog(blockKey(b)));
+    if (b?.type === "image") item("Image settings and alt text", "", () => {
+      tab = "image";
+      document.body.classList.add("drawer-open");
+      renderSide();
+    });
+    bmenu.append(h("hr"));
+    item("Duplicate", "\u2318D", () => dupBlock(bid));
+    item("Copy", "\u2318C", () => copyBlock(bid));
+    if (clip()) item("Paste below", "\u2318V", () => pasteBlock({ after: bid }));
+    item("Delete", "\u21E7\u232B", () => void delBlock(bid), "danger");
+    bmenu.append(h("hr"));
+    item("Move up", "\u2325\u2191", () => moveBlk(bid, "up"));
+    item("Move down", "\u2325\u2193", () => moveBlk(bid, "down"));
+    item("Move to top", "\u21E7\u2325\u2191", () => moveBlk(bid, "top"));
+    item("Move to bottom", "\u21E7\u2325\u2193", () => moveBlk(bid, "bottom"));
+  } else if (selSid) {
+    const sid = selSid;
+    item("Add a block at the start\u2026", "", () => openPicker({ start: sid }));
+    item("Add a section below\u2026", "", () => openPicker({ afterSection: sid }, "Default Content"));
+    if (clip()) item("Paste at the end", "\u2318V", () => pasteBlock({ afterSection: sid }));
+    bmenu.append(h("hr"));
+    item("Rename", "", () => {
+      const el = $("#content").querySelector(`[data-key="${CSS.escape(`${sid}:title`)}"]`);
+      el?.focus();
+    });
+    item("Duplicate section", "", () => dupSection(sid));
+    item("Delete section", "", () => void delSection(sid), "danger");
+    bmenu.append(h("hr"));
+    item("Move section up", "", () => moveSec(sid, "up"));
+    item("Move section down", "", () => moveSec(sid, "down"));
+  }
+  bmenu.hidden = false;
+}
+chipBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  openBlockMenu();
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".blkmenu")) bmenu.hidden = true;
+});
+var picker = document.createElement("dialog");
+picker.className = "picker";
+document.body.append(picker);
+function openPicker(t, group = "All") {
+  if (!guard()) return;
+  let g = group, q = "";
+  const search = h("input");
+  search.type = "search";
+  search.placeholder = "Search component";
+  search.id = "pick-search";
+  search.setAttribute("aria-label", "Search component");
+  const tabs = h("div", "ptabs"), list = h("div", "plist");
+  const draw = () => {
+    const match = (c) => !q || c.name.toLowerCase().includes(q);
+    tabs.replaceChildren();
+    for (const name of ["All", "Default Content", "Blocks"]) {
+      const n = COMPONENTS.filter((c) => (name === "All" || c.group === name) && match(c)).length;
+      const b = h("button", name === g ? "on" : "");
+      b.type = "button";
+      b.append(h("span", "", name), h("span", "cnt", String(n)));
+      b.addEventListener("click", () => {
+        g = name;
+        draw();
+      });
+      tabs.append(b);
+    }
+    list.replaceChildren();
+    const c0 = clip();
+    if (c0 && (!q || "paste".includes(q))) {
+      const p = h("button", "pitem");
+      p.type = "button";
+      p.append(h("strong", "", `Paste copied ${KIND_LABEL[c0.block.type] ?? "block"}`), h("span", "phint", "From your last Copy"));
+      p.addEventListener("click", () => {
+        picker.close();
+        pasteBlock(t);
+      });
+      list.append(p);
+    }
+    for (const c of COMPONENTS.filter((x) => (g === "All" || x.group === g) && match(x))) {
+      const b = h("button", c.kind ? "pitem" : "pitem off");
+      b.type = "button";
+      b.append(h("strong", "", c.name), h("span", "phint", c.kind ? c.hint ?? "" : "Not in the AEM sender yet"));
+      if (c.kind) b.addEventListener("click", () => {
+        picker.close();
+        addKind(c.kind, c.name, t);
+      });
+      else {
+        b.disabled = true;
+        b.title = "The GitHub\u2192AEM sender cannot write this component yet.";
+      }
+      list.append(b);
+    }
+    if (!list.children.length) list.append(h("p", "muted", "No component with this name."));
+  };
+  search.addEventListener("input", () => {
+    q = search.value.trim().toLowerCase();
+    draw();
+  });
+  const head = h("div", "phead");
+  head.append(search, btn("\u2715", () => picker.close(), "small"));
+  const body = h("div", "pbody");
+  body.append(tabs, list);
+  picker.replaceChildren(head, body);
+  draw();
+  picker.showModal();
+  search.focus();
+}
+picker.addEventListener("click", (e) => {
+  if (e.target === picker) picker.close();
+});
+function addKind(kind, name, t) {
+  const anchorSid = t.after ? secOf(t.after)?.id : t.start ?? t.afterSection;
+  if (kind === "section-h2" || kind === "section-h3") {
+    if (kind === "section-h3" && /^related links/i.test(h2Of(anchorSid)?.title ?? "")) {
+      toast("Related Links has a fixed layout without sub-sections. Add links inside its columns.", "err");
+      return;
+    }
+    const s = newSection(kind === "section-h2" ? "h2" : "h3", kind === "section-h2" ? "New section" : "New sub-section");
+    if (structChange(`added ${name}`, s.title, `${s.id}:section`, () => insertSectionAfter(model, anchorSid, s))) {
+      selectSection(s.id);
+      $("#content").querySelector(`[data-key="${CSS.escape(`${s.id}:title`)}"]`)?.focus();
+    }
+    return;
+  }
+  const b = newBlock(kind);
+  const walk = (x) => {
+    if (x.type === "image") x.figmaName = imageNameFor(x);
+    if (x.type === "columns") x.columns.flat().forEach(walk);
+  };
+  walk(b);
+  if (!structChange(`added ${name}`, secName(model.sections[sectionIndex(model, anchorSid)]), `${b.id}:block`, () => putBlock(b, t))) return;
+  selectBlock(b.id);
+  if (b.type !== "image") $("#content").querySelector(`[data-bid="${CSS.escape(b.id)}"] [data-key]`)?.focus();
+}
+var drag = null;
+var dropTo = null;
+function endDrag() {
+  drag = null;
+  dropTo = null;
+  dropline.hidden = true;
+  document.body.classList.remove("dragging");
+}
+grip.addEventListener("dragstart", (e) => {
+  if (!guard()) {
+    e.preventDefault();
+    return;
+  }
+  drag = selBid ? { bid: selBid } : { sid: selSid };
+  bmenu.hidden = true;
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "guideline-move");
+  document.body.classList.add("dragging");
+});
+grip.addEventListener("dragend", endDrag);
+function showLine(r, y) {
+  dropline.hidden = false;
+  dropline.style.left = `${r.left}px`;
+  dropline.style.width = `${r.width}px`;
+  dropline.style.top = `${y - 2}px`;
+}
+function nextGroupSid(sid) {
+  const si = sectionIndex(model, sid);
+  const [, e] = groupRange(model, si);
+  return model.sections[e]?.id ?? null;
+}
+var contentEl = $("#content");
+contentEl.addEventListener("dragover", (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const t = e.target;
+  const dragged = selEl();
+  if (drag.bid) {
+    const tb = t.closest("[data-bid]");
+    if (tb && dragged && (tb === dragged || dragged.contains(tb))) {
+      dropTo = null;
+      dropline.hidden = true;
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
+    if (tb) {
+      const r = tb.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+      dropTo = before2 ? { beforeId: tb.dataset.bid } : { afterId: tb.dataset.bid };
+      showLine(r, before2 ? r.top : r.bottom);
+      return;
+    }
+    const ts = t.closest("[data-sid]");
+    if (ts) {
+      const r = ts.getBoundingClientRect();
+      dropTo = { sectionEnd: ts.dataset.sid };
+      showLine(r, r.bottom);
+      return;
+    }
+  } else if (drag.sid) {
+    const ts = t.closest("section.sec[data-sid], .sub[data-sid]");
+    if (ts && ts.dataset.sid !== drag.sid) {
+      const r = ts.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+      dropTo = { beforeSid: before2 ? ts.dataset.sid : nextGroupSid(ts.dataset.sid) };
+      showLine(r, before2 ? r.top : r.bottom);
+      return;
+    }
+  }
+  dropTo = null;
+  dropline.hidden = true;
+});
+contentEl.addEventListener("drop", (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const d = drag, to = dropTo;
+  endDrag();
+  if (!to) return;
+  if (d.bid) {
+    const hit = findBlock(model, d.bid);
+    if (!hit) return;
+    if (isMarker(hit.block)) {
+      toast("This marker belongs to the Related Links layout. It stays in place.", "err");
+      return;
+    }
+    if (structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${d.bid}:block`, () => moveBlockTo(model, d.bid, to))) selectBlock(d.bid);
+  } else if (d.sid && to.beforeSid !== void 0) {
+    const s = model.sections[sectionIndex(model, d.sid)];
+    if (structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => moveSectionTo(model, d.sid, to.beforeSid ?? null))) selectSection(d.sid);
+  }
+});
+var navList = $("#onpage-list");
+navList.addEventListener("dragstart", (e) => {
+  const a = e.target.closest(".op-item");
+  if (!a || !guard()) {
+    e.preventDefault();
+    return;
+  }
+  drag = { sid: a.dataset.sid };
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "guideline-move");
+});
+navList.addEventListener("dragover", (e) => {
+  if (!drag?.sid) return;
+  e.preventDefault();
+  const a = e.target.closest(".op-item");
+  if (!a || a.dataset.sid === drag.sid) {
+    dropTo = null;
+    dropline.hidden = true;
+    return;
+  }
+  const r = a.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+  dropTo = { beforeSid: before2 ? a.dataset.sid : nextGroupSid(a.dataset.sid) };
+  showLine(r, before2 ? r.top : r.bottom);
+});
+navList.addEventListener("drop", (e) => {
+  if (!drag?.sid) return;
+  e.preventDefault();
+  const d = drag, to = dropTo;
+  endDrag();
+  if (!to || to.beforeSid === void 0) return;
+  const s = model.sections[sectionIndex(model, d.sid)];
+  structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => moveSectionTo(model, d.sid, to.beforeSid ?? null));
+});
+navList.addEventListener("dragend", endDrag);
+document.addEventListener("keydown", (e) => {
+  if (!selBid && !selSid) return;
+  const typing = !!e.target.closest?.("[contenteditable=true], input, textarea, select, dialog");
+  if (e.key === "Escape" && !typing) {
+    clearSel();
+    return;
+  }
+  if (typing || onLanding) return;
+  const cmd = e.metaKey || e.ctrlKey;
+  if (selBid) {
+    if (cmd && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      dupBlock(selBid);
+    } else if (cmd && e.key.toLowerCase() === "c" && !String(getSelection() ?? "")) {
+      e.preventDefault();
+      copyBlock(selBid);
+    } else if (cmd && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      pasteBlock({ after: selBid });
+    } else if (e.shiftKey && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault();
+      void delBlock(selBid);
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      moveBlk(selBid, e.shiftKey ? "top" : "up");
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      moveBlk(selBid, e.shiftKey ? "bottom" : "down");
+    } else if (e.key === "Enter") {
+      const el = selEl()?.querySelector("[data-key][contenteditable=true]") ?? (selEl()?.matches("[data-key]") ? selEl() : null);
+      if (el) {
+        e.preventDefault();
+        el.focus();
+      }
+    }
+  } else if (selSid) {
+    if (cmd && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      pasteBlock({ afterSection: selSid });
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      moveSec(selSid, "up");
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      moveSec(selSid, "down");
+    }
+  }
+});
+var tdlg = document.createElement("dialog");
+tdlg.className = "textdlg";
+document.body.append(tdlg);
+var SPECIAL = ["\u2013", "\u2014", "\u201C", "\u201D", "\u2018", "\u2019", "\u2026", "\xD7", "\u2192", "\u2190", "\u2191", "\u2193", "\u2022", "\xA9", "\xAE", "\u2122", "\xB0", "\xB1", "\u2264", "\u2265", "\u20AC", "\xA7"];
+var FORMATS = [["p", "Paragraph"], ["h2", "H2 | Small heading"], ["h3", "H3 | XS heading"], ["h4", "H4 | XXS heading"], ["h5", "H5 | XXXS heading"], ["h6", "H6 | XXXXS heading"]];
+function openTextDialog(key) {
+  const f = F.get(key);
+  if (!f || !guard()) return;
+  if (openSug(key)) {
+    toast("This text has an open suggestion. Accept or reject it first.", "err");
+    return;
+  }
+  const area = h("div", "tarea");
+  area.contentEditable = "true";
+  area.spellcheck = true;
+  if (f.kind === "plain") area.textContent = f.get();
+  else area.innerHTML = clean(f.get(), f.kind === "inline") || "<p><br></p>";
+  let range = null;
+  const keep = () => {
+    const s = getSelection();
+    if (s && s.rangeCount && area.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange();
+  };
+  ["keyup", "mouseup", "input"].forEach((ev) => area.addEventListener(ev, keep));
+  const back = () => {
+    area.focus();
+    if (range) {
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(range);
+    }
+  };
+  const run = (cmd, val) => {
+    back();
+    document.execCommand(cmd, false, val);
+    keep();
+  };
+  const tools = h("div", "ttools");
+  if (f.kind !== "plain") {
+    if (f.kind === "html") {
+      const fmt = h("select");
+      fmt.id = "tfmt";
+      fmt.setAttribute("aria-label", "Paragraph style");
+      FORMATS.forEach(([v, t]) => fmt.add(new Option(t, v)));
+      fmt.addEventListener("change", () => {
+        run("formatBlock", `<${fmt.value}>`);
+      });
+      tools.append(fmt);
+    }
+    const tb = (label, title2, fn, html = false) => {
+      const b = h("button");
+      b.type = "button";
+      b.title = title2;
+      b.setAttribute("aria-label", title2);
+      if (html) b.innerHTML = label;
+      else b.textContent = label;
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", fn);
+      tools.append(b);
+      return b;
+    };
+    const sep = () => tools.append(h("span", "tsep"));
+    if (f.kind === "html") {
+      tb("\u2022\u2261", "Bulleted list", () => run("insertUnorderedList"));
+      tb("1\u2261", "Numbered list", () => run("insertOrderedList"));
+      sep();
+      tb("\u21E5", "Indent", () => run("indent"));
+      tb("\u21E4", "Outdent", () => run("outdent"));
+      sep();
+    }
+    tb("<b>B</b>", "Bold", () => run("bold"), true);
+    tb("<i>I</i>", "Italic", () => run("italic"), true);
+    tb("<u>U</u>", "Underline", () => run("underline"), true);
+    sep();
+    tb("T<sup>1</sup>", "Superscript", () => run("superscript"), true);
+    tb("T<sub>1</sub>", "Subscript", () => run("subscript"), true);
+    sep();
+    tb("\u{1F517}", "Add or change a link", () => {
+      back();
+      const url = window.prompt("Link address (https://\u2026). Leave empty to remove the link.");
+      if (url === null) return;
+      if (!url.trim()) run("unlink");
+      else if (/^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim());
+      else toast("Links start with https:// or mailto:", "err");
+    });
+  }
+  const omega = h("button");
+  omega.type = "button";
+  omega.textContent = "\u03A9";
+  omega.title = "Special character";
+  omega.addEventListener("mousedown", (e) => e.preventDefault());
+  const chars = h("div", "tchars");
+  chars.hidden = true;
+  SPECIAL.forEach((c) => {
+    const b = h("button", "", c);
+    b.type = "button";
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => {
+      chars.hidden = true;
+      run("insertText", c);
+    });
+    chars.append(b);
+  });
+  omega.addEventListener("click", () => {
+    chars.hidden = !chars.hidden;
+  });
+  const owrap = h("span", "twrap");
+  owrap.append(omega, chars);
+  tools.append(owrap);
+  if (f.kind !== "plain") {
+    const clr = h("button");
+    clr.type = "button";
+    clr.innerHTML = "T<sub>x</sub>";
+    clr.title = "Clear format";
+    clr.addEventListener("mousedown", (e) => e.preventDefault());
+    clr.addEventListener("click", () => {
+      run("removeFormat");
+      run("formatBlock", "<p>");
+    });
+    tools.append(clr);
+  }
+  const head = h("div", "thead");
+  const ttl = h("h3", "", f.label === "Heading" ? "Title" : f.label);
+  const done = () => {
+    const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline");
+    tdlg.close();
+    commit(key, val);
+  };
+  head.append(ttl, h("span", "grow"), btn("Cancel", () => tdlg.close(), "small"), btn("Done", done, "small primary"));
+  if (f.kind === "plain") area.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      done();
+    }
+  });
+  tdlg.replaceChildren(head, tools, area, h("p", "muted thint", suggesting() ? "Suggest mode is on: Done makes a suggestion." : `${f.section} \xB7 ${f.label}`));
+  tdlg.showModal();
+  area.focus();
+}
+page.addEventListener("dblclick", (e) => {
+  const el = e.target.closest("#content [data-key], #hero h1[data-key]");
+  if (!el || el.classList.contains("sug")) return;
+  e.preventDefault();
+  document.activeElement?.blur?.();
+  openTextDialog(el.dataset.key);
+});
+function renderImagePanel(p) {
+  const hit = selBid ? findBlock(model, selBid) : null;
+  const b = hit?.block;
+  if (!b || b.type !== "image") {
+    p.append(h("p", "muted", "Click a picture on the page to see its settings and alt text here."));
+    return;
+  }
+  const ro = locked();
+  const prev = h("img", "iprev");
+  prev.src = imgSrc(b);
+  prev.alt = b.alt ?? "";
+  const file = imageFile(b).split("/").pop();
+  p.append(prev, h("p", "muted ifile", file));
+  const altL = h("label", "ilabel", "Alt text *");
+  altL.setAttribute("for", "img-alt");
+  const alt = h("textarea");
+  alt.id = "img-alt";
+  alt.rows = 3;
+  alt.value = b.alt ?? "";
+  alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  const cnt = h("span", "icount");
+  const count = () => {
+    const n = alt.value.trim().length;
+    cnt.textContent = `${n} / 150`;
+    cnt.classList.toggle("bad", n === 0 || n > 150);
+  };
+  alt.addEventListener("input", count);
+  count();
+  alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
+  const help = h("div", "ihelp");
+  help.append(h("strong", "", "How to write the alt text"));
+  const ul = h("ul");
+  ["Say what the picture shows and why it is there, in one or two sentences.", "Keep it under about 150 characters.", "Do not start with \u201CImage of\u201D or \u201CPicture of\u201D.", "Name the states or parts the reader must see (for example \u201Ccollapsed\u201D, \u201CShow More link\u201D).", "The caption is a short label under the picture. The alt text is for screen readers. They are not the same."].forEach((t) => ul.append(h("li", "", t)));
+  help.append(ul);
+  const ex = (() => {
+    let s = "";
+    const walk = (bs) => bs.forEach((x) => {
+      if (!s && x.type === "image" && x.id !== b.id && (x.alt ?? "").length > 30) s = x.alt;
+      if (x.type === "columns") x.columns.forEach(walk);
+    });
+    model.sections.forEach((sec) => walk(sec.blocks));
+    return s;
+  })();
+  if (ex) help.append(h("p", "muted", `Example from this article: \u201C${ex}\u201D`));
+  const useCap = btn("Use caption as a start", () => {
+    if (!b.caption) {
+      toast("There is no caption yet.", "err");
+      return;
+    }
+    alt.value = `${b.caption}. `;
+    count();
+    alt.focus();
+  }, "small");
+  useCap.disabled = alt.disabled;
+  const capL = h("label", "ilabel", "Caption");
+  capL.setAttribute("for", "img-cap");
+  const cap = h("input");
+  cap.id = "img-cap";
+  cap.type = "text";
+  cap.value = b.caption ?? "";
+  cap.disabled = ro || !!openSug(`${b.id}:caption`);
+  cap.addEventListener("change", () => commit(`${b.id}:caption`, cap.value.replace(/\s+/g, " ").trim()));
+  const size = h("div", "isize");
+  ["large", "small"].forEach((v) => {
+    const l = h("label");
+    const r = h("input");
+    r.type = "radio";
+    r.name = "img-size";
+    r.id = `img-size-${v}`;
+    r.checked = b.variant === v;
+    r.disabled = ro;
+    r.addEventListener("change", () => {
+      structChange(`made an image ${v === "large" ? "wide" : "small"}`, secName(model.sections[hit.si]), `${b.id}:block`, () => {
+        b.variant = v;
+      });
+    });
+    l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small"));
+    size.append(l);
+  });
+  const acts = h("div", "row");
+  const rep = btn("Replace image (PNG)\u2026", () => {
+    if (!guard()) return;
+    pickFor = b.id;
+    $("#file").click();
+  }, "small primary");
+  rep.disabled = ro;
+  const open = h("a", "small", "Open the picture \u2197");
+  open.href = imgSrc(b);
+  open.target = "_blank";
+  open.rel = "noopener";
+  acts.append(rep, open);
+  const altRow = h("div", "row");
+  altRow.append(cnt, useCap);
+  p.append(altL, alt, altRow, help, capL, cap, h("span", "ilabel", "Size"), size, acts);
+  if (!alt.value.trim()) p.prepend(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+}
 var DEFAULT_NAMES = { designer: "Veni", writer: "Alex", editor: "Krisi" };
 var namesByRole = () => {
   try {
@@ -2183,9 +3414,9 @@ $("#suggest").addEventListener("change", renderSide);
 var ROLE_NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
 function syncRoleChip() {
   const r = $("#role").value;
-  const chip = $("#rolechip");
-  chip.textContent = `${ROLE_NAMES[r] ?? r} \u25BE`;
-  chip.className = `rolechip ${r}`;
+  const chip2 = $("#rolechip");
+  chip2.textContent = `${ROLE_NAMES[r] ?? r} \u25BE`;
+  chip2.className = `rolechip ${r}`;
   document.querySelectorAll("#rolemenu [data-role]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.role === r)));
 }
 function closeRoleMenu() {
@@ -2215,17 +3446,17 @@ document.addEventListener("keydown", (e) => {
 });
 $("#role").addEventListener("change", syncRoleChip);
 function syncVerChip() {
-  const chip = $("#verchip");
-  if (!chip) return;
+  const chip2 = $("#verchip");
+  if (!chip2) return;
   if (onLanding || !model) {
-    chip.hidden = true;
+    chip2.hidden = true;
     return;
   }
-  chip.hidden = false;
+  chip2.hidden = false;
   const v = shownVersion();
-  chip.textContent = `${title()} \xB7 ${v || "\u2014"}${version ? " update" : " published"} \u25BE`;
-  chip.className = `verchip ${version ? "upd" : "pub"}`;
-  chip.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
+  chip2.textContent = `${title()} \xB7 ${v || "\u2014"}${version ? " update" : " published"} \u25BE`;
+  chip2.className = `verchip ${version ? "upd" : "pub"}`;
+  chip2.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
 }
 function closeVersionMenu() {
   const m = $("#vermenu");
@@ -2508,6 +3739,8 @@ function showLanding() {
   onLanding = true;
   document.body.classList.add("landing");
   document.body.classList.remove("drawer-open");
+  selBid = selSid = "";
+  chip.hidden = bar.hidden = bmenu.hidden = true;
   closeVersionMenu();
   syncVerChip();
   $("#saved").textContent = "";
@@ -3045,6 +4278,7 @@ async function load(s, v = "", allowStart = false, from = "") {
   onLanding = false;
   document.body.classList.remove("landing");
   closeVersionMenu();
+  selBid = selSid = "";
   slug2 = s;
   store.set("slug", s);
   selKey = "";

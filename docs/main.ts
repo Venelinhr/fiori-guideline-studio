@@ -6,12 +6,14 @@ import { imageFile, renderGuidelineMd, imagesOf } from "../src/export/mdRender";
 import { parseGuidelineMd } from "../src/export/mdParse";
 import { normalizeToReference } from "../src/export/reference";
 import * as gh from "./gh";
+import * as B from "./blocks";
+import { COMPONENTS } from "./components";
 import { patternFindings } from "../checks/rules";
 
 type Kind = "html" | "inline" | "plain";
 interface Field { key: string; kind: Kind; label: string; section: string; where: string; get(): string; set(v: string): void }
 interface Sug { id: string; key: string; label: string; section: string; old: string; new: string; author: string; time: string; status: "open" | "accepted" | "rejected"; by?: string; byTime?: string }
-interface Hist { key: string; label: string; section: string; old: string; new: string; author: string; time: string; kind: "edit" | "suggestion" | "fix" | "restore" | "image"; acceptedBy?: string }
+interface Hist { key: string; label: string; section: string; old: string; new: string; author: string; time: string; kind: "edit" | "suggestion" | "fix" | "restore" | "image" | "structure"; acceptedBy?: string }
 interface Sign { role: string; name: string; action: string; time: string }
 type Stage = "draft" | "writer" | "designer" | "editor" | "approved" | "uploaded";
 interface State { dismissed?: { by: string; role: string; time: string }; aiDone?: string[]; status?: Stage; lastCheck?: { by: string; role: string; time: string; errors: number; hints: number; fixes: number; copilot: string; skipped?: boolean; ai?: { errors: number; hints: number; model: string; time: string } }; jira?: string; signoffs?: Sign[]; pr?: { number: number; url: string } }
@@ -135,7 +137,7 @@ function collect(m: GuidelineModel): Map<string, Field> {
 
 // ---------- safe HTML in and out ----------
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const BLOCK = new Set(["p", "div", "ul", "ol", "h3", "h4"]);
+const BLOCK = new Set(["p", "div", "ul", "ol", "h2", "h3", "h4", "h5", "h6"]);
 // Keeps only the tags a guideline uses. All other tags, styles and scripts are dropped.
 function clean(html: string, inline = false): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
@@ -150,7 +152,8 @@ function clean(html: string, inline = false): string {
       case "i": case "em": return inner.trim() ? `<em>${inner}</em>` : inner;
       case "a": { const href = el.getAttribute("href") ?? ""; return /^(https?:\/\/|mailto:)/i.test(href) && inner.trim() ? `<a href="${esc(href).replace(/"/g, "&quot;")}">${inner}</a>` : inner; }
       case "br": return "<br>";
-      case "h3": case "h4": return inline ? inner : inner.trim() ? `<${tag}>${inner}</${tag}>` : ""; // an inline heading, for example Component availability
+      case "u": case "sup": case "sub": return inner.trim() ? `<${tag}>${inner}</${tag}>` : inner;
+      case "h2": case "h3": case "h4": case "h5": case "h6": return inline ? inner : inner.trim() ? `<${tag}>${inner}</${tag}>` : ""; // an inline heading, for example Component availability
       case "p": case "div": return inline ? inner : inner.replace(/<br>/g, "").trim() ? `<p>${inner}</p>` : "";
       case "ul": case "ol": return inline ? inner : `<${tag}>${inner}</${tag}>`;
       case "li": return inline ? `${inner} ` : `<li>${inner}</li>`;
@@ -229,6 +232,9 @@ function badgeEl(raw: string): HTMLElement | null {
   const t = h("span", `tag ${kind}`, label); t.title = "Library tag (fixed by the template)"; return t;
 }
 function blockEl(b: any): HTMLElement {
+  const el = blockInner(b); el.dataset.bid = b.id; el.classList.add("blk"); return el;
+}
+function blockInner(b: any): HTMLElement {
   switch (b.type) {
     case "title": return fieldEl(`${b.id}:text`, `h${Math.min(Math.max(Math.round(b.level) || 4, 2), 6)}`, "Heading"); // a title inside a column, for example in Related Links
     case "text": { const w = h("div", "txt"); w.append(fieldEl(`${b.id}:html`, "div", "Write text")); return w; }
@@ -275,20 +281,29 @@ function renderPage() {
   const nav = $("#onpage-list"); nav.replaceChildren();
   let body: HTMLElement | null = null, first = true;
   for (const s of model.sections as any[]) {
-    if (s.noTitle) { s.blocks.forEach((b: Block) => content.append(blockEl(b))); continue; }
+    if (s.noTitle) { s.blocks.forEach((b: Block) => content.append(blockEl(b), insLine({ after: (b as any).id }))); continue; }
     if (s.titleLevel === "h3" || s.titleLevel === "h4") {
       if (!body) { const sec = h("section", "sec"); body = h("div", "sec-body"); sec.append(body); content.append(sec); }
-      const sub = h("div", `sub ${s.titleLevel}`); sub.append(fieldEl(`${s.id}:title`, s.titleLevel, "Heading")); s.blocks.forEach((b: Block) => sub.append(blockEl(b))); body.append(sub);
+      const sub = h("div", `sub ${s.titleLevel}`); sub.dataset.sid = s.id; sub.append(fieldEl(`${s.id}:title`, s.titleLevel, "Heading"), insLine({ start: s.id })); s.blocks.forEach((b: Block) => sub.append(blockEl(b), insLine({ after: (b as any).id }))); body.append(sub);
       continue;
     }
     if (!first) content.append(h("hr", "sep")); first = false;
     const sec = h("section", "sec"); sec.id = `sec-${s.id}`; sec.dataset.sid = s.id;
     sec.append(fieldEl(`${s.id}:title`, "h2", "Heading")); body = h("div", "sec-body"); sec.append(body);
-    s.blocks.forEach((b: Block) => body!.append(blockEl(b)));
+    body.append(insLine({ start: s.id }));
+    s.blocks.forEach((b: Block) => body!.append(blockEl(b), insLine({ after: (b as any).id })));
     content.append(sec);
-    const a = h("a", "op-item", s.title) as HTMLAnchorElement; a.href = `#sec-${s.id}`; a.dataset.sid = s.id; nav.append(a);
+    const a = h("a", "op-item", s.title) as HTMLAnchorElement; a.href = `#sec-${s.id}`; a.dataset.sid = s.id; a.draggable = !locked(); nav.append(a);
   }
-  window.scrollTo(0, y); flag(); spy();
+  // The last line: a new section at the end of the page.
+  const lastSec = (model.sections as any[]).filter((x) => !x.noTitle).pop(); if (lastSec) content.append(insLine({ afterSection: lastSec.id }, true));
+  window.scrollTo(0, y); flag(); spy(); markSel();
+}
+// A thin "+" line between blocks. It shows on hover and opens the component picker for that place.
+function insLine(t: Target, section = false): HTMLElement {
+  const d = h("div", section ? "ins sec editonly" : "ins editonly"); if (locked()) { d.hidden = true; return d; }
+  const b = h("button", "", section ? "+ Add a section or block" : "+") as HTMLButtonElement; b.type = "button"; b.title = section ? "Add a section or block here" : "Add a block here";
+  d.dataset.t = JSON.stringify(t); d.append(b); return d;
 }
 // "On this page": the item of the section in view is blue with the indicator line.
 function spy() {
@@ -480,7 +495,7 @@ function card(top: (string | HTMLElement)[], body?: Node, key?: string): HTMLEle
 const btn = (text: string, fn: () => void, cls = "small") => { const b = h("button", cls, text) as HTMLButtonElement; b.addEventListener("click", fn); return b; };
 function renderSide() {
   const ch = changesVsBaseline();
-  const counts: Record<string, [number, boolean]> = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()!).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false] };
+  const counts: Record<string, [number, boolean]> = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()!).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll<HTMLElement>("#tabs button").forEach((b) => {
     const id = b.dataset.tab!; b.classList.toggle("on", id === tab); b.querySelector(".n")?.remove();
     if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
@@ -535,7 +550,7 @@ function renderSide() {
     const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
     const s = h("div", "sum"); s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} · ${F.get(selKey)?.section ?? ""}` : "All changes")); if (selKey) s.append(btn("Show all", () => { selKey = ""; flag(); renderSide(); })); p.append(s);
     if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
-    const W: Record<string, string> = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by" };
+    const W: Record<string, string> = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
     for (const x of list) {
       const f = F.get(x.key); const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
       const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `· accepted by ${x.acceptedBy}` : "", `· ${when(x.time)}`], body, x.key);
@@ -545,6 +560,7 @@ function renderSide() {
     }
   }
   if (tab === "aem") renderAem(p);
+  if (tab === "image") renderImagePanel(p);
   if (tab === "jira") {
     const inp = h("input", "jirakey") as HTMLInputElement; inp.placeholder = "Jira key, for example FIORIDESIGN-17845"; inp.value = review.state.jira ?? "";
     // Accepts the key (FIORIDESIGN-17845) or a full Jira link. Keeps only the key, in capitals.
@@ -758,7 +774,12 @@ page.addEventListener("click", (e) => {
   const t = e.target as HTMLElement; const act = t.closest<HTMLElement>("[data-act]");
   if (act) { if (act.dataset.act === "edit") return editSuggestion(act.dataset.id!); if (act.dataset.act === "cancel") return cancelSuggestion(act.dataset.id!); return decide(act.dataset.id!, act.dataset.act === "accept"); }
   const a = t.closest("a"); if (a && t.closest("[contenteditable=true]")) e.preventDefault();
-  const box = t.closest<HTMLElement>(".imgbox"); if (box && !locked()) { pickFor = box.dataset.img!; $<HTMLInputElement>("#file").click(); }
+  const ins = t.closest<HTMLElement>(".ins"); if (ins) { openPicker(JSON.parse(ins.dataset.t!) as Target); return; }
+  const blk = t.closest<HTMLElement>("#content [data-bid]");
+  if (blk) { if (blk.dataset.bid !== selBid) selectBlock(blk.dataset.bid!); return; }
+  const sec = t.closest<HTMLElement>("#content [data-sid]");
+  if (sec) { if (sec.dataset.sid !== selSid) selectSection(sec.dataset.sid!); return; }
+  if (t.closest("#content")) clearSel();
 });
 let pickFor = "";
 const findImage = (id: string): ImageBlock | undefined => { let hit: any; const walk = (bs: any[]) => bs.forEach((b) => { if (b.id === id) hit = b; if (b.type === "columns") b.columns.forEach(walk); }); (model.sections as any[]).forEach((s) => walk(s.blocks)); return hit; };
@@ -789,6 +810,484 @@ $("#drawerBtn").addEventListener("click", () => document.body.classList.toggle("
 $("#drawerClose").addEventListener("click", () => document.body.classList.remove("drawer-open"));
 $("#hints").addEventListener("change", (e) => document.body.classList.toggle("no-hints", !(e.target as HTMLInputElement).checked));
 $("#tabs").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]"); if (!b) return; tab = b.dataset.tab!; store.set("tab", tab); renderSide(); });
+
+// ---------- block editor: select, floating bar, actions menu, picker, drag and drop ----------
+// Click a block (or a section heading) to select it. A chip above it names it and opens the actions menu.
+// A vertical bar on its right side has the quick actions. The bar follows the block while the page scrolls.
+type Target = { after?: string; start?: string; afterSection?: string };
+let selBid = "", selSid = "";
+const KIND_LABEL: Record<string, string> = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
+const chip = h("div", "blkchip"); chip.hidden = true;
+const grip = h("span", "grip", "⋮⋮"); grip.draggable = true; grip.title = "Drag to move";
+const chipBtn = h("button", "chipbtn") as HTMLButtonElement; chipBtn.type = "button"; chipBtn.title = "Actions";
+chip.append(grip, chipBtn);
+const bar = h("div", "blkbar"); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Block actions");
+const bmenu = h("div", "rolemenu vermenu blkmenu"); bmenu.hidden = true; bmenu.setAttribute("role", "menu");
+const dropline = h("div", "dropline"); dropline.hidden = true;
+document.body.append(chip, bar, bmenu, dropline);
+
+const selEl = (): HTMLElement | null => {
+  const c = $("#content"); if (!c) return null;
+  return selBid ? c.querySelector<HTMLElement>(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector<HTMLElement>(`[data-sid="${CSS.escape(selSid)}"]`) : null;
+};
+const secOf = (bid: string) => { const hit = B.findBlock(model, bid); return hit ? (model.sections[hit.si] as any) : null; };
+const secName = (s: any) => (s ? (s.noTitle ? "Top of the page" : s.title) : "");
+// The H2 section a section belongs to (itself, or the H2 before a sub-section).
+function h2Of(sid: string): any {
+  let i = B.sectionIndex(model, sid); const secs = model.sections as any[];
+  while (i > 0 && (secs[i].titleLevel === "h3" || secs[i].titleLevel === "h4")) i--;
+  return secs[i];
+}
+function selectBlock(bid: string) { selBid = bid; selSid = ""; showSel(); }
+function selectSection(sid: string) { selSid = sid; selBid = ""; showSel(); }
+function clearSel() { selBid = selSid = ""; showSel(); }
+// Outline and position only (used after each re-draw).
+function markSel() {
+  document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
+  const el = selEl(); if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
+  el.classList.add("selected"); place();
+}
+function showSel() {
+  bmenu.hidden = true;
+  if (onLanding || !model) { chip.hidden = bar.hidden = true; return; }
+  const el = selEl();
+  if (!el) { selBid = selSid = ""; markSel(); if (tab === "image") renderSide(); return; }
+  let label = "Section";
+  if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
+  else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section"; }
+  chipBtn.textContent = `${label} ▾`;
+  buildBar(); markSel();
+  const img = selBid && B.findBlock(model, selBid)?.block.type === "image";
+  if (img) { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }
+  else if (tab === "image") renderSide();
+}
+// The bar stays level with the block. For a tall block it slides down with the scroll and stops at the block's end.
+let placing = 0;
+function place() {
+  const el = selEl(); if (!el) { chip.hidden = bar.hidden = true; return; }
+  const r = el.getBoundingClientRect(), vh = window.innerHeight - 64; // above the work bar
+  const off = r.bottom < 20 || r.top > vh || locked();
+  chip.hidden = bar.hidden = off; if (off) return;
+  chip.style.left = `${Math.max(4, r.left)}px`; chip.style.top = `${Math.max(4, r.top - 30)}px`;
+  const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
+  const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
+  bar.style.left = `${Math.min(r.right + 12, edge - bw)}px`;
+  // Level with the block's top; while the block scrolls up, it stays 12px from the top; at the block's end it goes up with it.
+  const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
+  bar.style.top = `${Math.min(top, vh - bh)}px`;
+}
+const schedulePlace = () => { if (!placing) placing = requestAnimationFrame(() => { placing = 0; place(); }); };
+window.addEventListener("scroll", schedulePlace, { passive: true });
+window.addEventListener("resize", schedulePlace);
+
+function barBtn(glyph: string, title: string, fn: () => void, cls = ""): HTMLButtonElement {
+  const b = h("button", cls, glyph) as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title);
+  b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b;
+}
+function buildBar() {
+  bar.replaceChildren();
+  if (selBid) {
+    const hit = B.findBlock(model, selBid); if (!hit) return;
+    const t = hit.block.type;
+    bar.append(
+      barBtn("⊕", "Add below", () => openPicker({ after: selBid })),
+      h("hr"),
+      barBtn("⧉", "Duplicate (⌘D)", () => dupBlock(selBid)),
+      barBtn("⬚", "Copy (⌘C)", () => copyBlock(selBid)),
+      barBtn("↑", "Move up (⌥↑)", () => moveBlk(selBid, "up")),
+      barBtn("↓", "Move down (⌥↓)", () => moveBlk(selBid, "down")),
+    );
+    if (t === "image") bar.append(barBtn("ALT", "Image settings and alt text", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }, "txtbtn"));
+    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("✎", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
+    bar.append(barBtn("🗑", "Delete (⇧⌫)", () => delBlock(selBid), "danger"));
+  } else if (selSid) {
+    bar.append(
+      barBtn("⊕", "Add a block at the start of this section", () => openPicker({ start: selSid })),
+      barBtn("§", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
+      h("hr"),
+      barBtn("⧉", "Duplicate section", () => dupSection(selSid)),
+      barBtn("↑", "Move section up", () => moveSec(selSid, "up")),
+      barBtn("↓", "Move section down", () => moveSec(selSid, "down")),
+      barBtn("🗑", "Delete section", () => delSection(selSid), "danger"),
+    );
+  }
+}
+// The main text field of a block, for the Text dialog.
+const blockKey = (b: any) => (b.type === "title" ? `${b.id}:text` : `${b.id}:html`);
+
+function guard(): boolean {
+  if (locked()) { toast("This version is approved and locked. Start a new update to change its structure.", "err"); return false; }
+  return true;
+}
+// Every structure change: one undo step, a history line with name and time, a re-draw and the draft saved in this browser.
+function structChange(what: string, section: string, key: string, mutate: () => boolean | void): boolean {
+  if (!guard()) return false;
+  if (mutate() === false) return false;
+  review.history.push({ key, label: "Structure", section, old: "", new: what, author: me(), time: now(), kind: "structure" });
+  changed(); return true;
+}
+// An in-page question (no browser pop-up).
+function confirmBox(msg: string, ok = "Delete"): Promise<boolean> {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog"); d.className = "gate";
+    const row = h("div", "row");
+    const end = (v: boolean) => { d.close(); d.remove(); resolve(v); };
+    row.append(btn(ok, () => end(true), "small danger"), btn("Cancel", () => end(false), "small"));
+    d.append(h("p", "", msg), row); d.addEventListener("cancel", () => end(false));
+    document.body.append(d); d.showModal();
+  });
+}
+// True when deleting the block would lose something (a picture, or any text).
+function hasContent(b: any): boolean {
+  if (b.type === "image") return true;
+  if (b.type === "columns") return b.columns.flat().some(hasContent);
+  const raw = b.type === "title" ? b.text : b.type === "table" ? b.rows.flat().join(" ") : b.type === "when-to-use" ? b.items.map((i: any) => i.html).join(" ") : b.html ?? "";
+  return !!String(raw ?? "").replace(/<[^>]+>/g, "").trim();
+}
+
+// New pictures get their own file name, so two image blocks never share one file.
+function imageNameFor(b: any): string {
+  let n = 0; for (const s of model.sections as any[]) { const walk = (bs: any[]) => bs.forEach((x) => { if (x.type === "image") n++; if (x.type === "columns") x.columns.forEach(walk); }); walk(s.blocks); }
+  return `${String(n + 1).padStart(2, "0")}_${title()}_New image ${b.id}_v${shownVersion() || "1.000"}`;
+}
+// Copies the PNG of an image block to the new block's file (kept until Save version).
+async function copyImageFile(from: { path: string; ref: string }, to: any) {
+  const p = `content/${slug}/${imageFile(to)}`;
+  const have = pending.get(from.path);
+  const buf = have ? null : await gh.readBinary(from.path, from.ref).catch(() => undefined);
+  if (!have && !buf) return;
+  pending.set(p, have ? { ...have } : { b64: gh.toBase64(buf!), url: URL.createObjectURL(new Blob([buf!], { type: "image/png" })) });
+  renderPage();
+}
+function renameImages(b: any, fromSlug: string, fromRef: string) {
+  const walk = (x: any) => {
+    if (x.type === "image") { const src = { path: `content/${fromSlug}/${imageFile(x)}`, ref: fromRef }; x.figmaName = imageNameFor(x); void copyImageFile(src, x); }
+    if (x.type === "columns") x.columns.flat().forEach(walk);
+  };
+  walk(b);
+}
+
+function dupBlock(bid: string) {
+  const hit = B.findBlock(model, bid); if (!hit) return;
+  if (B.isMarker(hit.block)) { toast("This marker belongs to the Related Links layout. It is not copied.", "err"); return; }
+  const copy = B.cloneBlock(hit.block);
+  if (structChange(`duplicated a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${copy.id}:block`, () => { hit.list.splice(hit.index + 1, 0, copy); renameImages(copy, slug, branch); })) selectBlock(copy.id);
+}
+const CLIP = "blockclip";
+function copyBlock(bid: string) {
+  const hit = B.findBlock(model, bid); if (!hit) return;
+  store.set(CLIP, JSON.stringify({ slug, ref: branch, block: hit.block }));
+  toast(`${KIND_LABEL[hit.block.type] ?? "Block"} copied. Use Paste (⌘V or the picker) to put it in.`, "ok");
+}
+const clip = (): { slug: string; ref: string; block: any } | null => { try { return JSON.parse(store.get(CLIP) || "null"); } catch { return null; } };
+function pasteBlock(t: Target) {
+  const c = clip(); if (!c) { toast("Nothing copied yet. Select a block and use Copy.", "err"); return; }
+  const b = B.cloneBlock(c.block); renameImages(b, c.slug, c.ref);
+  const where = t.after ? secOf(t.after) : model.sections[B.sectionIndex(model, (t.start ?? t.afterSection)!)];
+  if (structChange(`pasted a ${KIND_LABEL[b.type] ?? "block"}`, secName(where), `${b.id}:block`, () => putBlock(b, t))) selectBlock(b.id);
+}
+function putBlock(b: any, t: Target): boolean {
+  if (t.after) return B.insertAfter(model, t.after, b);
+  if (t.start) return B.insertAtStart(model, t.start, b);
+  const si = B.sectionIndex(model, t.afterSection!); if (si < 0) return false;
+  (model.sections[si].blocks as any[]).push(b); return true;
+}
+async function delBlock(bid: string) {
+  const hit = B.findBlock(model, bid); if (!hit || !guard()) return;
+  if (B.isMarker(hit.block)) { toast("This marker belongs to the Related Links layout. It cannot be deleted.", "err"); return; }
+  const name = KIND_LABEL[hit.block.type] ?? "block";
+  if (hasContent(hit.block) && !(await confirmBox(`Delete this ${name}? You can undo it with ↶.`))) return;
+  const ids = B.idsIn(hit.block);
+  const next = hit.list[hit.index + 1]?.id ?? hit.list[hit.index - 1]?.id ?? "";
+  structChange(`deleted a ${name}`, secName(model.sections[hit.si]), `${bid}:block`, () => {
+    B.removeBlock(model, bid);
+    // Open suggestions on the deleted text cannot be decided any more. They go with the block.
+    const gone = review.suggestions.filter((s) => s.status === "open" && ids.some((id) => s.key.startsWith(`${id}:`)));
+    gone.forEach((s) => { s.status = "rejected"; s.by = me(); s.byTime = now(); });
+  });
+  if (next) selectBlock(next); else clearSel();
+}
+function moveBlk(bid: string, dir: "up" | "down" | "top" | "bottom") {
+  const hit = B.findBlock(model, bid); if (!hit) return;
+  if (B.isMarker(hit.block)) { toast("This marker belongs to the Related Links layout. It stays in place.", "err"); return; }
+  const words = { up: "up", down: "down", top: "to the top", bottom: "to the bottom" }[dir];
+  if (!structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"} ${words}`, secName(model.sections[hit.si]), `${bid}:block`, () => B.moveBlock(model, bid, dir))) { toast("It cannot move further.", "err"); return; }
+  selectBlock(bid);
+}
+async function delSection(sid: string) {
+  const si = B.sectionIndex(model, sid); if (si < 0 || !guard()) return; const s: any = model.sections[si];
+  const required = (rules?.requiredSections ?? []).some((r) => r.toLowerCase() === String(s.title).toLowerCase());
+  if (!(await confirmBox(`Delete the section "${s.title}"${s.titleLevel === "h2" || !s.titleLevel ? " with its sub-sections" : ""}?${required ? " It is a required section: the check will show an error." : ""} You can undo it with ↶.`))) return;
+  structChange(`deleted the section "${s.title}"`, s.title, `${sid}:section`, () => {
+    const [a, e] = B.groupRange(model, si); const gone = (model.sections as any[]).splice(a, e - a);
+    const ids = gone.flatMap((g: any) => [g.id, ...g.blocks.flatMap(B.idsIn)]);
+    review.suggestions.filter((x) => x.status === "open" && ids.some((id: string) => x.key.startsWith(`${id}:`))).forEach((x) => { x.status = "rejected"; x.by = me(); x.byTime = now(); });
+  });
+  clearSel();
+}
+function dupSection(sid: string) {
+  const s: any = model.sections[B.sectionIndex(model, sid)]; if (!s) return;
+  let copy: any = null;
+  if (structChange(`duplicated the section "${s.title}"`, s.title, `${sid}:section`, () => { copy = B.duplicateSection(model, sid); if (!copy) return false; copy.blocks.forEach((b: any) => renameImages(b, slug, branch)); })) selectSection(copy.id);
+}
+function moveSec(sid: string, dir: "up" | "down") {
+  const s: any = model.sections[B.sectionIndex(model, sid)]; if (!s) return;
+  if (!structChange(`moved the section "${s.title}" ${dir}`, s.title, `${sid}:section`, () => B.moveSection(model, sid, dir))) { toast("It cannot move further.", "err"); return; }
+  selectSection(sid);
+}
+
+// The actions menu behind the chip.
+function openBlockMenu() {
+  if (!bmenu.hidden) { bmenu.hidden = true; return; }
+  const r = chip.getBoundingClientRect();
+  bmenu.style.left = `${r.left}px`; bmenu.style.top = `${r.bottom + 4}px`; bmenu.style.bottom = "auto";
+  bmenu.replaceChildren(h("div", "mhead", "Actions"));
+  const item = (text: string, keys: string, fn: () => void, cls = "") => { const b = h("button", cls) as HTMLButtonElement; b.type = "button"; b.append(h("span", "", text), h("kbd", "", keys)); b.addEventListener("click", (e) => { e.stopPropagation(); bmenu.hidden = true; fn(); }); bmenu.append(b); };
+  if (selBid) {
+    const bid = selBid, b = B.findBlock(model, bid)?.block;
+    item("Add below…", "", () => openPicker({ after: bid }));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("Edit in Text dialog", "dbl-click", () => openTextDialog(blockKey(b)));
+    if (b?.type === "image") item("Image settings and alt text", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
+    bmenu.append(h("hr"));
+    item("Duplicate", "⌘D", () => dupBlock(bid)); item("Copy", "⌘C", () => copyBlock(bid));
+    if (clip()) item("Paste below", "⌘V", () => pasteBlock({ after: bid }));
+    item("Delete", "⇧⌫", () => void delBlock(bid), "danger");
+    bmenu.append(h("hr"));
+    item("Move up", "⌥↑", () => moveBlk(bid, "up")); item("Move down", "⌥↓", () => moveBlk(bid, "down"));
+    item("Move to top", "⇧⌥↑", () => moveBlk(bid, "top")); item("Move to bottom", "⇧⌥↓", () => moveBlk(bid, "bottom"));
+  } else if (selSid) {
+    const sid = selSid;
+    item("Add a block at the start…", "", () => openPicker({ start: sid }));
+    item("Add a section below…", "", () => openPicker({ afterSection: sid }, "Default Content"));
+    if (clip()) item("Paste at the end", "⌘V", () => pasteBlock({ afterSection: sid }));
+    bmenu.append(h("hr"));
+    item("Rename", "", () => { const el = $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${sid}:title`)}"]`); el?.focus(); });
+    item("Duplicate section", "", () => dupSection(sid));
+    item("Delete section", "", () => void delSection(sid), "danger");
+    bmenu.append(h("hr"));
+    item("Move section up", "", () => moveSec(sid, "up")); item("Move section down", "", () => moveSec(sid, "down"));
+  }
+  bmenu.hidden = false;
+}
+chipBtn.addEventListener("click", (e) => { e.stopPropagation(); openBlockMenu(); });
+document.addEventListener("click", (e) => { if (!(e.target as HTMLElement).closest(".blkmenu")) bmenu.hidden = true; });
+
+// ---------- component picker (AEM style: search, All / Default Content / Blocks) ----------
+const picker = document.createElement("dialog"); picker.className = "picker"; document.body.append(picker);
+function openPicker(t: Target, group: "All" | "Default Content" | "Blocks" = "All") {
+  if (!guard()) return;
+  let g = group, q = "";
+  const search = h("input") as HTMLInputElement; search.type = "search"; search.placeholder = "Search component"; search.id = "pick-search"; search.setAttribute("aria-label", "Search component");
+  const tabs = h("div", "ptabs"), list = h("div", "plist");
+  const draw = () => {
+    const match = (c: typeof COMPONENTS[number]) => !q || c.name.toLowerCase().includes(q);
+    tabs.replaceChildren();
+    for (const name of ["All", "Default Content", "Blocks"] as const) {
+      const n = COMPONENTS.filter((c) => (name === "All" || c.group === name) && match(c)).length;
+      const b = h("button", name === g ? "on" : "") as HTMLButtonElement; b.type = "button"; b.append(h("span", "", name), h("span", "cnt", String(n)));
+      b.addEventListener("click", () => { g = name; draw(); }); tabs.append(b);
+    }
+    list.replaceChildren();
+    const c0 = clip();
+    if (c0 && (!q || "paste".includes(q))) { const p = h("button", "pitem") as HTMLButtonElement; p.type = "button"; p.append(h("strong", "", `Paste copied ${KIND_LABEL[c0.block.type] ?? "block"}`), h("span", "phint", "From your last Copy")); p.addEventListener("click", () => { picker.close(); pasteBlock(t); }); list.append(p); }
+    for (const c of COMPONENTS.filter((x) => (g === "All" || x.group === g) && match(x))) {
+      const b = h("button", c.kind ? "pitem" : "pitem off") as HTMLButtonElement; b.type = "button";
+      b.append(h("strong", "", c.name), h("span", "phint", c.kind ? c.hint ?? "" : "Not in the AEM sender yet"));
+      if (c.kind) b.addEventListener("click", () => { picker.close(); addKind(c.kind!, c.name, t); });
+      else { b.disabled = true; b.title = "The GitHub→AEM sender cannot write this component yet."; }
+      list.append(b);
+    }
+    if (!list.children.length) list.append(h("p", "muted", "No component with this name."));
+  };
+  search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); draw(); });
+  const head = h("div", "phead"); head.append(search, btn("✕", () => picker.close(), "small"));
+  const body = h("div", "pbody"); body.append(tabs, list);
+  picker.replaceChildren(head, body); draw(); picker.showModal(); search.focus();
+}
+picker.addEventListener("click", (e) => { if (e.target === picker) picker.close(); });
+function addKind(kind: B.AddKind, name: string, t: Target) {
+  const anchorSid = t.after ? (secOf(t.after)?.id as string) : (t.start ?? t.afterSection)!;
+  if (kind === "section-h2" || kind === "section-h3") {
+    if (kind === "section-h3" && /^related links/i.test(h2Of(anchorSid)?.title ?? "")) { toast("Related Links has a fixed layout without sub-sections. Add links inside its columns.", "err"); return; }
+    const s = B.newSection(kind === "section-h2" ? "h2" : "h3", kind === "section-h2" ? "New section" : "New sub-section");
+    if (structChange(`added ${name}`, s.title, `${s.id}:section`, () => B.insertSectionAfter(model, anchorSid, s))) {
+      selectSection(s.id);
+      $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${s.id}:title`)}"]`)?.focus();
+    }
+    return;
+  }
+  const b = B.newBlock(kind);
+  const walk = (x: any) => { if (x.type === "image") x.figmaName = imageNameFor(x); if (x.type === "columns") x.columns.flat().forEach(walk); }; walk(b);
+  if (!structChange(`added ${name}`, secName(model.sections[B.sectionIndex(model, anchorSid)]), `${b.id}:block`, () => putBlock(b, t))) return;
+  selectBlock(b.id);
+  if (b.type !== "image") $("#content").querySelector<HTMLElement>(`[data-bid="${CSS.escape(b.id)}"] [data-key]`)?.focus();
+}
+
+// ---------- drag and drop: the ⋮⋮ grip moves the selected block or section; "On this page" moves sections ----------
+let drag: { bid?: string; sid?: string } | null = null, dropTo: { beforeId?: string; afterId?: string; sectionEnd?: string; beforeSid?: string | null } | null = null;
+function endDrag() { drag = null; dropTo = null; dropline.hidden = true; document.body.classList.remove("dragging"); }
+grip.addEventListener("dragstart", (e) => {
+  if (!guard()) { e.preventDefault(); return; }
+  drag = selBid ? { bid: selBid } : { sid: selSid }; bmenu.hidden = true;
+  e.dataTransfer!.effectAllowed = "move"; e.dataTransfer!.setData("text/plain", "guideline-move"); document.body.classList.add("dragging");
+});
+grip.addEventListener("dragend", endDrag);
+function showLine(r: DOMRect, y: number) { dropline.hidden = false; dropline.style.left = `${r.left}px`; dropline.style.width = `${r.width}px`; dropline.style.top = `${y - 2}px`; }
+// The section after a group, for "drop after this section".
+function nextGroupSid(sid: string): string | null { const si = B.sectionIndex(model, sid); const [, e] = B.groupRange(model, si); return (model.sections[e] as any)?.id ?? null; }
+const contentEl = $("#content");
+contentEl.addEventListener("dragover", (e) => {
+  if (!drag) return; e.preventDefault(); e.stopPropagation();
+  const t = e.target as HTMLElement; const dragged = selEl();
+  if (drag.bid) {
+    const tb = t.closest<HTMLElement>("[data-bid]");
+    if (tb && dragged && (tb === dragged || dragged.contains(tb))) { dropTo = null; dropline.hidden = true; e.dataTransfer!.dropEffect = "none"; return; }
+    if (tb) { const r = tb.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2; dropTo = before ? { beforeId: tb.dataset.bid } : { afterId: tb.dataset.bid }; showLine(r, before ? r.top : r.bottom); return; }
+    const ts = t.closest<HTMLElement>("[data-sid]");
+    if (ts) { const r = ts.getBoundingClientRect(); dropTo = { sectionEnd: ts.dataset.sid }; showLine(r, r.bottom); return; }
+  } else if (drag.sid) {
+    const ts = t.closest<HTMLElement>("section.sec[data-sid], .sub[data-sid]");
+    if (ts && ts.dataset.sid !== drag.sid) { const r = ts.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2; dropTo = { beforeSid: before ? ts.dataset.sid! : nextGroupSid(ts.dataset.sid!) }; showLine(r, before ? r.top : r.bottom); return; }
+  }
+  dropTo = null; dropline.hidden = true;
+});
+contentEl.addEventListener("drop", (e) => {
+  if (!drag) return; e.preventDefault(); e.stopPropagation();
+  const d = drag, to = dropTo; endDrag(); if (!to) return;
+  if (d.bid) {
+    const hit = B.findBlock(model, d.bid); if (!hit) return;
+    if (B.isMarker(hit.block)) { toast("This marker belongs to the Related Links layout. It stays in place.", "err"); return; }
+    if (structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${d.bid}:block`, () => B.moveBlockTo(model, d.bid!, to))) selectBlock(d.bid);
+  } else if (d.sid && to.beforeSid !== undefined) {
+    const s: any = model.sections[B.sectionIndex(model, d.sid)];
+    if (structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => B.moveSectionTo(model, d.sid!, to.beforeSid ?? null))) selectSection(d.sid);
+  }
+});
+// "On this page": drag a section name to a new place.
+const navList = $("#onpage-list");
+navList.addEventListener("dragstart", (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>(".op-item"); if (!a || !guard()) { e.preventDefault(); return; } drag = { sid: a.dataset.sid }; e.dataTransfer!.effectAllowed = "move"; e.dataTransfer!.setData("text/plain", "guideline-move"); });
+navList.addEventListener("dragover", (e) => {
+  if (!drag?.sid) return; e.preventDefault();
+  const a = (e.target as HTMLElement).closest<HTMLElement>(".op-item"); if (!a || a.dataset.sid === drag.sid) { dropTo = null; dropline.hidden = true; return; }
+  const r = a.getBoundingClientRect(), before = e.clientY < r.top + r.height / 2;
+  dropTo = { beforeSid: before ? a.dataset.sid! : nextGroupSid(a.dataset.sid!) }; showLine(r, before ? r.top : r.bottom);
+});
+navList.addEventListener("drop", (e) => {
+  if (!drag?.sid) return; e.preventDefault(); const d = drag, to = dropTo; endDrag(); if (!to || to.beforeSid === undefined) return;
+  const s: any = model.sections[B.sectionIndex(model, d.sid!)];
+  structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => B.moveSectionTo(model, d.sid!, to.beforeSid ?? null));
+});
+navList.addEventListener("dragend", endDrag);
+
+// ---------- keyboard: shortcuts for the selected block (not while typing) ----------
+document.addEventListener("keydown", (e) => {
+  if (!selBid && !selSid) return;
+  const typing = !!(e.target as HTMLElement).closest?.("[contenteditable=true], input, textarea, select, dialog");
+  if (e.key === "Escape" && !typing) { clearSel(); return; }
+  if (typing || onLanding) return;
+  const cmd = e.metaKey || e.ctrlKey;
+  if (selBid) {
+    if (cmd && e.key.toLowerCase() === "d") { e.preventDefault(); dupBlock(selBid); }
+    else if (cmd && e.key.toLowerCase() === "c" && !String(getSelection() ?? "")) { e.preventDefault(); copyBlock(selBid); }
+    else if (cmd && e.key.toLowerCase() === "v") { e.preventDefault(); pasteBlock({ after: selBid }); }
+    else if (e.shiftKey && (e.key === "Backspace" || e.key === "Delete")) { e.preventDefault(); void delBlock(selBid); }
+    else if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); moveBlk(selBid, e.shiftKey ? "top" : "up"); }
+    else if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); moveBlk(selBid, e.shiftKey ? "bottom" : "down"); }
+    else if (e.key === "Enter") { const el = selEl()?.querySelector<HTMLElement>("[data-key][contenteditable=true]") ?? (selEl()?.matches("[data-key]") ? selEl() : null); if (el) { e.preventDefault(); el.focus(); } }
+  } else if (selSid) {
+    if (cmd && e.key.toLowerCase() === "v") { e.preventDefault(); pasteBlock({ afterSection: selSid }); }
+    else if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); moveSec(selSid, "up"); }
+    else if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); moveSec(selSid, "down"); }
+  }
+});
+
+// ---------- Text dialog (double-click): the full toolbar, like the AEM rich text editor ----------
+const tdlg = document.createElement("dialog"); tdlg.className = "textdlg"; document.body.append(tdlg);
+const SPECIAL = ["–", "—", "“", "”", "‘", "’", "…", "×", "→", "←", "↑", "↓", "•", "©", "®", "™", "°", "±", "≤", "≥", "€", "§"];
+const FORMATS: [string, string][] = [["p", "Paragraph"], ["h2", "H2 | Small heading"], ["h3", "H3 | XS heading"], ["h4", "H4 | XXS heading"], ["h5", "H5 | XXXS heading"], ["h6", "H6 | XXXXS heading"]];
+function openTextDialog(key: string) {
+  const f = F.get(key); if (!f || !guard()) return;
+  if (openSug(key)) { toast("This text has an open suggestion. Accept or reject it first.", "err"); return; }
+  const area = h("div", "tarea") as HTMLDivElement; area.contentEditable = "true"; area.spellcheck = true;
+  if (f.kind === "plain") area.textContent = f.get(); else area.innerHTML = clean(f.get(), f.kind === "inline") || "<p><br></p>";
+  let range: Range | null = null;
+  const keep = () => { const s = getSelection(); if (s && s.rangeCount && area.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); };
+  ["keyup", "mouseup", "input"].forEach((ev) => area.addEventListener(ev, keep));
+  const back = () => { area.focus(); if (range) { const s = getSelection()!; s.removeAllRanges(); s.addRange(range); } };
+  const run = (cmd: string, val?: string) => { back(); document.execCommand(cmd, false, val); keep(); };
+  const tools = h("div", "ttools");
+  if (f.kind !== "plain") {
+    if (f.kind === "html") {
+      const fmt = h("select") as HTMLSelectElement; fmt.id = "tfmt"; fmt.setAttribute("aria-label", "Paragraph style");
+      FORMATS.forEach(([v, t]) => fmt.add(new Option(t, v)));
+      fmt.addEventListener("change", () => { run("formatBlock", `<${fmt.value}>`); });
+      tools.append(fmt);
+    }
+    const tb = (label: string, title: string, fn: () => void, html = false) => { const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); if (html) b.innerHTML = label; else b.textContent = label; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", fn); tools.append(b); return b; };
+    const sep = () => tools.append(h("span", "tsep"));
+    if (f.kind === "html") { tb("•≡", "Bulleted list", () => run("insertUnorderedList")); tb("1≡", "Numbered list", () => run("insertOrderedList")); sep(); tb("⇥", "Indent", () => run("indent")); tb("⇤", "Outdent", () => run("outdent")); sep(); }
+    tb("<b>B</b>", "Bold", () => run("bold"), true); tb("<i>I</i>", "Italic", () => run("italic"), true); tb("<u>U</u>", "Underline", () => run("underline"), true); sep();
+    tb("T<sup>1</sup>", "Superscript", () => run("superscript"), true); tb("T<sub>1</sub>", "Subscript", () => run("subscript"), true); sep();
+    tb("🔗", "Add or change a link", () => { back(); const url = window.prompt("Link address (https://…). Leave empty to remove the link."); if (url === null) return; if (!url.trim()) run("unlink"); else if (/^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim()); else toast("Links start with https:// or mailto:", "err"); });
+  }
+  // Special characters work in every field.
+  const omega = h("button") as HTMLButtonElement; omega.type = "button"; omega.textContent = "Ω"; omega.title = "Special character"; omega.addEventListener("mousedown", (e) => e.preventDefault());
+  const chars = h("div", "tchars"); chars.hidden = true;
+  SPECIAL.forEach((c) => { const b = h("button", "", c) as HTMLButtonElement; b.type = "button"; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => { chars.hidden = true; run("insertText", c); }); chars.append(b); });
+  omega.addEventListener("click", () => { chars.hidden = !chars.hidden; });
+  const owrap = h("span", "twrap"); owrap.append(omega, chars); tools.append(owrap);
+  if (f.kind !== "plain") { const clr = h("button") as HTMLButtonElement; clr.type = "button"; clr.innerHTML = "T<sub>x</sub>"; clr.title = "Clear format"; clr.addEventListener("mousedown", (e) => e.preventDefault()); clr.addEventListener("click", () => { run("removeFormat"); run("formatBlock", "<p>"); }); tools.append(clr); }
+  const head = h("div", "thead"); const ttl = h("h3", "", f.label === "Heading" ? "Title" : f.label);
+  const done = () => { const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline"); tdlg.close(); commit(key, val); };
+  head.append(ttl, h("span", "grow"), btn("Cancel", () => tdlg.close(), "small"), btn("Done", done, "small primary"));
+  if (f.kind === "plain") area.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(); } });
+  tdlg.replaceChildren(head, tools, area, h("p", "muted thint", suggesting() ? "Suggest mode is on: Done makes a suggestion." : `${f.section} · ${f.label}`));
+  tdlg.showModal(); area.focus();
+}
+page.addEventListener("dblclick", (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLElement>("#content [data-key], #hero h1[data-key]"); if (!el || el.classList.contains("sug")) return;
+  e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur?.(); openTextDialog(el.dataset.key!);
+});
+
+// ---------- image panel: picture, alt text with help, caption, size, replace ----------
+function renderImagePanel(p: HTMLElement) {
+  const hit = selBid ? B.findBlock(model, selBid) : null; const b: any = hit?.block;
+  if (!b || b.type !== "image") { p.append(h("p", "muted", "Click a picture on the page to see its settings and alt text here.")); return; }
+  const ro = locked();
+  const prev = h("img", "iprev") as HTMLImageElement; prev.src = imgSrc(b); prev.alt = b.alt ?? "";
+  const file = imageFile(b).split("/").pop()!;
+  p.append(prev, h("p", "muted ifile", file));
+  // Alt text: required, with the rules and an example.
+  const altL = h("label", "ilabel", "Alt text *"); altL.setAttribute("for", "img-alt");
+  const alt = h("textarea") as HTMLTextAreaElement; alt.id = "img-alt"; alt.rows = 3; alt.value = b.alt ?? ""; alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  const cnt = h("span", "icount"); const count = () => { const n = alt.value.trim().length; cnt.textContent = `${n} / 150`; cnt.classList.toggle("bad", n === 0 || n > 150); };
+  alt.addEventListener("input", count); count();
+  alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
+  const help = h("div", "ihelp");
+  help.append(h("strong", "", "How to write the alt text"));
+  const ul = h("ul"); ["Say what the picture shows and why it is there, in one or two sentences.", "Keep it under about 150 characters.", "Do not start with “Image of” or “Picture of”.", "Name the states or parts the reader must see (for example “collapsed”, “Show More link”).", "The caption is a short label under the picture. The alt text is for screen readers. They are not the same."].forEach((t) => ul.append(h("li", "", t)));
+  help.append(ul);
+  const ex = (() => { let s = ""; const walk = (bs: any[]) => bs.forEach((x) => { if (!s && x.type === "image" && x.id !== b.id && (x.alt ?? "").length > 30) s = x.alt; if (x.type === "columns") x.columns.forEach(walk); }); (model.sections as any[]).forEach((sec) => walk(sec.blocks)); return s; })();
+  if (ex) help.append(h("p", "muted", `Example from this article: “${ex}”`));
+  const useCap = btn("Use caption as a start", () => { if (!b.caption) { toast("There is no caption yet.", "err"); return; } alt.value = `${b.caption}. `; count(); alt.focus(); }, "small");
+  useCap.disabled = alt.disabled;
+  const capL = h("label", "ilabel", "Caption"); capL.setAttribute("for", "img-cap");
+  const cap = h("input") as HTMLInputElement; cap.id = "img-cap"; cap.type = "text"; cap.value = b.caption ?? ""; cap.disabled = ro || !!openSug(`${b.id}:caption`);
+  cap.addEventListener("change", () => commit(`${b.id}:caption`, cap.value.replace(/\s+/g, " ").trim()));
+  const size = h("div", "isize");
+  (["large", "small"] as const).forEach((v) => {
+    const l = h("label"); const r = h("input") as HTMLInputElement; r.type = "radio"; r.name = "img-size"; r.id = `img-size-${v}`; r.checked = b.variant === v; r.disabled = ro;
+    r.addEventListener("change", () => { structChange(`made an image ${v === "large" ? "wide" : "small"}`, secName(model.sections[hit!.si]), `${b.id}:block`, () => { b.variant = v; }); });
+    l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small")); size.append(l);
+  });
+  const acts = h("div", "row");
+  const rep = btn("Replace image (PNG)…", () => { if (!guard()) return; pickFor = b.id; $<HTMLInputElement>("#file").click(); }, "small primary"); rep.disabled = ro;
+  const open = h("a", "small", "Open the picture ↗") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener";
+  acts.append(rep, open);
+  const altRow = h("div", "row"); altRow.append(cnt, useCap);
+  p.append(altL, alt, altRow, help, capL, cap, h("span", "ilabel", "Size"), size, acts);
+  if (!alt.value.trim()) p.prepend(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+}
 // One name per role. The box shows the name of the role you are in.
 const DEFAULT_NAMES: Record<string, string> = { designer: "Veni", writer: "Alex", editor: "Krisi" };
 const namesByRole = (): Record<string, string> => { try { return { ...DEFAULT_NAMES, ...JSON.parse(store.get("names") || "{}") }; } catch { return { ...DEFAULT_NAMES }; } };
@@ -997,7 +1496,7 @@ async function fillVersions(sel: HTMLSelectElement, s: string) {
   sel.disabled = false;
 }
 function showLanding() {
-  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open");
+  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open"); selBid = selSid = ""; chip.hidden = bar.hidden = bmenu.hidden = true;
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
   const bc = crumbs([{ text: "Home" }]);
@@ -1337,7 +1836,7 @@ async function runCheck() {
 }
 // from: where a new version is copied from (main, or another version branch of this guideline).
 async function load(s: string, v = "", allowStart = false, from = "") {
-  onLanding = false; document.body.classList.remove("landing"); closeVersionMenu();
+  onLanding = false; document.body.classList.remove("landing"); closeVersionMenu(); selBid = selSid = "";
   slug = s; store.set("slug", s); selKey = ""; pending.clear();
   $<HTMLSelectElement>("#guideline").value = s; $<HTMLInputElement>("#version").value = v;
   version = v;
