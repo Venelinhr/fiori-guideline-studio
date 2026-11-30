@@ -494,3 +494,6 @@ svg { display: block; flex: none; }
 /* Selection: an even rounded ring (box-shadow) instead of an outline, so the corners stay smooth. */
 #content .blk.selected, #content [data-sid].selected, #content [data-key].selected { outline: none !important; border-radius: 8px; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #4e7cf5; }
 #content [data-key].selected:focus, #content [data-key].selected:hover { outline: none !important; }
+
+/* While something is selected on the page: hide Commit, Run check and the hand-off buttons (Send to …, Approve). */
+body.editing #commitlink, body.editing #runcheck, body.editing #actions { display: none; }

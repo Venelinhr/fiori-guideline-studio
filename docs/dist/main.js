@@ -2572,6 +2572,7 @@ function clearSel() {
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
   const el = selBox();
+  document.body.classList.toggle("editing", !!el);
   if (!el) {
     if (selBid || selSid) {
       selBid = selSid = "";
@@ -3828,6 +3829,7 @@ function showLanding() {
   document.body.classList.remove("drawer-open");
   selBid = selSid = "";
   chip.hidden = bar.hidden = bmenu.hidden = true;
+  document.body.classList.remove("editing");
   closeVersionMenu();
   syncVerChip();
   $("#saved").textContent = "";

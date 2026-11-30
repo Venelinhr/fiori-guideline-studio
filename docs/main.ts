@@ -852,7 +852,10 @@ function clearSel() { selBid = selSid = ""; showSel(); }
 // Outline and position only (used after each re-draw).
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
-  const el = selBox(); if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
+  const el = selBox();
+  // While a block or section is selected, the bar shows only the editing tools (no Commit, Run check or hand-off buttons).
+  document.body.classList.toggle("editing", !!el);
+  if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
   el.classList.add("selected"); place(); followSel();
 }
 function showSel() {
@@ -1535,7 +1538,7 @@ async function fillVersions(sel: HTMLSelectElement, s: string) {
   sel.disabled = false;
 }
 function showLanding() {
-  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open"); selBid = selSid = ""; chip.hidden = bar.hidden = bmenu.hidden = true;
+  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open"); selBid = selSid = ""; chip.hidden = bar.hidden = bmenu.hidden = true; document.body.classList.remove("editing");
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
   const bc = crumbs([{ text: "Home" }]);
