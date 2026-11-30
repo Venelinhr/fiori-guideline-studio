@@ -273,7 +273,7 @@ function renderPage() {
   const hero = $("#hero"); hero.replaceChildren();
   const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: model.pageTitle ?? model.component, href: version && slug ? `#/${slug}` : undefined }]);
   const ver = h("button", "version") as HTMLButtonElement; ver.type = "button"; ver.title = "Version. Click to switch, or to start a new version.";
-  ver.append(h("span", "", `Version ${shownVersion() || "—"}${version ? " · update" : ""}`), icon("arrow-down", 16, 16));
+  ver.append(h("span", "", `Version ${shownVersion() || "—"}${version ? "" : " · Published"}`), icon("arrow-down", 16, 16));
   ver.addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu(ver, "down"); });
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, fieldEl("page:title", "h1"), ver);
   // Content sections: one AEM section per H2, H3 sub-sections inside, a divider line between sections.

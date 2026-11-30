@@ -1554,7 +1554,7 @@ function renderPage() {
   const ver = h("button", "version");
   ver.type = "button";
   ver.title = "Version. Click to switch, or to start a new version.";
-  ver.append(h("span", "", `Version ${shownVersion() || "\u2014"}${version ? " \xB7 update" : ""}`), icon("arrow-down", 16, 16));
+  ver.append(h("span", "", `Version ${shownVersion() || "\u2014"}${version ? "" : " \xB7 Published"}`), icon("arrow-down", 16, 16));
   ver.addEventListener("click", (e) => {
     e.stopPropagation();
     openVersionMenu(ver, "down");
