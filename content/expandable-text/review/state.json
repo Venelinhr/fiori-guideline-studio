@@ -17,13 +17,24 @@
       "name": "Veni",
       "action": "to-editor",
       "time": "2026-11-30T13:11:07.910Z"
+    },
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "approved",
+      "time": "2026-11-30T13:35:23.493Z"
     }
   ],
-  "status": "editor",
-  "dismissed": {
+  "status": "approved",
+  "lastCheck": {
     "by": "Krisi",
     "role": "editor",
-    "time": "2026-11-30T13:14:13.922Z"
+    "time": "2026-11-30T13:15:19.840Z",
+    "errors": 0,
+    "hints": 2,
+    "fixes": 1,
+    "copilot": "skipped, checked by a person",
+    "skipped": true
   },
   "aiDone": [
     "ExpandableExpandable text→Expandable text",
