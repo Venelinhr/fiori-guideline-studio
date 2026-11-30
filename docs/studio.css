@@ -554,3 +554,5 @@ body.editing #commitlink, body.editing #runcheck, body.editing #actions { displa
 /* Edit hints and Suggest mode are not shown (Suggest mode still turns on for the UX writer role). */
 .workbar label.chk { display: none !important; }
 .pill.published { background: var(--ins); color: var(--do); }
+
+.pill[hidden] { display: none !important; }

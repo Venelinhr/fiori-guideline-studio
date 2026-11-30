@@ -724,7 +724,8 @@ async function sign(action: string, status: Stage) {
 function renderBar() {
   syncVerChip();
   const raw = (review.state.status ?? "draft") as string, st = (LEGACY[raw] ?? raw) as Stage, role = $<HTMLSelectElement>("#role").value;
-  const pill = $("#status"); pill.textContent = version ? STATUS[st] : "Published"; pill.className = version ? `pill ${st}` : "pill published";
+  // The pill shows the work step of an update. The published version has no work step: the version text already says "published".
+  const pill = $("#status"); pill.hidden = !version; pill.textContent = version ? STATUS[st] : ""; pill.className = version ? `pill ${st}` : "pill";
   // The check mark: who ran the check, when, how many errors, fixes and recommendations.
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => { mark.hidden = !mark.textContent; });

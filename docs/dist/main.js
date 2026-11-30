@@ -2287,8 +2287,9 @@ function renderBar() {
   syncVerChip();
   const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
   const pill = $("#status");
-  pill.textContent = version ? STATUS[st] : "Published";
-  pill.className = version ? `pill ${st}` : "pill published";
+  pill.hidden = !version;
+  pill.textContent = version ? STATUS[st] : "";
+  pill.className = version ? `pill ${st}` : "pill";
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => {
     mark.hidden = !mark.textContent;
