@@ -545,3 +545,12 @@ body.editing #commitlink, body.editing #runcheck, body.editing #actions { displa
 #vermenu hr { margin: 4px 6px; }
 /* The text tools live in the Text dialog (double-click), not in the work bar. */
 .workbar #tools { display: none !important; }
+
+/* ---------- Editor v7 ---------- */
+/* Undo, redo and the commit link: icons without a frame, like Start. */
+.workbar .history-btns button, .workbar #commitlink { border: 0 !important; background: none; padding: 4px; min-width: 32px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--grey9); border-radius: 6px; text-decoration: none; }
+.workbar .history-btns button:hover:not(:disabled), .workbar #commitlink:hover { background: #eaecee; }
+.workbar .history-btns button:disabled { opacity: .35; }
+/* Edit hints and Suggest mode are not shown (Suggest mode still turns on for the UX writer role). */
+.workbar label.chk { display: none !important; }
+.pill.published { background: var(--ins); color: var(--do); }

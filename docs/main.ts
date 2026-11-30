@@ -724,7 +724,7 @@ async function sign(action: string, status: Stage) {
 function renderBar() {
   syncVerChip();
   const raw = (review.state.status ?? "draft") as string, st = (LEGACY[raw] ?? raw) as Stage, role = $<HTMLSelectElement>("#role").value;
-  const pill = $("#status"); pill.textContent = STATUS[st]; pill.className = `pill ${st}`;
+  const pill = $("#status"); pill.textContent = version ? STATUS[st] : "Published"; pill.className = version ? `pill ${st}` : "pill published";
   // The check mark: who ran the check, when, how many errors, fixes and recommendations.
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => { mark.hidden = !mark.textContent; });
@@ -737,9 +737,9 @@ function renderBar() {
   else if (lc.skipped) { mark.className = `checkbadge skipped${stale ? " stale" : ""}`; mark.textContent = "⏭ Check skipped"; mark.title = "A person checked the article by hand."; }
   else if (lcErr(lc) === 0) { mark.className = `checkbadge pass${stale ? " stale" : ""}`; mark.textContent = "✓ Check passed"; mark.title = "Click to see the report."; }
   else { mark.className = `checkbadge fail${stale ? " stale" : ""}`; mark.textContent = `⚠ Check found ${lcErr(lc)} error${lcErr(lc) === 1 ? "" : "s"}`; mark.title = "Click to see the report."; }
-  const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = branch === gh.MAIN ? "Save version (new update)" : "Save version";
+  const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
-  const cl = $<HTMLAnchorElement>("#commitlink"); cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
+  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("commit", 20); cl.setAttribute("aria-label", "Last saved change on GitHub"); } cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
   // Flow: designer <-> UX writer as often as needed -> either sends to the editor -> the editor reviews, fixes it or sends it back -> Approve -> upload to AEM.
@@ -1568,7 +1568,7 @@ function showLanding() {
   edit.append(labelled("Guideline", eG), labelled("Version", eV), eGo);
 
   // 2. Prepare a new version of an existing guideline.
-  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save version.");
+  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save.");
   const nG = selectOf(guidelineOptions(), "l-new-guide"); nG.value = first;
   const nFrom = h("select") as HTMLSelectElement; nFrom.id = "l-new-from";
   const nV = h("input") as HTMLInputElement; nV.type = "text"; nV.id = "l-new-version"; nV.placeholder = "for example 1.158"; nV.setAttribute("list", "l-versions");
@@ -1633,7 +1633,7 @@ function showLanding() {
   if (landingPrefill.mode === "version") { nv.classList.add("focus"); nv.scrollIntoView({ block: "center" }); nV.focus(); }
   landingPrefill = {};
 }
-// Builds a new guideline in this browser. The first Save version creates its branch on GitHub.
+// Builds a new guideline in this browser. The first Save creates its branch on GitHub.
 async function createGuideline(o: { name: string; slug: string; version: string; mode: "blank" | "copy" | "import"; copySlug: string; copyVersion: string; files: File[] }) {
   const d = o.version.replace(/^v/i, "");
   if (!isVersion(d)) throw new Error("Type the version as numbers with a dot, for example 1.158.");
@@ -1686,7 +1686,7 @@ async function createGuideline(o: { name: string; slug: string; version: string;
   history.replaceState(null, "", `#/${bv}/${s}`);
   await load(s, bv, true);
   save(); // kept in this browser until Save version
-  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
+  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
 }
 // Shown when the address names no guideline. Lists the ones that exist.
 // Breadcrumb: every part that has an address is a link (the start screen, or the guideline).
@@ -1725,7 +1725,7 @@ function showMissing(s: string, v: string, pub: string) {
   const card = h("div", "missing");
   const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "—";
   card.append(h("h2", "", `Version ${dv} is not started yet`),
-    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save version.`));
+    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save.`));
   const start = btn(`Start ${dv} from ${dp}`, () => { load(s, v, true).catch((e) => toast(`Could not start ${dv}: ${(e as Error).message}`, "err")); }, "primary");
   const latest = h("a", "", `Show the published version (${dp})`) as HTMLAnchorElement; latest.href = `#/${s}`;
   const home = h("a", "", "Go to the start screen") as HTMLAnchorElement; home.href = "#/";
@@ -1924,7 +1924,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   if (fromLink && review.state.jira !== fromLink.toUpperCase()) { review.state.jira = fromLink.toUpperCase(); save(); }
   // A draft from an unsaved session in this browser comes back, so nothing is lost on reload.
   const draft = store.get(draftKey(s, v));
-  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save version creates ${gh.branchName(v, s)}.`
+  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save creates ${gh.branchName(v, s)}.`
     : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
   if (draft) { try { const d = JSON.parse(draft); model = d.model; review = d.review; dirty = true; note = "Unsaved draft from this browser restored"; } catch { /* bad draft: ignore */ } }
   else dirty = fresh; // a version that is not on GitHub yet can be saved at once

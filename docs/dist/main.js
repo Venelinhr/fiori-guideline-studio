@@ -1049,6 +1049,7 @@ var P = {
   replace: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  commit: '<circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
@@ -2286,8 +2287,8 @@ function renderBar() {
   syncVerChip();
   const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
   const pill = $("#status");
-  pill.textContent = STATUS[st];
-  pill.className = `pill ${st}`;
+  pill.textContent = version ? STATUS[st] : "Published";
+  pill.className = version ? `pill ${st}` : "pill published";
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => {
     mark.hidden = !mark.textContent;
@@ -2328,10 +2329,15 @@ function renderBar() {
   }
   const c = $("#commit");
   c.disabled = !dirty;
-  c.textContent = branch === MAIN ? "Save version (new update)" : "Save version";
+  c.textContent = "Save";
+  c.title = branch === MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $("#undo").disabled = !undoStack.length || locked();
   $("#redo").disabled = !redoStack.length || locked();
   const cl = $("#commitlink");
+  if (!cl.querySelector("svg")) {
+    cl.innerHTML = svg("commit", 20);
+    cl.setAttribute("aria-label", "Last saved change on GitHub");
+  }
   cl.href = lastCommitUrl || `https://github.com/${REPO}/commits/${branch}`;
   const a = $("#actions");
   a.replaceChildren();
@@ -3873,7 +3879,7 @@ function showLanding() {
     location.hash = eV.value ? `#/${eV.value}/${eG.value}` : `#/${eG.value}`;
   }, "go");
   edit.append(labelled("Guideline", eG), labelled("Version", eV), eGo);
-  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save version.");
+  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save.");
   const nG = selectOf(guidelineOptions(), "l-new-guide");
   nG.value = first;
   const nFrom = h("select");
@@ -4095,7 +4101,7 @@ async function createGuideline(o) {
   history.replaceState(null, "", `#/${bv}/${s}`);
   await load(s, bv, true);
   save();
-  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
+  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
 }
 function crumbs(parts) {
   const bc = h("div", "breadcrumb");
@@ -4149,7 +4155,7 @@ function showMissing(s, v, pub) {
   const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "\u2014";
   card2.append(
     h("h2", "", `Version ${dv} is not started yet`),
-    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save version.`)
+    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save.`)
   );
   const start = btn(`Start ${dv} from ${dp}`, () => {
     load(s, v, true).catch((e) => toast(`Could not start ${dv}: ${e.message}`, "err"));
@@ -4439,7 +4445,7 @@ async function load(s, v = "", allowStart = false, from = "") {
     save();
   }
   const draft = store.get(draftKey(s, v));
-  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save version creates ${branchName(v, s)}.` : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
+  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save creates ${branchName(v, s)}.` : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
   if (draft) {
     try {
       const d = JSON.parse(draft);
