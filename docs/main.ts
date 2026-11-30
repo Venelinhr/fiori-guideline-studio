@@ -1398,10 +1398,6 @@ async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
   if (pub || mainIndex.some((g) => g.slug === slug)) m.append(item(`Published ${pub || "—"}`, `#/${slug}`, !version));
   for (const v of list) m.append(item(`${toDisplayVersion(v)} · update`, `#/${v}/${slug}`, v === version));
   if (version && !list.includes(version)) m.append(item(`${toDisplayVersion(version)} · not saved yet`, `#/${version}/${slug}`, true));
-  m.append(h("hr"));
-  const nv = h("button", "", "+ New version…") as HTMLButtonElement; nv.addEventListener("click", () => { closeVersionMenu(); landingPrefill = { mode: "version", slug }; location.hash = "#/"; });
-  const home = h("button", "", "⌂ Start screen") as HTMLButtonElement; home.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/"; });
-  m.append(nv, home);
 }
 $("#verchip").addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu($("#verchip"), "up"); });
 $("#vermenu").addEventListener("click", (e) => e.stopPropagation());
