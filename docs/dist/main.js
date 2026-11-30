@@ -2630,7 +2630,10 @@ function place() {
   chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
-  const bx = Math.min(r.right + 12, edge - bw);
+  const op = document.querySelector(".onpage");
+  const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
+  const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
+  const bx = Math.min(Math.max(r.right + 12, gapMid), edge - bw);
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
   bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
 }
@@ -2692,7 +2695,7 @@ function buildBar() {
       barBtn("up", "Move up (\u2325\u2191)", () => moveBlk(selBid, "up")),
       barBtn("down", "Move down (\u2325\u2193)", () => moveBlk(selBid, "down"))
     );
-    if (t === "image") bar.append(barBtn("image", "Image settings and alt text", () => {
+    if (t === "image") bar.append(barBtn("image", "Image", () => {
       tab = "image";
       document.body.classList.add("drawer-open");
       renderSide();
@@ -2926,7 +2929,7 @@ function openBlockMenu() {
     const bid = selBid, b = findBlock(model, bid)?.block;
     item("add", "Add below\u2026", "", () => openPicker({ after: bid }));
     if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2\xD7 click", () => openTextDialog(blockKey(b)));
-    if (b?.type === "image") item("image", "Image settings and alt text", "", () => {
+    if (b?.type === "image") item("image", "Image", "", () => {
       tab = "image";
       document.body.classList.add("drawer-open");
       renderSide();
@@ -2970,7 +2973,9 @@ chipBtn.addEventListener("click", (e) => {
   openBlockMenu();
 });
 document.addEventListener("click", (e) => {
-  if (!e.target.closest(".blkmenu")) bmenu.hidden = true;
+  const t = e.target;
+  if (!t.closest(".blkmenu")) bmenu.hidden = true;
+  if ((selBid || selSid) && !t.closest("#content, .blkbar, .blkchip, .blkmenu, dialog, #bar, #side, .rolemenu, .toast")) clearSel();
 });
 var picker = document.createElement("dialog");
 picker.className = "picker";
@@ -3359,12 +3364,14 @@ function openTextDialog(key) {
     });
     chars.append(b);
   });
-  const owrap = h("span", "twrap");
-  const omega = tb("omega", "Special character", () => {
-    chars.hidden = !chars.hidden;
-  });
-  owrap.append(omega, chars);
-  tools.append(owrap);
+  if (!/:(caption|alt)$/.test(key)) {
+    const owrap = h("span", "twrap");
+    const omega = tb("omega", "Special character", () => {
+      chars.hidden = !chars.hidden;
+    });
+    owrap.append(omega, chars);
+    tools.append(owrap);
+  }
   if (f.kind !== "plain") tb("clear", "Clear format", () => {
     run("removeFormat");
     run("formatBlock", "<p>");
@@ -3389,7 +3396,7 @@ function openTextDialog(key) {
       done();
     }
   });
-  tdlg.replaceChildren(head, tools, area);
+  tdlg.replaceChildren(head, ...tools.children.length ? [tools] : [], area);
   tdlg.showModal();
   area.focus();
 }

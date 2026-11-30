@@ -497,3 +497,16 @@ svg { display: block; flex: none; }
 
 /* While something is selected on the page: hide Commit, Run check and the hand-off buttons (Send to …, Approve). */
 body.editing #commitlink, body.editing #runcheck, body.editing #actions { display: none; }
+
+/* ---------- Editor v4 ---------- */
+/* Selection ring: one smooth rounded line. The fields inside the selected block draw no outline of their own. */
+#content .blk.selected, #content [data-sid].selected, #content [data-key].selected { border-radius: 10px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #4e7cf5; }
+#content .selected [data-key], #content .selected [data-key]:hover, #content .selected [data-key]:focus,
+#content .selected .imgbox, #content .selected .imgbox:hover { outline: none !important; }
+#content .selected [data-key]:not(.flag-error):not(.flag-warning) { box-shadow: none; }
+#content .selected .imgbox { border-radius: 8px; overflow: hidden; }
+/* No "Click for settings" label on a selected picture (the image panel is open). */
+#content .selected .imgbox::after { display: none; }
+/* Smaller "+" between blocks. */
+.ins button { width: 20px; height: 20px; top: -10px; font: 700 14px/1 var(--font); border-width: 1px; }
+.ins::after { top: -6px; height: 12px; }

@@ -882,7 +882,9 @@ function place() {
   chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
-  const bx = Math.min(r.right + 12, edge - bw);
+  const op = document.querySelector<HTMLElement>(".onpage"); const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
+  const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
+  const bx = Math.min(Math.max(r.right + 12, gapMid), edge - bw);
   // Level with the block's top; while the block scrolls up, it stays 12px from the top; at the block's end it goes up with it.
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
   bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
@@ -918,7 +920,7 @@ function buildBar() {
       barBtn("up", "Move up (⌥↑)", () => moveBlk(selBid, "up")),
       barBtn("down", "Move down (⌥↓)", () => moveBlk(selBid, "down")),
     );
-    if (t === "image") bar.append(barBtn("image", "Image settings and alt text", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }));
+    if (t === "image") bar.append(barBtn("image", "Image", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }));
     else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("edit", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
     bar.append(barBtn("trash", "Delete (⇧⌫)", () => delBlock(selBid), "danger"));
   } else if (selSid) {
@@ -1073,7 +1075,7 @@ function openBlockMenu() {
     const bid = selBid, b = B.findBlock(model, bid)?.block;
     item("add", "Add below…", "", () => openPicker({ after: bid }));
     if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2× click", () => openTextDialog(blockKey(b)));
-    if (b?.type === "image") item("image", "Image settings and alt text", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
+    if (b?.type === "image") item("image", "Image", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
     bmenu.append(h("hr"));
     item("duplicate", "Duplicate", "⌘D", () => dupBlock(bid)); item("copy", "Copy", "⌘C", () => copyBlock(bid));
     if (clip()) item("paste", "Paste below", "⌘V", () => pasteBlock({ after: bid }));
@@ -1100,7 +1102,12 @@ function openBlockMenu() {
   if (bmenu.offsetHeight > room && r.top > room) { bmenu.style.top = "auto"; bmenu.style.bottom = `${window.innerHeight - r.top + 4}px`; }
 }
 chipBtn.addEventListener("click", (e) => { e.stopPropagation(); openBlockMenu(); });
-document.addEventListener("click", (e) => { if (!(e.target as HTMLElement).closest(".blkmenu")) bmenu.hidden = true; });
+document.addEventListener("click", (e) => {
+  const t = e.target as HTMLElement;
+  if (!t.closest(".blkmenu")) bmenu.hidden = true;
+  // A click on the empty page (not on the article, the editor controls, the bars, the panels or a dialog) deselects.
+  if ((selBid || selSid) && !t.closest("#content, .blkbar, .blkchip, .blkmenu, dialog, #bar, #side, .rolemenu, .toast")) clearSel();
+});
 
 // ---------- component picker (AEM style: search, All / Default Content / Blocks) ----------
 const picker = document.createElement("dialog"); picker.className = "picker"; document.body.append(picker);
@@ -1278,7 +1285,7 @@ function openTextDialog(key: string) {
   // Special characters work in every field.
   const chars = h("div", "tchars"); chars.hidden = true;
   SPECIAL.forEach((c) => { const b = h("button", "", c) as HTMLButtonElement; b.type = "button"; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => { chars.hidden = true; run("insertText", c); }); chars.append(b); });
-  const owrap = h("span", "twrap"); const omega = tb("omega", "Special character", () => { chars.hidden = !chars.hidden; }); owrap.append(omega, chars); tools.append(owrap);
+  if (!/:(caption|alt)$/.test(key)) { const owrap = h("span", "twrap"); const omega = tb("omega", "Special character", () => { chars.hidden = !chars.hidden; }); owrap.append(omega, chars); tools.append(owrap); }
   if (f.kind !== "plain") tb("clear", "Clear format", () => { run("removeFormat"); run("formatBlock", "<p>"); });
   const head = h("div", "thead");
   const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
@@ -1292,7 +1299,7 @@ function openTextDialog(key: string) {
   };
   head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done, "tbtn primary"));
   if (f.kind === "plain") area.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(); } });
-  tdlg.replaceChildren(head, tools, area);
+  tdlg.replaceChildren(head, ...(tools.children.length ? [tools] : []), area);
   tdlg.showModal(); area.focus();
 }
 page.addEventListener("dblclick", (e) => {
