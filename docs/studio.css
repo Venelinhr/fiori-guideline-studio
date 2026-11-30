@@ -531,3 +531,17 @@ body.editing #commitlink, body.editing #runcheck, body.editing #actions { displa
 .workbar .verchip.upd .vs { color: var(--amber); }
 .workbar .verchip.pub .vs { color: var(--do); }
 .checkbadge[hidden] { display: none !important; }
+
+/* ---------- Editor v6 ---------- */
+/* Table cells: the focus line sits inside the cell, so the table edge does not cut it. */
+.tbl [data-key] { outline-offset: -3px !important; border-radius: 4px; }
+/* Version and guideline menus: a simple text list. */
+#vermenu { padding: 6px; min-width: 240px; gap: 0; }
+#vermenu .mhead { font: 700 13px var(--font); color: var(--grey8); padding: 6px 12px 4px; }
+#vermenu button { border: 0 !important; border-radius: 6px; background: none !important; padding: 8px 12px; font: 500 15px/20px var(--font); color: var(--text); text-align: left; box-shadow: none; }
+#vermenu button:hover { background: #eaecee !important; }
+#vermenu button[aria-checked="true"] { color: var(--link); font-weight: 700; }
+#vermenu button[aria-checked="true"]::after { content: "✓"; float: right; margin-left: 12px; }
+#vermenu hr { margin: 4px 6px; }
+/* The text tools live in the Text dialog (double-click), not in the work bar. */
+.workbar #tools { display: none !important; }
