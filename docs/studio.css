@@ -618,3 +618,8 @@ button.dangerfill:hover { background: #8f0000 !important; }
 
 /* Toast: no resize handle. */
 .toast { resize: none !important; }
+
+/* Header: breadcrumb at the top, the guideline name centred between it and the version button (16 px each side). */
+.hero .breadcrumb { top: 20px; gap: 10px; align-items: center; }
+.hero h1 { top: 56px; }
+.hero .version { top: 122px; }
