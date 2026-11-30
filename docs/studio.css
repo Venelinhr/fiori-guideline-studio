@@ -258,3 +258,39 @@ dialog.gate button.primary { background: #0070f2; border-color: #0070f2; color: 
 .rolemenu button { text-align: left; border-radius: 999px; padding: 4px 12px; border: 1px solid transparent; background: #fff; font: 600 12px var(--font); cursor: pointer; }
 .rolemenu button:hover { background: #eaecee; }
 .rolemenu button[aria-checked="true"] { border-color: #5b738b; background: #eaf3fb; }
+
+/* Version chip and menu. Green = published version (main). Amber = an update in progress. */
+.workbar .verchip { border-radius: 999px; padding: 4px 12px; min-height: 30px; font: 700 12px var(--font); cursor: pointer; }
+.workbar .verchip.pub { background: var(--ins); color: var(--do); border-color: var(--do); }
+.workbar .verchip.upd { background: #fff3d6; color: var(--amber); border-color: var(--amber); }
+.verchip[hidden], .vermenu[hidden] { display: none; }
+.vermenu { position: fixed; right: auto; min-width: 240px; max-height: 60vh; overflow: auto; }
+.vermenu .mhead { font: 700 12px var(--font); padding: 4px 12px; color: var(--grey8); }
+.vermenu .mhead.muted { font-weight: 400; }
+.vermenu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+button.version { cursor: pointer; }
+button.version:hover { background: #eaf3fb; }
+
+/* Start screen: three cards. The work bar keeps only name, role and token. */
+body.landing #bar > :not(.keep) { display: none; }
+body.landing .drawer, body.landing .onpage { display: none; }
+.lgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; width: min(1180px, calc(100vw - 168px)); }
+.lcard { border: 1px solid var(--line); border-radius: 10px; padding: 20px; background: #fff; display: flex; flex-direction: column; gap: 12px; align-self: start; }
+.lcard.focus { border-color: var(--link2); box-shadow: 0 0 0 3px #d1efff; }
+.lcard h2 { font: 500 22px/28px var(--brand); margin: 0; }
+.lcard p.muted { margin: 0; color: var(--grey8); font-size: 14px; line-height: 20px; }
+.lcard label { display: flex; flex-direction: column; gap: 4px; font: 600 13px var(--font); color: var(--grey9); }
+.lcard select, .lcard input[type=text] { border: 1px solid #5b738b; border-radius: 8px; padding: 6px 8px; min-height: 34px; font: 14px var(--font); background: #fff; }
+.lcard .go { align-self: flex-start; border: 1px solid #0070f2; background: #0070f2; color: #fff; border-radius: 8px; padding: 8px 14px; font: 600 14px var(--font); cursor: pointer; }
+.lcard .go:hover { background: #0057d2; }
+.lcard .radios { display: flex; flex-direction: column; gap: 6px; }
+.lcard label.radio { flex-direction: row; align-items: center; gap: 6px; font-weight: 400; }
+.lcard .sub { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 8px; background: var(--bgsoft); }
+.lcard .sub[hidden] { display: none; }
+.dropzone { border: 2px dashed #89919a; border-radius: 10px; padding: 14px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; background: #fff; }
+.dropzone p { margin: 0; font-size: 13px; color: var(--grey8); }
+.dropzone.drop { border-color: #0070f2; background: #eaf3fb; }
+.dropzone button { border: 1px solid #bcc3ca; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; color: var(--link); font-weight: 600; }
+.filelist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.filelist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.filelist button { border: 0; background: none; cursor: pointer; color: var(--dont); }

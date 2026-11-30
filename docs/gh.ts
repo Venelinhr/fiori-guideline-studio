@@ -51,11 +51,29 @@ export async function branchExists(branch: string): Promise<boolean> {
   try { await api(`/git/ref/heads/${branch}`); return true; } catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
 }
 
-// One commit on the given branch with several files. Creates the branch from main the first time.
+// All branch names (a few pages). The versions of a guideline are the branches <version>/<slug>.
+// Kept for one minute, so menus do not call GitHub on every click.
+let branchCache: { at: number; names: string[] } | null = null;
+export async function listBranches(fresh = false): Promise<string[]> {
+  if (!fresh && branchCache && Date.now() - branchCache.at < 60000) return branchCache.names;
+  const names: string[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const j = await api<{ name: string }[]>(`/branches?per_page=100&page=${page}`);
+    names.push(...j.map((b) => b.name)); if (j.length < 100) break;
+  }
+  branchCache = { at: Date.now(), names }; return names;
+}
+// A file as bytes (pictures). Undefined when it does not exist.
+export async function readBinary(path: string, ref: string): Promise<ArrayBuffer | undefined> {
+  const r = await fetch(`${rawBase(ref)}/${path.split("/").map(encodeURIComponent).join("/")}`);
+  return r.ok ? r.arrayBuffer() : undefined;
+}
+
+// One commit on the given branch with several files. Creates the branch the first time, from `base` (main by default).
 // GitHub can show an old branch head for a moment after a save. Then it refuses the commit, so we read again and retry.
-export async function commitFiles(branch: string, files: { path: string; content?: string; base64?: string }[], message: string): Promise<{ branch: string; sha: string }> {
+export async function commitFiles(branch: string, files: { path: string; content?: string; base64?: string }[], message: string, base = MAIN): Promise<{ branch: string; sha: string }> {
   for (let attempt = 1; ; attempt++) {
-    try { return await commitOnce(branch, files, message); }
+    try { return await commitOnce(branch, files, message, base); }
     catch (e) {
       const stale = e instanceof GhError && /fast.forward/i.test(e.message);
       if (!stale || attempt >= 4) throw e;
@@ -63,14 +81,14 @@ export async function commitFiles(branch: string, files: { path: string; content
     }
   }
 }
-async function commitOnce(branch: string, files: { path: string; content?: string; base64?: string }[], message: string): Promise<{ branch: string; sha: string }> {
+async function commitOnce(branch: string, files: { path: string; content?: string; base64?: string }[], message: string, base: string): Promise<{ branch: string; sha: string }> {
   let head: string;
   try { head = (await api<{ object: { sha: string } }>(`/git/ref/heads/${branch}`, {}, true)).object.sha; }
   catch (e) {
     if (!(e instanceof GhError) || e.status !== 404) throw e;
-    const main = await api<{ object: { sha: string } }>(`/git/ref/heads/${MAIN}`, {}, true);
-    await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch}`, sha: main.object.sha } }, true);
-    head = main.object.sha;
+    const from = await api<{ object: { sha: string } }>(`/git/ref/heads/${base}`, {}, true);
+    await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch}`, sha: from.object.sha } }, true);
+    head = from.object.sha; branchCache = null; // a new branch: the version lists must read again
   }
   const parent = await api<{ tree: { sha: string } }>(`/git/commits/${head}`, {}, true);
   const tree = [];

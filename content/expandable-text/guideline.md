@@ -3,6 +3,7 @@ title: "Expandable Text"
 component: "expandable-text"
 figmaUrl: "https://www.figma.com/design/M0n1mwb5Jv5cd2XFDH55ns/TEST"
 fileKey: "M0n1mwb5Jv5cd2XFDH55ns"
+version: "1.154"
 ---
 
 ::: message-strip information

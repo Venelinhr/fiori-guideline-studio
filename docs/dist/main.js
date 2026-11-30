@@ -78,10 +78,31 @@ function renderSection(s) {
 `;
   return head + s.blocks.map(renderBlock).filter(Boolean).join("\n\n");
 }
+var imagesOf = (m) => {
+  const out = [];
+  const walk = (bs) => bs.forEach((b) => {
+    if (b.type === "image") {
+      if (isGuidelineImage(b)) out.push(b);
+    } else if (b.type === "columns") b.columns.forEach(walk);
+  });
+  m.sections.forEach((s) => walk(s.blocks));
+  return out;
+};
 function renderGuidelineMd(m, meta = {}) {
   const fm = { title: m.pageTitle ?? m.component, component: m.component, ...meta };
   const head = ["---", ...Object.entries(fm).filter(([, v]) => v !== void 0).map(([k, v]) => `${k}: ${JSON.stringify(v)}`), "---", ""].join("\n");
   return head + "\n" + m.sections.map(renderSection).join("\n\n") + "\n";
+}
+var sectionKey = (t) => t.replace(/&/g, " and ").replace(/\s+/g, " ").trim().toLowerCase();
+function pathKeys(sections) {
+  let parent = "";
+  return sections.map((s) => {
+    if (s.noTitle) return `__${s.title}`;
+    const k = sectionKey(s.title);
+    if (s.titleLevel === "h3" || s.titleLevel === "h4") return `${parent}/${k}`;
+    parent = k;
+    return k;
+  });
 }
 var isGuidelineImage = (b) => /^\d{2}_/.test(b.figmaName ?? "");
 
@@ -89,8 +110,105 @@ var isGuidelineImage = (b) => /^\d{2}_/.test(b.figmaName ?? "");
 var CA = /^component availability$/i;
 var isRelated = (t) => /^related links$/i.test(t.trim());
 var isRelatedExternal = (t) => /^related links\s*\(\s*external only\s*\)$/i.test(t.trim());
+var marker = (word, id) => ({ type: "text", html: `<p>[${word}]</p>`, ...id ? { id } : {} });
 var level = (s) => s.titleLevel ?? "h2";
 var isSub = (s) => level(s) === "h3" || level(s) === "h4";
+function inlineAvailability(sections) {
+  const out = [];
+  for (const s of sections) {
+    const top = [...out].reverse().find((x) => !isSub(x));
+    if (!CA.test(s.title.trim()) || s.noTitle || !top) {
+      out.push(s);
+      continue;
+    }
+    const heading = `<h3>${s.title.trim()}</h3>`;
+    let blocks = s.blocks.map((b) => ({ ...b }));
+    const first = blocks[0];
+    if (first?.type === "text") blocks[0] = { ...first, html: `${heading}${first.html}` };
+    else blocks = [{ type: "text", html: heading }, ...blocks];
+    const tables = blocks.map((b, i) => b.type === "table" ? i : -1).filter((i) => i >= 0);
+    if (tables.length === 2) {
+      blocks.splice(tables[1] + 1, 0, marker("/external_only"));
+      blocks.splice(tables[1], 0, marker("external_only"));
+      blocks.splice(tables[0] + 1, 0, marker("/internal_only"));
+      blocks.splice(tables[0], 0, marker("internal_only"));
+    }
+    const sid = top.id;
+    if (sid) blocks.forEach((b, i) => {
+      b.id ??= `${sid}a${i}`;
+    });
+    top.blocks = [...top.blocks, ...blocks];
+  }
+  return out;
+}
+function linksColumns(subs, idBase) {
+  const cols = subs.length <= 3 ? subs.map(() => []) : [[], [], []];
+  subs.forEach((s, i) => {
+    const col = cols[Math.min(i, cols.length - 1)];
+    col.push({ type: "title", level: 4, text: s.title.trim() }, ...s.blocks.map((b) => ({ ...b })));
+  });
+  const block = { type: "columns", columnCount: cols.length, columns: cols };
+  if (idBase) {
+    block.id = idBase;
+    cols.forEach((c, ci) => c.forEach((b, bi) => {
+      b.id ??= `${idBase}c${ci}b${bi}`;
+    }));
+  }
+  return block;
+}
+function relatedLinks(sections) {
+  const out = [];
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    if (!isRelated(s.title) || s.noTitle) {
+      out.push(s);
+      continue;
+    }
+    const takeSubs = (from) => {
+      const subs = [];
+      let j = from;
+      while (j < sections.length && isSub(sections[j])) subs.push(sections[j++]);
+      return { subs, next: j };
+    };
+    const internal = takeSubs(i + 1);
+    let next = internal.next, ext, extSubs = [];
+    if (sections[next] && isRelatedExternal(sections[next].title)) {
+      ext = sections[next];
+      const t = takeSubs(next + 1);
+      extSubs = t.subs;
+      next = t.next;
+    }
+    const alreadyColumns = s.blocks.some((b) => b.type === "columns");
+    if (alreadyColumns || !internal.subs.length && !extSubs.length) {
+      out.push(s);
+      continue;
+    }
+    const sid = s.id;
+    const blocks = [...s.blocks];
+    const both = internal.subs.length > 0 && extSubs.length > 0;
+    let n = 0;
+    const id = () => sid ? `${sid}r${n++}` : void 0;
+    if (internal.subs.length) {
+      if (both) blocks.push(marker("internal_only", id()));
+      blocks.push(linksColumns(internal.subs, id()));
+      if (both) blocks.push(marker("/internal_only", id()));
+    }
+    if (extSubs.length) {
+      if (both) blocks.push(marker("external_only", id()));
+      blocks.push(linksColumns(extSubs, id()));
+      if (both) blocks.push(marker("/external_only", id()));
+    }
+    if (ext?.blocks.length) blocks.push(...ext.blocks);
+    out.push({ ...s, blocks });
+    i = next - 1;
+  }
+  return out;
+}
+function normalizeToReference(m) {
+  const copy = { ...m, sections: m.sections.map((s) => ({ ...s, blocks: [...s.blocks] })) };
+  copy.sections = relatedLinks(inlineAvailability(copy.sections));
+  return copy;
+}
 function referenceProblems(m) {
   const out = [];
   for (const s of m.sections) {
@@ -129,7 +247,7 @@ var ENT2 = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'"
 var plain = (h2) => h2.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENT2[m]).replace(/\s+/g, " ").trim();
 var linksIn = (h2) => [...h2.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({ text: plain(m[2]), url: m[1].replace(/&amp;/g, "&") }));
 var esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-var sectionKey = (t) => t.replace(/&/g, " and ").replace(/\s+/g, " ").trim().toLowerCase();
+var sectionKey2 = (t) => t.replace(/&/g, " and ").replace(/\s+/g, " ").trim().toLowerCase();
 function htmlItems(html) {
   const out = [];
   const re = /<(li|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
@@ -199,13 +317,13 @@ function auditModel(m, R) {
   const skip = (t) => (R.style.skipTextStartingWith ?? []).some((p) => t.startsWith(p));
   const at = (i) => `${i.parent === i.section ? i.section : `${i.parent} > ${i.section}`} > ${i.where}`;
   const top = m.sections.filter((s) => !s.noTitle && s.titleLevel !== "h3" && s.titleLevel !== "h4");
-  const have = new Set(top.map((s) => sectionKey(s.title)));
-  for (const req of R.requiredSections) if (!have.has(sectionKey(req))) add("error", "structure", "required-section", `Required section "${req}" is missing.`, "page");
-  const order = R.sectionOrder.map(sectionKey);
-  const known = top.map((s) => sectionKey(s.title)).filter((k) => order.includes(k));
+  const have = new Set(top.map((s) => sectionKey2(s.title)));
+  for (const req of R.requiredSections) if (!have.has(sectionKey2(req))) add("error", "structure", "required-section", `Required section "${req}" is missing.`, "page");
+  const order = R.sectionOrder.map(sectionKey2);
+  const known = top.map((s) => sectionKey2(s.title)).filter((k) => order.includes(k));
   const sorted = [...known].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   if (known.join("|") !== sorted.join("|")) add("warning", "structure", "section-order", `Sections are not in the standard order. Found: ${known.join(" > ")}.`, "page", `Use: ${sorted.join(" > ")}.`);
-  for (const s of top) if (!order.includes(sectionKey(s.title))) add("info", "structure", "unknown-section", `Section "${s.title}" is not in the standard section list.`, s.title);
+  for (const s of top) if (!order.includes(sectionKey2(s.title))) add("info", "structure", "unknown-section", `Section "${s.title}" is not in the standard section list.`, s.title);
   m.sections.forEach((s, i) => {
     if (s.noTitle || s.blocks.length) return;
     const next = m.sections[i + 1];
@@ -310,6 +428,168 @@ function auditModel(m, R) {
   return F2;
 }
 
+// src/export/mdParse.ts
+var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function inlineToHtml(md) {
+  let h2 = esc2(md);
+  h2 = h2.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, t, u) => `<a href="${u.replace(/"/g, "&quot;")}">${t}</a>`);
+  h2 = h2.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  h2 = h2.replace(/(^|[\s(])_([^_\s](?:[^_]*[^_\s])?)_(?=$|[\s.,;:)!?])/g, "$1<em>$2</em>");
+  return h2;
+}
+function chunkToHtml(lines) {
+  if (lines.every((l) => /^- /.test(l))) return `<ul>${lines.map((l) => `<li>${inlineToHtml(l.slice(2))}</li>`).join("")}</ul>`;
+  if (lines.every((l) => /^\d+\. /.test(l))) return `<ol>${lines.map((l) => `<li>${inlineToHtml(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+  return `<p>${lines.map((l) => inlineToHtml(l.trim().replace(/\\$/, ""))).join("<br>")}</p>`;
+}
+function chunks(lines) {
+  const out = [];
+  let cur = [];
+  for (const l of lines) {
+    if (l.trim()) cur.push(l);
+    else if (cur.length) {
+      out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+var linesToHtml = (lines) => chunks(lines).map(chunkToHtml).join("");
+var splitRow = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => inlineToHtml(c.trim().replace(/\\\|/g, "|")));
+var FENCE = /^::: (dont|do|info|message-strip|columns)\b\s*(.*)$/;
+var IMAGE = /^!\[(.*)\]\((\S+?)(?: "([^"]*)")?\)$/;
+function parseBlocks(lines) {
+  const out = [];
+  let i = 0;
+  const fenced = () => {
+    const inner = [];
+    i++;
+    while (i < lines.length && lines[i].trim() !== ":::") inner.push(lines[i++]);
+    i++;
+    return inner;
+  };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    let m;
+    if (m = line.match(FENCE)) {
+      const [, kind, arg] = m;
+      const inner = fenced();
+      if (kind === "do" || kind === "dont") {
+        const item = { doOrDont: kind, html: linesToHtml(inner), showDivider: false };
+        const last = out[out.length - 1];
+        if (last?.type === "when-to-use" && last.open) last.items.push(item);
+        else out.push(Object.assign({ type: "when-to-use", items: [item] }, { open: true }));
+      } else if (kind === "info") out.push({ type: "info", infoClass: arg.trim(), html: linesToHtml(inner) });
+      else if (kind === "message-strip") out.push({ type: "message-strip", style: arg.trim() === "warning" ? "warning" : "information", html: linesToHtml(inner) });
+      else {
+        const cols = [[]];
+        for (const l of inner) {
+          if (l.trim() === "--- column ---") cols.push([]);
+          else cols[cols.length - 1].push(l);
+        }
+        out.push({ type: "columns", columnCount: Number(arg) || cols.length, columns: cols.map(parseBlocks) });
+      }
+      continue;
+    }
+    const lastW = out[out.length - 1];
+    if (lastW?.open) delete lastW.open;
+    if (m = line.match(IMAGE)) {
+      const name = m[3] ?? m[2];
+      const img = { type: "image", ref: name, caption: "", variant: "large", figmaName: m[3], ...m[1] ? { alt: m[1] } : {} };
+      i++;
+      if (lines[i]?.startsWith("Caption: ")) {
+        img.caption = lines[i].slice(9).trim();
+        i++;
+      }
+      out.push(img);
+      continue;
+    }
+    if (m = line.match(/^(#{2,6}) (.+)$/)) {
+      out.push({ type: "title", level: m[1].length, text: m[2].trim() });
+      i++;
+      continue;
+    }
+    if (line.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      out.push({ type: "table", rows: rows.filter((_r, k) => !(k === 1 && /^\|[\s:|-]+$/.test(_r.trim()))).map(splitRow) });
+      continue;
+    }
+    const chunk = [];
+    while (i < lines.length && lines[i].trim() && !FENCE.test(lines[i]) && !IMAGE.test(lines[i]) && !lines[i].startsWith("|") && !/^#{2,6} /.test(lines[i])) chunk.push(lines[i++]);
+    out.push({ type: "text", html: chunkToHtml(chunk) });
+  }
+  for (const b of out) delete b.open;
+  return out;
+}
+function reuse(fresh, prev) {
+  const pool = prev.map((b) => ({ b, md: renderBlock(b), used: false }));
+  const out = [];
+  let i = 0;
+  while (i < fresh.length) {
+    let hit = false;
+    const maxRun = fresh[i].type === "text" ? Math.min(8, fresh.length - i) : 1;
+    for (let k = maxRun; k >= 1 && !hit; k--) {
+      const run = fresh.slice(i, i + k);
+      if (k > 1 && !run.every((b) => b.type === "text")) continue;
+      const md = run.map(renderBlock).join("\n\n");
+      const p = pool.find((x) => !x.used && x.md === md);
+      if (p) {
+        p.used = true;
+        out.push(p.b);
+        i += k;
+        hit = true;
+      }
+    }
+    if (!hit) out.push(fresh[i++]);
+  }
+  return out;
+}
+function parseGuidelineMd(md, prev) {
+  const fmMatch = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  if (!fmMatch) throw new Error("guideline.md has no front matter (the --- block at the top).");
+  const fm = {};
+  for (const l of fmMatch[1].split("\n")) {
+    const k = l.indexOf(": ");
+    if (k > 0) fm[l.slice(0, k)] = JSON.parse(l.slice(k + 2));
+  }
+  const parts = [{ lines: [] }];
+  let inFence = false;
+  for (const line of fmMatch[2].split("\n")) {
+    if (FENCE.test(line)) inFence = true;
+    else if (line.trim() === ":::") inFence = false;
+    const h2 = !inFence && line.match(/^(#{2,4}) (.+)$/);
+    if (h2) parts.push({ title: h2[2].trim(), level: ["h2", "h3", "h4"][h2[1].length - 2], lines: [] });
+    else parts[parts.length - 1].lines.push(line);
+  }
+  const sections = [];
+  const lead = parseBlocks(parts[0].lines);
+  if (lead.length) sections.push({ title: "Message Strip", noTitle: true, blocks: lead });
+  for (const p of parts.slice(1)) sections.push({ title: p.title, titleLevel: p.level, blocks: parseBlocks(p.lines) });
+  if (prev) {
+    const prevByKey = /* @__PURE__ */ new Map();
+    pathKeys(prev.sections).forEach((k, i) => {
+      if (!prevByKey.has(k)) prevByKey.set(k, prev.sections[i]);
+    });
+    pathKeys(sections).forEach((k, i) => {
+      const old = prevByKey.get(k);
+      if (!old) return;
+      const s = sections[i];
+      s.blocks = reuse(s.blocks, old.blocks);
+      if (!old.titleLevel && s.titleLevel === "h2") delete s.titleLevel;
+      const id = old.id;
+      if (id) s.id = id;
+    });
+  }
+  const { title: title2, component, ...meta } = fm;
+  return { model: { component: component ?? prev?.component ?? "guideline", source: "figma", pageTitle: title2 ?? prev?.pageTitle, sections }, meta };
+}
+
 // docs/gh.ts
 var REPO = "Venelinhr/fiori-guideline-studio";
 var MAIN = "main";
@@ -380,10 +660,26 @@ async function branchExists(branch2) {
     throw e;
   }
 }
-async function commitFiles(branch2, files, message) {
+var branchCache = null;
+async function listBranches(fresh = false) {
+  if (!fresh && branchCache && Date.now() - branchCache.at < 6e4) return branchCache.names;
+  const names = [];
+  for (let page2 = 1; page2 <= 10; page2++) {
+    const j = await api(`/branches?per_page=100&page=${page2}`);
+    names.push(...j.map((b) => b.name));
+    if (j.length < 100) break;
+  }
+  branchCache = { at: Date.now(), names };
+  return names;
+}
+async function readBinary(path, ref) {
+  const r = await fetch(`${rawBase(ref)}/${path.split("/").map(encodeURIComponent).join("/")}`);
+  return r.ok ? r.arrayBuffer() : void 0;
+}
+async function commitFiles(branch2, files, message, base = MAIN) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await commitOnce(branch2, files, message);
+      return await commitOnce(branch2, files, message, base);
     } catch (e) {
       const stale = e instanceof GhError && /fast.forward/i.test(e.message);
       if (!stale || attempt >= 4) throw e;
@@ -391,15 +687,16 @@ async function commitFiles(branch2, files, message) {
     }
   }
 }
-async function commitOnce(branch2, files, message) {
+async function commitOnce(branch2, files, message, base) {
   let head;
   try {
     head = (await api(`/git/ref/heads/${branch2}`, {}, true)).object.sha;
   } catch (e) {
     if (!(e instanceof GhError) || e.status !== 404) throw e;
-    const main = await api(`/git/ref/heads/${MAIN}`, {}, true);
-    await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch2}`, sha: main.object.sha } }, true);
-    head = main.object.sha;
+    const from = await api(`/git/ref/heads/${base}`, {}, true);
+    await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch2}`, sha: from.object.sha } }, true);
+    head = from.object.sha;
+    branchCache = null;
   }
   const parent = await api(`/git/commits/${head}`, {}, true);
   const tree = [];
@@ -571,8 +868,36 @@ function pollFinalCheck(round = 0) {
   }, 8e3);
 }
 function targetBranch() {
-  if (!version) throw new Error("Set the version first in the bar, for example v1-158.");
+  if (!version) throw new Error("Pick a version first: click the version chip, then New version.");
   return branchName(version, slug2);
+}
+var toBranchVersion = (d) => "v" + d.trim().replace(/^v/i, "").replace(/\./g, "-");
+var toDisplayVersion = (v) => v.replace(/^v/i, "").replace(/-/g, ".");
+var isVersion = (d) => /^\d+\.\d+$/.test(d.trim().replace(/^v/i, ""));
+var vParts = (v) => toDisplayVersion(v).split(".").map(Number);
+var newestFirst = (a, b) => {
+  const [a1, a2] = vParts(a), [b1, b2] = vParts(b);
+  return b1 - a1 || b2 - a2;
+};
+var baseRef = MAIN;
+var onLanding = false;
+var mainIndex = [];
+var newDraft = null;
+async function versionsOf(s) {
+  const names = await listBranches().catch(() => []);
+  return names.map((n) => n.match(new RegExp(`^(v\\d[\\w.-]*)/${s}$`))?.[1]).filter((x) => !!x).sort(newestFirst);
+}
+async function allVersions() {
+  const names = await listBranches().catch(() => []);
+  return [...new Set(names.map((n) => n.match(/^(v\d[\w.-]*)\/[a-z0-9-]+$/)?.[1]).filter((x) => !!x))].sort(newestFirst);
+}
+var pubCache = /* @__PURE__ */ new Map();
+async function publishedOf(s) {
+  if (pubCache.has(s)) return pubCache.get(s);
+  const doc = await fetch(`${rawBase(MAIN)}/content/${s}/guideline.json`).then((r) => r.ok ? r.json() : void 0).catch(() => void 0);
+  const v = doc ? publishedVersion(doc) : "";
+  if (doc) pubCache.set(s, v);
+  return v;
 }
 var pending = /* @__PURE__ */ new Map();
 var JIRA_BASE = "https://jira.tools.sap/browse";
@@ -659,12 +984,12 @@ function collect(m) {
   }
   return out;
 }
-var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+var esc3 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 var BLOCK = /* @__PURE__ */ new Set(["p", "div", "ul", "ol", "h3", "h4"]);
 function clean(html, inline = false) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const out = (n) => {
-    if (n.nodeType === 3) return esc2((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    if (n.nodeType === 3) return esc3((n.nodeValue ?? "").replace(/\u00a0/g, " "));
     if (n.nodeType !== 1) return "";
     const el = n, tag = el.tagName.toLowerCase();
     if (tag === "script" || tag === "style") return "";
@@ -678,7 +1003,7 @@ function clean(html, inline = false) {
         return inner.trim() ? `<em>${inner}</em>` : inner;
       case "a": {
         const href = el.getAttribute("href") ?? "";
-        return /^(https?:\/\/|mailto:)/i.test(href) && inner.trim() ? `<a href="${esc2(href).replace(/"/g, "&quot;")}">${inner}</a>` : inner;
+        return /^(https?:\/\/|mailto:)/i.test(href) && inner.trim() ? `<a href="${esc3(href).replace(/"/g, "&quot;")}">${inner}</a>` : inner;
       }
       case "br":
         return "<br>";
@@ -891,6 +1216,8 @@ function blockEl(b) {
       return h("div");
   }
 }
+var publishedVersion = (doc) => String(doc?.meta?.version ?? "") || versionOf(doc?.model ?? { sections: [] });
+var shownVersion = () => version ? toDisplayVersion(version) : publishedVersion(docRef);
 var versionOf = (m) => {
   let v = "";
   const walk = (bs) => bs.forEach((b) => {
@@ -906,8 +1233,14 @@ function renderPage() {
   hero.replaceChildren();
   const bc = h("div", "breadcrumb");
   bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Components"), h("span", "", "/"), h("span", "", model.pageTitle ?? model.component));
-  const ver = h("div", "version");
-  ver.append(h("span", "", `Version ${versionOf(model) || "\u2014"}`), icon("arrow-down", 16, 16));
+  const ver = h("button", "version");
+  ver.type = "button";
+  ver.title = "Version. Click to switch, or to start a new version.";
+  ver.append(h("span", "", `Version ${shownVersion() || "\u2014"}${version ? " \xB7 update" : ""}`), icon("arrow-down", 16, 16));
+  ver.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openVersionMenu(ver, "down");
+  });
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, fieldEl("page:title", "h1"), ver);
   const content = $("#content");
   content.replaceChildren();
@@ -1069,7 +1402,7 @@ function editSuggestion(id) {
   if (v === null) return;
   const text = v.trim();
   if (!text) return;
-  s.new = f?.kind === "plain" ? text : `<p>${esc2(text)}</p>`;
+  s.new = f?.kind === "plain" ? text : `<p>${esc3(text)}</p>`;
   s.time = now();
   changed(s.key);
 }
@@ -1093,9 +1426,10 @@ function decide(id, accept) {
   s.byTime = now();
   changed(s.key);
 }
+var draftKey = (s = slug2, v = version) => `draft:${s}:${v || "main"}`;
 function save() {
   dirty = true;
-  store.set(`draft:${slug2}`, JSON.stringify({ model, review }));
+  store.set(draftKey(), JSON.stringify({ model, review }));
   $("#saved").textContent = "Changes not saved to GitHub yet";
   renderBar();
 }
@@ -1128,10 +1462,12 @@ function commitVersion(message) {
   return run;
 }
 async function doCommit(message) {
+  const target = targetBranch();
   toast("Saving to GitHub\u2026", "busy");
   $("#commit").disabled = true;
   $("#commit").textContent = "Saving\u2026";
   docRef.model = model;
+  docRef.meta = { ...docRef.meta ?? {}, version: toDisplayVersion(version) };
   const dir = `content/${slug2}`;
   const files = [
     { path: `${dir}/guideline.json`, content: JSON.stringify(docRef, null, 2) + "\n" },
@@ -1141,11 +1477,16 @@ async function doCommit(message) {
     { path: `${dir}/review/state.json`, content: JSON.stringify(review.state, null, 2) + "\n" }
   ];
   for (const [path, p] of pending) files.push({ path, base64: p.b64 });
-  const r = await commitFiles(targetBranch(), files, message);
+  if (mainIndex.length && !mainIndex.some((g2) => g2.slug === slug2)) files.push({ path: "content/index.json", content: JSON.stringify([...mainIndex, { slug: slug2, title: title() }], null, 2) + "\n" });
+  const r = await commitFiles(target, files, message, baseRef);
   branch = r.branch;
+  baseRef = MAIN;
   pending.clear();
   dirty = false;
-  store.set(`draft:${slug2}`, "");
+  store.set(draftKey(), "");
+  if (newDraft?.slug === slug2) newDraft = null;
+  const g = guidelines.find((x) => x.slug === slug2);
+  if (g) g.draft = false;
   imgBust = Date.now();
   $("#saved").textContent = `Saved to GitHub ${stamp()} \xB7 ${branch}`;
   const short = r.sha.slice(0, 7);
@@ -1598,6 +1939,7 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
   renderBar();
 }
 function renderBar() {
+  syncVerChip();
   const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
   const pill = $("#status");
   pill.textContent = STATUS[st];
@@ -1827,6 +2169,7 @@ $("#role").addEventListener("change", () => {
   store.set("role", r);
   $("#name").value = shownName(r);
   $("#suggest").checked = r === "writer";
+  if (onLanding || !model) return;
   renderPage();
   renderBar();
   renderSide();
@@ -1866,6 +2209,78 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeRoleMenu();
 });
 $("#role").addEventListener("change", syncRoleChip);
+function syncVerChip() {
+  const chip = $("#verchip");
+  if (!chip) return;
+  if (onLanding || !model) {
+    chip.hidden = true;
+    return;
+  }
+  chip.hidden = false;
+  const v = shownVersion();
+  chip.textContent = `${title()} \xB7 ${v || "\u2014"}${version ? " update" : " published"} \u25BE`;
+  chip.className = `verchip ${version ? "upd" : "pub"}`;
+  chip.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
+}
+function closeVersionMenu() {
+  const m = $("#vermenu");
+  if (m) m.hidden = true;
+}
+async function openVersionMenu(anchor, dir) {
+  const m = $("#vermenu");
+  if (!m.hidden) {
+    closeVersionMenu();
+    return;
+  }
+  closeRoleMenu();
+  const r = anchor.getBoundingClientRect();
+  m.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 260))}px`;
+  m.style.top = dir === "down" ? `${r.bottom + 6}px` : "auto";
+  m.style.bottom = dir === "up" ? `${window.innerHeight - r.top + 6}px` : "auto";
+  m.replaceChildren(h("div", "mhead", title()), h("div", "mhead muted", "Loading versions\u2026"));
+  m.hidden = false;
+  const [pub, list] = await Promise.all([publishedOf(slug2), versionsOf(slug2)]);
+  const item = (text, hash, on) => {
+    const b = h("button", "", text);
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(on));
+    b.addEventListener("click", () => {
+      closeVersionMenu();
+      location.hash = hash;
+    });
+    return b;
+  };
+  m.replaceChildren(h("div", "mhead", title()));
+  if (pub || mainIndex.some((g) => g.slug === slug2)) m.append(item(`Published ${pub || "\u2014"}`, `#/${slug2}`, !version));
+  for (const v of list) m.append(item(`${toDisplayVersion(v)} \xB7 update`, `#/${v}/${slug2}`, v === version));
+  if (version && !list.includes(version)) m.append(item(`${toDisplayVersion(version)} \xB7 not saved yet`, `#/${version}/${slug2}`, true));
+  m.append(h("hr"));
+  const nv = h("button", "", "+ New version\u2026");
+  nv.addEventListener("click", () => {
+    closeVersionMenu();
+    landingPrefill = { mode: "version", slug: slug2 };
+    location.hash = "#/";
+  });
+  const home = h("button", "", "\u2302 Start screen");
+  home.addEventListener("click", () => {
+    closeVersionMenu();
+    location.hash = "#/";
+  });
+  m.append(nv, home);
+}
+$("#verchip").addEventListener("click", (e) => {
+  e.stopPropagation();
+  openVersionMenu($("#verchip"), "up");
+});
+$("#vermenu").addEventListener("click", (e) => e.stopPropagation());
+$("#homebtn").addEventListener("click", () => {
+  location.hash = "#/";
+});
+document.addEventListener("click", () => closeVersionMenu());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeVersionMenu();
+});
+window.addEventListener("resize", () => closeVersionMenu());
 $("#guideline").addEventListener("change", () => {
   location.hash = `#/${$("#guideline").value}`;
 });
@@ -1887,7 +2302,10 @@ function route() {
   const parts = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/").filter(Boolean);
   let s = slugOf(parts[parts.length - 1] ?? "");
   const v = parts.length > 1 ? parts[0].toLowerCase() : "";
-  if (!s) return;
+  if (!s) {
+    showLanding();
+    return;
+  }
   if (guidelines.length && !guidelines.some((g) => g.slug === s)) {
     const near = guidelines.filter((g) => g.slug.startsWith(s) || slugOf(g.title).startsWith(s));
     if (near.length !== 1) {
@@ -1901,6 +2319,293 @@ function route() {
   load(s, v).catch((e) => toast(`Could not open ${s}: ${e.message}`, "err"));
 }
 var guidelines = [];
+var prettyName = (s) => s.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+async function addBranchGuidelines() {
+  const names = await listBranches().catch(() => []);
+  for (const n of names) {
+    const s = n.match(/^v\d[\w.-]*\/([a-z0-9-]+)$/)?.[1];
+    if (s && !guidelines.some((g) => g.slug === s)) guidelines.push({ slug: s, title: prettyName(s), draft: true });
+  }
+}
+var landingPrefill = {};
+function landingCard(head, intro) {
+  const c = h("section", "lcard");
+  c.append(h("h2", "", head), h("p", "muted", intro));
+  return c;
+}
+function labelled(text, control) {
+  const l = h("label");
+  l.append(h("span", "", text), control);
+  return l;
+}
+function selectOf(opts, id) {
+  const s = h("select");
+  s.id = id;
+  opts.forEach((o) => s.add(new Option(o.text, o.value)));
+  return s;
+}
+var guidelineOptions = () => guidelines.map((g) => ({ value: g.slug, text: g.draft ? `${g.title} (new, not published)` : g.title }));
+async function fillVersions(sel, s) {
+  sel.replaceChildren(new Option("Loading\u2026", ""));
+  sel.disabled = true;
+  const [pub, list] = await Promise.all([publishedOf(s), versionsOf(s)]);
+  sel.replaceChildren();
+  if (!guidelines.find((g) => g.slug === s)?.draft) sel.add(new Option(`Published ${pub || "\u2014"}`, ""));
+  for (const v of list) sel.add(new Option(`${toDisplayVersion(v)} \xB7 update`, v));
+  sel.disabled = false;
+}
+function showLanding() {
+  onLanding = true;
+  document.body.classList.add("landing");
+  document.body.classList.remove("drawer-open");
+  closeVersionMenu();
+  syncVerChip();
+  $("#saved").textContent = "";
+  const hero = $("#hero");
+  hero.replaceChildren();
+  const bc = h("div", "breadcrumb");
+  bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Guideline Studio"));
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", "Guideline Studio"));
+  $("#onpage-list").replaceChildren();
+  const box = $("#content");
+  box.replaceChildren();
+  const grid = h("div", "lgrid");
+  box.append(grid);
+  const first = guidelines.find((g) => g.slug === (landingPrefill.slug || store.get("slug")))?.slug ?? guidelines[0]?.slug ?? "";
+  const edit = landingCard("Edit a guideline", "Open the published version or an update that is in progress.");
+  const eG = selectOf(guidelineOptions(), "l-edit-guide");
+  eG.value = first;
+  const eV = h("select");
+  eV.id = "l-edit-version";
+  eG.addEventListener("change", () => fillVersions(eV, eG.value));
+  void fillVersions(eV, first);
+  const eGo = btn("Open", () => {
+    if (!eG.value) return;
+    location.hash = eV.value ? `#/${eV.value}/${eG.value}` : `#/${eG.value}`;
+  }, "go");
+  edit.append(labelled("Guideline", eG), labelled("Version", eV), eGo);
+  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save version.");
+  const nG = selectOf(guidelineOptions(), "l-new-guide");
+  nG.value = first;
+  const nFrom = h("select");
+  nFrom.id = "l-new-from";
+  const nV = h("input");
+  nV.type = "text";
+  nV.id = "l-new-version";
+  nV.placeholder = "for example 1.158";
+  nV.setAttribute("list", "l-versions");
+  const dl = h("datalist");
+  dl.id = "l-versions";
+  void allVersions().then((vs) => {
+    vs.forEach((v) => dl.append(new Option(toDisplayVersion(v))));
+  });
+  nG.addEventListener("change", () => fillVersions(nFrom, nG.value));
+  void fillVersions(nFrom, first);
+  const nGo = btn("Create version", async () => {
+    const s = nG.value, d = nV.value.trim().replace(/^v/i, "");
+    if (!s) return;
+    if (!isVersion(d)) {
+      toast("Type the new version as numbers with a dot, for example 1.158.", "err");
+      nV.focus();
+      return;
+    }
+    const bv = toBranchVersion(d);
+    if ((await versionsOf(s)).includes(bv)) {
+      toast(`Version ${d} already exists. It is opened.`, "ok");
+      location.hash = `#/${bv}/${s}`;
+      return;
+    }
+    const pub = await publishedOf(s);
+    if (pub && toBranchVersion(pub) === bv) {
+      toast(`${d} is the published version. Type the next version.`, "err");
+      nV.focus();
+      return;
+    }
+    const from = nFrom.value ? branchName(nFrom.value, s) : MAIN;
+    history.replaceState(null, "", `#/${bv}/${s}`);
+    load(s, bv, true, from).catch((e) => toast(`Could not start ${d}: ${e.message}`, "err"));
+  }, "go");
+  nv.append(labelled("Guideline", nG), labelled("Copy from", nFrom), labelled("New version", nV), dl, nGo);
+  const ng = landingCard("Create a new guideline", "Start blank, copy an existing guideline, or import files from the Figma export.");
+  const gName = h("input");
+  gName.type = "text";
+  gName.id = "l-g-name";
+  gName.placeholder = "for example Rating Indicator";
+  const gSlug = h("input");
+  gSlug.type = "text";
+  gSlug.id = "l-g-slug";
+  gSlug.placeholder = "rating-indicator";
+  let slugTouched = false;
+  gName.addEventListener("input", () => {
+    if (!slugTouched) gSlug.value = slugOf(gName.value);
+  });
+  gSlug.addEventListener("input", () => {
+    slugTouched = true;
+  });
+  const gV = h("input");
+  gV.type = "text";
+  gV.id = "l-g-version";
+  gV.placeholder = "for example 1.158";
+  gV.setAttribute("list", "l-versions");
+  const radios = h("div", "radios");
+  const modes = [["blank", "Blank page"], ["copy", "Copy a guideline"], ["import", "Import files"]];
+  let mode = "blank";
+  const copyBox = h("div", "sub");
+  const importBox = h("div", "sub");
+  modes.forEach(([val, text], i) => {
+    const l = h("label", "radio");
+    const r = h("input");
+    r.type = "radio";
+    r.name = "l-g-mode";
+    r.id = `l-g-mode-${val}`;
+    r.value = val;
+    r.checked = i === 0;
+    r.addEventListener("change", () => {
+      mode = val;
+      copyBox.hidden = val !== "copy";
+      importBox.hidden = val !== "import";
+    });
+    l.append(r, document.createTextNode(` ${text}`));
+    radios.append(l);
+  });
+  const cG = selectOf(guidelineOptions(), "l-copy-guide");
+  cG.value = first;
+  const cV = h("select");
+  cV.id = "l-copy-version";
+  cG.addEventListener("change", () => fillVersions(cV, cG.value));
+  void fillVersions(cV, first);
+  copyBox.append(labelled("Copy this guideline", cG), labelled("Version", cV));
+  copyBox.hidden = true;
+  const files = [];
+  const list = h("ul", "filelist");
+  const showFiles = () => {
+    list.replaceChildren(...files.map((f, i) => {
+      const li = h("li", "", `${f.name} `);
+      const x = btn("\u2715", () => {
+        files.splice(i, 1);
+        showFiles();
+      }, "small");
+      x.title = `Remove ${f.name}`;
+      li.append(x);
+      return li;
+    }));
+  };
+  const addFiles = (fl) => {
+    for (const f of Array.from(fl ?? [])) if (/\.(json|md|png)$/i.test(f.name) && !files.some((x) => x.name === f.name)) files.push(f);
+    showFiles();
+  };
+  const pick = h("input");
+  pick.type = "file";
+  pick.multiple = true;
+  pick.accept = ".json,.md,.png,image/png";
+  pick.hidden = true;
+  pick.id = "l-import-files";
+  pick.addEventListener("change", () => {
+    addFiles(pick.files);
+    pick.value = "";
+  });
+  const drop = h("div", "dropzone");
+  drop.append(h("p", "", "Drop guideline.json, guideline.md and PNG images here"), btn("Browse files\u2026", () => pick.click(), "small"));
+  drop.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    drop.classList.add("drop");
+  });
+  drop.addEventListener("dragleave", () => drop.classList.remove("drop"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("drop");
+    addFiles(e.dataTransfer?.files);
+  });
+  importBox.append(drop, pick, list);
+  importBox.hidden = true;
+  const gGo = btn("Create guideline", () => {
+    createGuideline({ name: gName.value.trim(), slug: gSlug.value.trim(), version: gV.value.trim(), mode, copySlug: cG.value, copyVersion: cV.value, files: [...files] }).catch((e) => toast(e.message, "err"));
+  }, "go");
+  ng.append(labelled("Name", gName), labelled("Short name (address)", gSlug), labelled("Version", gV), radios, copyBox, importBox, gGo);
+  grid.append(edit, nv, ng);
+  if (landingPrefill.mode === "version") {
+    nv.classList.add("focus");
+    nv.scrollIntoView({ block: "center" });
+    nV.focus();
+  }
+  landingPrefill = {};
+}
+async function createGuideline(o) {
+  const d = o.version.replace(/^v/i, "");
+  if (!isVersion(d)) throw new Error("Type the version as numbers with a dot, for example 1.158.");
+  const images = /* @__PURE__ */ new Map();
+  let model2;
+  let meta = {};
+  if (o.mode === "import") {
+    const json = o.files.find((f) => /\.json$/i.test(f.name)), md = o.files.find((f) => /\.md$/i.test(f.name));
+    if (!json && !md) throw new Error("Add a guideline.json or a guideline.md file to import.");
+    if (json) {
+      let obj;
+      try {
+        obj = JSON.parse(await json.text());
+      } catch {
+        throw new Error(`${json.name} is not valid JSON.`);
+      }
+      const m = obj?.model ?? obj;
+      if (!Array.isArray(m?.sections)) throw new Error(`${json.name} has no "sections" list. Use the guideline.json from the Figma export.`);
+      model2 = m;
+      meta = obj?.model ? { ...obj.meta ?? {} } : {};
+    } else {
+      try {
+        const p = parseGuidelineMd(await md.text());
+        model2 = p.model;
+        meta = { ...p.meta };
+      } catch (e) {
+        throw new Error(`${md.name}: ${e.message}`);
+      }
+    }
+    try {
+      model2 = normalizeToReference(model2);
+    } catch {
+    }
+  } else if (o.mode === "copy") {
+    if (!o.copySlug) throw new Error("Pick the guideline to copy.");
+    const ref = o.copyVersion ? branchName(o.copyVersion, o.copySlug) : MAIN;
+    const src = await readJson(`content/${o.copySlug}/guideline.json`, ref, void 0);
+    if (!src?.model) throw new Error(`Could not read the guideline to copy (${o.copySlug}).`);
+    model2 = JSON.parse(JSON.stringify(src.model));
+    toast("Copying the images\u2026", "busy");
+    for (const b of imagesOf(model2)) {
+      const buf = await readBinary(`content/${o.copySlug}/${imageFile(b)}`, ref);
+      if (buf) images.set(imageFile(b), buf);
+    }
+  } else {
+    model2 = { component: "", source: "figma", sections: rules2.requiredSections.map((t) => ({ title: t, titleLevel: "h2", blocks: [{ type: "text", html: "<p></p>" }] })) };
+    try {
+      model2 = normalizeToReference(model2);
+    } catch {
+    }
+  }
+  const name = o.name || model2.pageTitle || "";
+  if (!name) throw new Error("Type the name of the guideline.");
+  const s = slugOf(o.slug || name);
+  if (!s) throw new Error("Type a short name with letters or numbers.");
+  if (guidelines.some((g) => g.slug === s)) throw new Error(`A guideline "${s}" exists already. Use "Prepare a new version" for it, or pick another name.`);
+  model2.component = s;
+  model2.pageTitle = name;
+  const notes = [];
+  if (o.mode === "import") {
+    const wanted = new Map(imagesOf(model2).map((b) => [imageFile(b).slice("images/".length, -4), imageFile(b)]));
+    for (const f of o.files.filter((x) => /\.png$/i.test(x.name))) {
+      const key = slugOf(f.name.replace(/\.png$/i, "")), path = wanted.get(key);
+      if (path) images.set(path, await f.arrayBuffer());
+      else notes.push(`${f.name} matches no image in the article`);
+    }
+    const missing = [...wanted.values()].filter((p) => !images.has(p)).length;
+    if (missing) notes.push(`${missing} image${missing === 1 ? "" : "s"} still missing: add them in the page`);
+  }
+  const bv = toBranchVersion(d);
+  newDraft = { slug: s, version: bv, doc: { meta: { ...meta, version: d }, model: model2 }, images };
+  guidelines.push({ slug: s, title: name, draft: true });
+  history.replaceState(null, "", `#/${bv}/${s}`);
+  await load(s, bv, true);
+  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
+}
 function showUnknown(name, v) {
   $("#hero").replaceChildren();
   $("#onpage-list").replaceChildren();
@@ -1923,14 +2628,19 @@ function showMissing(s, v, pub) {
   const box = $("#content");
   box.replaceChildren();
   const card2 = h("div", "missing");
+  const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "\u2014";
   card2.append(
-    h("h2", "", `${v} is not started yet`),
-    h("p", "", `This guideline has no update for ${v}. The latest published version is ${pub}. Starting ${v} copies that version. Nothing changes on GitHub until you click Save version.`)
+    h("h2", "", `Version ${dv} is not started yet`),
+    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save version.`)
   );
-  const start = btn(`Start ${v} from ${pub}`, () => load(s, v, true), "primary");
-  const latest = h("a", "", `Show the latest published version (${pub})`);
+  const start = btn(`Start ${dv} from ${dp}`, () => {
+    load(s, v, true).catch((e) => toast(`Could not start ${dv}: ${e.message}`, "err"));
+  }, "primary");
+  const latest = h("a", "", `Show the published version (${dp})`);
   latest.href = `#/${s}`;
-  card2.append(start, latest);
+  const home = h("a", "", "Go to the start screen");
+  home.href = "#/";
+  card2.append(start, latest, home);
   box.append(card2);
 }
 var fixesMade = () => review.history.filter((x) => x.kind === "fix").length;
@@ -2153,7 +2863,10 @@ async function runCheck() {
   void startAiCheck2();
   toast(`Check done: ${errs} error${errs === 1 ? "" : "s"}, ${hints} hint${hints === 1 ? "" : "s"}.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
 }
-async function load(s, v = "", allowStart = false) {
+async function load(s, v = "", allowStart = false, from = "") {
+  onLanding = false;
+  document.body.classList.remove("landing");
+  closeVersionMenu();
   slug2 = s;
   store.set("slug", s);
   selKey = "";
@@ -2162,24 +2875,40 @@ async function load(s, v = "", allowStart = false) {
   $("#version").value = v;
   version = v;
   const exists = v ? await branchExists(branchName(v, s)) : false;
-  branch = exists ? branchName(v, s) : MAIN;
-  lastCommitUrl = store.get(`commit:${branch}`);
-  const doc = await readJson(`content/${s}/guideline.json`, branch, void 0);
-  if (!doc) throw new Error(`No guideline.json for ${s}`);
-  const pub = "v" + versionOf(doc.model ?? { component: s, sections: [] }).replace(".", "-");
-  if (v && !exists && v !== pub && !allowStart) {
+  const fresh = !!v && !exists;
+  const draftNew = fresh && newDraft?.slug === s && newDraft.version === v ? newDraft : null;
+  const src = exists ? branchName(v, s) : from || MAIN;
+  branch = src;
+  baseRef = fresh ? src : MAIN;
+  lastCommitUrl = exists ? store.get(`commit:${branch}`) : "";
+  const mainDoc = await readJson(`content/${s}/guideline.json`, MAIN, void 0);
+  let doc = draftNew ? draftNew.doc : src === MAIN ? mainDoc : await readJson(`content/${s}/guideline.json`, src, void 0);
+  const local = store.get(draftKey(s, v));
+  if (!doc && fresh && local) {
+    try {
+      doc = { meta: { version: toDisplayVersion(v) }, model: JSON.parse(local).model };
+    } catch {
+    }
+  }
+  if (!doc) {
+    showUnknown(s, v);
+    return;
+  }
+  const pubD = mainDoc ? publishedVersion(mainDoc) : "", pub = pubD ? toBranchVersion(pubD) : "";
+  if (fresh && !draftNew && !allowStart && !local && v !== pub) {
     showMissing(s, v, pub);
     return;
   }
+  if (draftNew) for (const [p, buf] of draftNew.images) pending.set(`content/${s}/${p}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   docRef = doc;
   model = doc.model;
-  baseline = (await readJson(`content/${s}/guideline.json`, MAIN, { model: null })).model ?? null;
-  review = {
+  baseline = mainDoc?.model ?? null;
+  review = fresh ? { suggestions: [], history: [], state: {} } : {
     suggestions: await readJson(`content/${s}/review/suggestions.json`, branch, []),
     history: await readJson(`content/${s}/review/history.json`, branch, []),
     state: await readJson(`content/${s}/review/state.json`, branch, {})
   };
-  aiReport = branch === MAIN ? null : await readJson(`content/${s}/review/ai-report.json`, `reports/${branch}`, null);
+  aiReport = exists ? await readJson(`content/${s}/review/ai-report.json`, `reports/${branch}`, null) : null;
   aiState = { phase: "none" };
   {
     const old = review.state.status;
@@ -2190,8 +2919,8 @@ async function load(s, v = "", allowStart = false) {
     review.state.jira = fromLink.toUpperCase();
     save();
   }
-  const draft = store.get(`draft:${s}`);
-  let note = branch === MAIN ? "No open update yet. Your first save creates one." : `Open update: ${branch}`;
+  const draft = store.get(draftKey(s, v));
+  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save version creates ${branchName(v, s)}.` : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
   if (draft) {
     try {
       const d = JSON.parse(draft);
@@ -2201,7 +2930,7 @@ async function load(s, v = "", allowStart = false) {
       note = "Unsaved draft from this browser restored";
     } catch {
     }
-  } else dirty = false;
+  } else dirty = fresh;
   assignIds(model);
   if (baseline) assignIds(baseline);
   F = collect(model);
@@ -2219,7 +2948,8 @@ async function load(s, v = "", allowStart = false) {
 (async () => {
   rules2 = await rules();
   const list = await listGuidelines();
-  guidelines = list;
+  mainIndex = list;
+  guidelines = list.map((g) => ({ ...g }));
   const tokenBox = $("#token");
   tokenBox.placeholder = getToken() ? "Token saved in this browser" : "Paste GitHub token";
   const showToken = (msg, ok) => {
@@ -2272,9 +3002,6 @@ async function load(s, v = "", allowStart = false) {
   syncRoleChip();
   $("#suggest").checked = role === "writer";
   $("#name").value = shownName(role);
-  const first = list.find((g) => g.slug === store.get("slug"))?.slug ?? list[0]?.slug;
-  if (location.hash.length > 2) route();
-  else if (first) {
-    location.hash = `#/${first}`;
-  }
+  await addBranchGuidelines();
+  route();
 })();
