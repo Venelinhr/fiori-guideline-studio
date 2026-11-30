@@ -727,6 +727,24 @@ const shownName = (role: string) => namesByRole()[role] ?? "";
 $("#name").addEventListener("change", () => { const r = $<HTMLSelectElement>("#role").value; const all = namesByRole(); all[r] = $<HTMLInputElement>("#name").value.trim(); store.set("names", JSON.stringify(all)); });
 $("#role").addEventListener("change", () => { const r = $<HTMLSelectElement>("#role").value; store.set("role", r); $<HTMLInputElement>("#name").value = shownName(r); $<HTMLInputElement>("#suggest").checked = r === "writer"; renderPage(); renderBar(); renderSide(); });
 $("#suggest").addEventListener("change", renderSide);
+// Role chip: a badge that opens a small menu. It drives the hidden role list, so the rest of the editor stays the same.
+const ROLE_NAMES: Record<string, string> = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+function syncRoleChip() {
+  const r = $<HTMLSelectElement>("#role").value;
+  const chip = $<HTMLButtonElement>("#rolechip");
+  chip.textContent = `${ROLE_NAMES[r] ?? r} ▾`; chip.className = `rolechip ${r}`;
+  document.querySelectorAll<HTMLButtonElement>("#rolemenu [data-role]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.role === r)));
+}
+function closeRoleMenu() { $("#rolemenu").hidden = true; $("#rolechip").setAttribute("aria-expanded", "false"); }
+$("#rolechip").addEventListener("click", (e) => { e.stopPropagation(); const m = $("#rolemenu"); m.hidden = !m.hidden; $("#rolechip").setAttribute("aria-expanded", String(!m.hidden)); });
+$("#rolemenu").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("[data-role]"); if (!b) return;
+  const sel = $<HTMLSelectElement>("#role"); if (sel.value !== b.dataset.role) { sel.value = b.dataset.role!; sel.dispatchEvent(new Event("change")); }
+  syncRoleChip(); closeRoleMenu();
+});
+document.addEventListener("click", () => closeRoleMenu());
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRoleMenu(); });
+$("#role").addEventListener("change", syncRoleChip);
 $("#guideline").addEventListener("change", () => { location.hash = `#/${$<HTMLSelectElement>("#guideline").value}`; });
 window.addEventListener("hashchange", route);
 $("#version").addEventListener("change", () => {
@@ -986,7 +1004,7 @@ async function load(s: string, v = "", allowStart = false) {
     try { await commitVersion(`${title()}: saved by ${me()}`); } catch (e) { saveFailed(e); }
   });
   const sel = $<HTMLSelectElement>("#guideline"); list.forEach((g) => sel.add(new Option(g.title, g.slug)));
-  const role = store.get("role") || "designer"; $<HTMLSelectElement>("#role").value = role; $<HTMLInputElement>("#suggest").checked = role === "writer"; $<HTMLInputElement>("#name").value = shownName(role);
+  const role = store.get("role") || "designer"; $<HTMLSelectElement>("#role").value = role; syncRoleChip(); $<HTMLInputElement>("#suggest").checked = role === "writer"; $<HTMLInputElement>("#name").value = shownName(role);
   const first = list.find((g) => g.slug === store.get("slug"))?.slug ?? list[0]?.slug;
   if (location.hash.length > 2) route();
   else if (first) { location.hash = `#/${first}`; }

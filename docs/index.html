@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guideline Studio</title>
-<link rel="stylesheet" href="./studio.css?v=20261128102050">
+<link rel="stylesheet" href="./studio.css?v=20261130120502">
 </head>
 <body>
 <!-- The article, as on the portal. Every text is editable in place. -->
@@ -51,11 +51,19 @@
   <span class="grow"></span>
   <span id="saved" class="muted"></span>
   <input id="name" placeholder="Your name" size="10" title="Your name, shown on changes and sign-offs">
-  <select id="role" title="Your role">
-    <option value="designer">Designer</option>
-    <option value="writer">UX writer</option>
-    <option value="editor">Editor</option>
-  </select>
+  <span class="rolewrap">
+    <select id="role" hidden title="Your role">
+      <option value="designer">Designer</option>
+      <option value="writer">UX writer</option>
+      <option value="editor">Editor</option>
+    </select>
+    <button id="rolechip" class="rolechip designer" aria-haspopup="true" aria-expanded="false" title="Your role. Click to change it.">Designer ▾</button>
+    <div id="rolemenu" class="rolemenu" role="menu" hidden>
+      <button role="menuitemradio" data-role="designer" aria-checked="true">Designer</button>
+      <button role="menuitemradio" data-role="writer" aria-checked="false">UX writer</button>
+      <button role="menuitemradio" data-role="editor" aria-checked="false">Editor</button>
+    </div>
+  </span>
   <input id="token" type="password" size="14" title="GitHub token with Contents and Pull requests write access to this repo. Stored in this browser only." autocomplete="off">
   <button id="commit" class="primary" disabled>Save version</button>
   <a id="commitlink" class="commit-link" target="_blank" rel="noopener" href="#" title="Open the last saved change on GitHub. Right-click to copy the link.">Commit ↗</a>
@@ -78,6 +86,6 @@
 </aside>
 
 <input type="file" id="file" accept="image/png" hidden>
-<script type="module" src="./dist/main.js?v=20261128102050"></script>
+<script type="module" src="./dist/main.js?v=20261130120502"></script>
 </body>
 </html>

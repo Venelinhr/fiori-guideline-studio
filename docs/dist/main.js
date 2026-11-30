@@ -30,6 +30,10 @@ ${"#".repeat(Number(n))} ${t.replace(/<[^>]+>/g, "").trim()}
 }
 var cell = (s) => htmlToMd(s).replace(/\n+/g, " ").replace(/\|/g, "\\|");
 var imageFile = (b) => `images/${slug(b.figmaName ?? b.ref)}.png`;
+function renderColumnBlock(b) {
+  if (b.type !== "text") return renderBlock(b);
+  return htmlToMd(b.html.replace(/<\/p>\s*<p[^>]*>/gi, "<br>"));
+}
 function renderBlock(b) {
   switch (b.type) {
     case "text":
@@ -57,7 +61,7 @@ ${htmlToMd(b.html)}
 :::`;
     case "columns":
       return `::: columns ${b.columnCount}
-${b.columns.map((col) => col.map(renderBlock).join("\n\n")).join("\n\n--- column ---\n\n")}
+${b.columns.map((col) => col.map(renderColumnBlock).join("\n\n")).join("\n\n--- column ---\n\n")}
 :::`;
     case "when-to-use":
       return b.items.map((i) => `::: ${i.doOrDont}
@@ -1828,6 +1832,40 @@ $("#role").addEventListener("change", () => {
   renderSide();
 });
 $("#suggest").addEventListener("change", renderSide);
+var ROLE_NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+function syncRoleChip() {
+  const r = $("#role").value;
+  const chip = $("#rolechip");
+  chip.textContent = `${ROLE_NAMES[r] ?? r} \u25BE`;
+  chip.className = `rolechip ${r}`;
+  document.querySelectorAll("#rolemenu [data-role]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.role === r)));
+}
+function closeRoleMenu() {
+  $("#rolemenu").hidden = true;
+  $("#rolechip").setAttribute("aria-expanded", "false");
+}
+$("#rolechip").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const m = $("#rolemenu");
+  m.hidden = !m.hidden;
+  $("#rolechip").setAttribute("aria-expanded", String(!m.hidden));
+});
+$("#rolemenu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-role]");
+  if (!b) return;
+  const sel = $("#role");
+  if (sel.value !== b.dataset.role) {
+    sel.value = b.dataset.role;
+    sel.dispatchEvent(new Event("change"));
+  }
+  syncRoleChip();
+  closeRoleMenu();
+});
+document.addEventListener("click", () => closeRoleMenu());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeRoleMenu();
+});
+$("#role").addEventListener("change", syncRoleChip);
 $("#guideline").addEventListener("change", () => {
   location.hash = `#/${$("#guideline").value}`;
 });
@@ -2231,6 +2269,7 @@ async function load(s, v = "", allowStart = false) {
   list.forEach((g) => sel.add(new Option(g.title, g.slug)));
   const role = store.get("role") || "designer";
   $("#role").value = role;
+  syncRoleChip();
   $("#suggest").checked = role === "writer";
   $("#name").value = shownName(role);
   const first = list.find((g) => g.slug === store.get("slug"))?.slug ?? list[0]?.slug;
