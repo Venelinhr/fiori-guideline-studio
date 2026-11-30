@@ -742,7 +742,7 @@ function renderBar() {
   else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
-  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Last saved change on GitHub"); } cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
+  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "History: all commits on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `History: all saved changes (commits) on ${branch}`;
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
   // Flow: designer <-> UX writer as often as needed -> either sends to the editor -> the editor reviews, fixes it or sends it back -> Approve -> upload to AEM.

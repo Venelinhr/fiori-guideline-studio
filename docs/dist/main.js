@@ -2330,9 +2330,10 @@ function renderBar() {
   const cl = $("#commitlink");
   if (!cl.querySelector("svg")) {
     cl.innerHTML = svg("history", 20);
-    cl.setAttribute("aria-label", "Last saved change on GitHub");
+    cl.setAttribute("aria-label", "History: all commits on GitHub");
   }
-  cl.href = lastCommitUrl || `https://github.com/${REPO}/commits/${branch}`;
+  cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
+  cl.title = `History: all saved changes (commits) on ${branch}`;
   const a = $("#actions");
   a.replaceChildren();
   const add = (text, fn, cls, off = "") => {

@@ -626,3 +626,6 @@ button.dangerfill:hover { background: #8f0000 !important; }
 
 /* The guideline and version are in the header; the work bar does not repeat them. */
 .workbar #verchip { display: none !important; }
+
+/* No dividers around the status and the check. */
+.workbar #status:not([hidden]), .workbar #checkbadge:not([hidden]) { border-left: 0 !important; margin-left: 0; padding-left: 8px; }
