@@ -1,0 +1,108 @@
+{
+  "time": "2026-11-30T13:12:53.692Z",
+  "model": "claude-haiku-5-5",
+  "slug": "expandable-text",
+  "errors": 7,
+  "hints": 7,
+  "dropped": 0,
+  "findings": [
+    {
+      "where": "Intro > first paragraph",
+      "severity": "error",
+      "problem": "Repeated word.",
+      "original": "ExpandableExpandable text",
+      "fix": "Expandable text"
+    },
+    {
+      "where": "Accessibility > Keyboard Navigation",
+      "severity": "error",
+      "problem": "Sub-heading must use sentence case.",
+      "original": "Keyboard Navigation",
+      "fix": "Keyboard navigation"
+    },
+    {
+      "where": "Accessibility > Screen Reader Support",
+      "severity": "error",
+      "problem": "Sub-heading must use sentence case.",
+      "original": "Screen Reader Support",
+      "fix": "Screen reader support"
+    },
+    {
+      "where": "Behavior and Interaction > Expanding/Collapsing",
+      "severity": "error",
+      "problem": "Sub-heading must use sentence case.",
+      "original": "Expanding/Collapsing",
+      "fix": "Expanding/collapsing"
+    },
+    {
+      "where": "Behavior and Interaction > Gestures and Mapping",
+      "severity": "error",
+      "problem": "Sub-heading must use sentence case.",
+      "original": "Gestures and Mapping",
+      "fix": "Gestures and mapping"
+    },
+    {
+      "where": "Content > Wrapping and Truncation",
+      "severity": "error",
+      "problem": "Sub-heading must use sentence case.",
+      "original": "Wrapping and Truncation",
+      "fix": "Wrapping and truncation"
+    },
+    {
+      "where": "Types > Expanded in place",
+      "severity": "hint",
+      "problem": "'the user' is used in user-facing text. Address the reader as 'you'.",
+      "original": "Show Less link is added at the end to let the user collapse it back.",
+      "fix": "A Show Less link is added at the end to let you collapse it back."
+    },
+    {
+      "where": "Behavior and Interaction > Expanding/Collapsing",
+      "severity": "hint",
+      "problem": "'the user' is used in user-facing text. Address the reader as 'you'.",
+      "original": "the user can copy it",
+      "fix": "you can copy it"
+    },
+    {
+      "where": "Accessibility",
+      "severity": "hint",
+      "problem": "Accessibility section does not name contrast information, which is required.",
+      "original": "Keyboard interaction is supported through the Show More / Show Less link, which follows the keyboard behavior of the Link component.",
+      "fix": "Add a sentence on contrast, for example: The Show More and Show Less links meet the contrast requirements for text and interactive elements."
+    },
+    {
+      "where": "Content > Wrapping and Truncation",
+      "severity": "hint",
+      "problem": "The 100-character threshold is not defined for text of exactly 100 characters.",
+      "original": "B. Less than 100 characters: Text is displayed in full and no Show More link.",
+      "fix": "B. 100 characters or less: Text is displayed in full and no Show More link."
+    },
+    {
+      "where": "Responsiveness",
+      "severity": "hint",
+      "problem": "'Making it easier' is an evaluative claim. State the behavior only.",
+      "original": "making it easier to read and interact with the content",
+      "fix": "so that the full content is displayed in one view"
+    },
+    {
+      "where": "Related Links > Internal",
+      "severity": "hint",
+      "problem": "'Text' is listed twice in the internal links.",
+      "original": "Link (visual design)\nText",
+      "fix": "Remove the second 'Text' entry."
+    },
+    {
+      "where": "Related Links > External",
+      "severity": "error",
+      "problem": "Column title is incomplete and has a trailing slash. The Figma column must be titled UI Kit (Figma).",
+      "original": "SAP Fiori for Web UI Kit /",
+      "fix": "UI Kit (Figma)"
+    },
+    {
+      "where": "Intro > Component availability",
+      "severity": "hint",
+      "problem": "The availability table is not preceded by the inline heading 'Component availability' and the line 'This component is available in the following libraries:' is not in the required position.",
+      "original": "This component is available in the following libraries:",
+      "fix": "Add an inline heading (h3) 'Component availability' above this line, as required by the layout."
+    }
+  ]
+}

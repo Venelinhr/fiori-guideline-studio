@@ -1,0 +1,32 @@
+{
+  "signoffs": [
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "sent",
+      "time": "2026-11-30T12:50:16.288Z"
+    },
+    {
+      "role": "writer",
+      "name": "Alex",
+      "action": "returned",
+      "time": "2026-11-30T13:09:38.906Z"
+    },
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "to-editor",
+      "time": "2026-11-30T13:11:07.910Z"
+    }
+  ],
+  "status": "editor",
+  "lastCheck": {
+    "by": "Krisi",
+    "role": "editor",
+    "time": "2026-11-30T13:12:17.237Z",
+    "errors": 0,
+    "hints": 2,
+    "fixes": 0,
+    "copilot": "not asked (no pull request yet)"
+  }
+}

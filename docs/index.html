@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guideline Studio</title>
+<link rel="stylesheet" href="./studio.css?v=20261130144026">
+</head>
+<body>
+<!-- The article, as on the portal. Every text is editable in place. -->
+<div id="page">
+  <div id="hero" class="hero"></div>
+  <div class="body">
+    <main id="content" class="content"></main>
+    <aside class="onpage">
+      <div class="op-title">On this page</div>
+      <div id="onpage-list" class="op-list"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Question before AEM: run the check or skip it -->
+<dialog id="gate" class="gate"></dialog>
+
+<!-- Message box: shows saving, saved and errors -->
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Work bar: the only part that is not the template -->
+<div id="bar" class="workbar">
+  <select id="guideline" title="Guideline" hidden></select>
+  <input id="version" hidden placeholder="Version" size="7" title="Version of this update, for example v1-158. Saves go to a branch named <version>/<guideline>.">
+  <button id="homebtn" class="homebtn" title="Start screen: open a guideline, prepare a new version, or create a new guideline">⌂ Start</button>
+  <button id="verchip" class="verchip pub" aria-haspopup="true" hidden title="Guideline and version. Click to switch version.">Version ▾</button>
+  <span id="status" class="pill"></span>
+  <span id="checkbadge" class="checkbadge none" role="button" tabindex="0"></span>
+  <span class="history-btns"><button id="undo" title="Undo the last change" aria-label="Undo" disabled>↶</button><button id="redo" title="Redo" aria-label="Redo" disabled>↷</button></span>
+  <span id="tools" class="tools">
+    <button data-cmd="bold" title="Bold"><b>B</b></button>
+    <button data-cmd="italic" title="Italic"><i>I</i></button>
+    <button data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+    <button data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+    <button data-cmd="link" title="Add or change a link">Link</button>
+  </span>
+  <label class="chk" title="Show alt text and empty-field hints"><input type="checkbox" id="hints" checked> Edit hints</label>
+  <label class="chk" title="Your text changes become suggestions. The article does not change until someone accepts."><input type="checkbox" id="suggest"> Suggest mode</label>
+  <span class="grow"></span>
+  <span id="saved" class="muted"></span>
+  <input id="name" class="keep" placeholder="Your name" size="10" title="Your name, shown on changes and sign-offs">
+  <span class="rolewrap keep">
+    <select id="role" hidden title="Your role">
+      <option value="designer">Designer</option>
+      <option value="writer">UX writer</option>
+      <option value="editor">Editor</option>
+    </select>
+    <button id="rolechip" class="rolechip designer" aria-haspopup="true" aria-expanded="false" title="Your role. Click to change it.">Designer ▾</button>
+    <div id="rolemenu" class="rolemenu" role="menu" hidden>
+      <button role="menuitemradio" data-role="designer" aria-checked="true">Designer</button>
+      <button role="menuitemradio" data-role="writer" aria-checked="false">UX writer</button>
+      <button role="menuitemradio" data-role="editor" aria-checked="false">Editor</button>
+    </div>
+  </span>
+  <input id="token" class="keep" type="password" size="14" title="GitHub token with Contents and Pull requests write access to this repo. Stored in this browser only." autocomplete="off">
+  <button id="commit" class="primary" disabled>Save version</button>
+  <a id="commitlink" class="commit-link" target="_blank" rel="noopener" href="#" title="Open the last saved change on GitHub. Right-click to copy the link.">Commit ↗</a>
+  <button id="runcheck" title="Check rules, wording, full stops, commas, alt text and links. Shows a report with fixes. Anyone can run it at any time.">Run check</button>
+  <span id="actions" class="actions"></span>
+  <button id="drawerBtn" class="drawer-btn">Review panel</button>
+</div>
+<!-- Version menu: opened by the version chip in the bar and the version button in the header -->
+<div id="vermenu" class="rolemenu vermenu" role="menu" hidden></div>
+
+<!-- Review panel -->
+<aside id="side" class="drawer">
+  <div class="dr-head"><strong>Review</strong><button id="drawerClose" class="small" title="Close">✕</button></div>
+  <nav id="tabs">
+    <button data-tab="checks">Checks</button>
+    <button data-tab="changes">Changes</button>
+    <button data-tab="history">Suggestions</button>
+    <button data-tab="jira">Jira</button>
+    <button data-tab="aem">AEM</button>
+  </nav>
+  <div id="panel"></div>
+</aside>
+
+<input type="file" id="file" accept="image/png" hidden>
+<script type="module" src="./dist/main.js?v=20261130144026"></script>
+</body>
+</html>
