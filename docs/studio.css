@@ -40,8 +40,9 @@ img { max-width: 100%; }
 .hero { position: relative; height: 172px; background: var(--hero); overflow: hidden; color: #fff; }
 .hero .anvil { position: absolute; left: 905px; top: 12px; width: 555px; height: 172px; max-width: none; pointer-events: none; }
 .breadcrumb { position: absolute; left: 85px; top: 20px; display: flex; gap: 4px; font: 12px/18px var(--font); }
-.breadcrumb a { color: #fff; text-decoration: underline; }
-.breadcrumb a:hover { text-decoration: none; }
+.breadcrumb a, .breadcrumb button { color: #fff; text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.breadcrumb a:hover, .breadcrumb button:hover { text-decoration: underline; }
+.breadcrumb button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .breadcrumb a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .hero h1 { position: absolute; left: 85px; top: 64px; width: 781px; margin: 0; font: 500 44px/48px var(--brand); color: #fff; }
 .version { position: absolute; right: 83px; top: 28px; min-height: 26px; padding: 5px 8px; display: flex; gap: 6px; align-items: center; background: #fff; border: 1px solid #bcc3ca; border-radius: 8px; font: 600 14px var(--font); color: var(--link); }
@@ -297,3 +298,21 @@ body.landing .drawer, body.landing .onpage { display: none; }
 .filelist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .filelist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .filelist button { border: 0; background: none; cursor: pointer; color: var(--dont); }
+
+/* Start screen, second row: recent work and all guidelines. */
+.lgrid.two { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); margin-top: 16px; }
+.worklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.worklist li { display: flex; flex-direction: column; gap: 2px; }
+.worklist.small { margin-top: 8px; gap: 6px; font-size: 14px; }
+.lcard a.name, .glist a.name { color: var(--link); font-weight: 600; text-decoration: none; }
+.lcard a.name:hover { text-decoration: underline; }
+.worklist .muted { color: var(--grey8); font-size: 13px; }
+.activity summary { cursor: pointer; color: var(--link); font-weight: 600; font-size: 14px; }
+.glist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.glist li[hidden] { display: none; }
+.glist li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.glist .pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.vpill { border-radius: 999px; padding: 2px 10px; font: 700 12px var(--font); text-decoration: none; border: 1px solid transparent; }
+.vpill.pub { background: var(--ins); color: var(--do); border-color: var(--do); }
+.vpill.upd { background: #fff3d6; color: var(--amber); border-color: var(--amber); }
+.vpill:hover { filter: brightness(.95); }

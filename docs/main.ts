@@ -265,7 +265,7 @@ function renderPage() {
   const y = window.scrollY;
   // Hero (Figma "Hero"): breadcrumb, article name, version button, anvil pattern.
   const hero = $("#hero"); hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", href: "#/" }, { text: model.pageTitle ?? model.component, href: slug ? `#/${slug}` : undefined }]);
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: model.pageTitle ?? model.component, href: version && slug ? `#/${slug}` : undefined }]);
   const ver = h("button", "version") as HTMLButtonElement; ver.type = "button"; ver.title = "Version. Click to switch, or to start a new version.";
   ver.append(h("span", "", `Version ${shownVersion() || "—"}${version ? " · update" : ""}`), icon("arrow-down", 16, 16));
   ver.addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu(ver, "down"); });
@@ -419,7 +419,7 @@ async function doCommit(message: string): Promise<void> {
   branch = r.branch; baseRef = gh.MAIN; pending.clear(); dirty = false; store.set(draftKey(), "");
   if (newDraft?.slug === slug) newDraft = null;
   const g = guidelines.find((x) => x.slug === slug); if (g) g.draft = false;
-  imgBust = Date.now();
+  imgBust = Date.now(); logAct("saved");
   $("#saved").textContent = `Saved to GitHub ${stamp()} · ${branch}`;
   const short = r.sha.slice(0, 7);
   lastCommitUrl = `https://github.com/${gh.REPO}/commit/${r.sha}`; store.set(`commit:${branch}`, lastCommitUrl);
@@ -676,6 +676,7 @@ async function sign(action: string, status: Stage) {
     review.state.signoffs = (review.state.signoffs ?? []).slice(0, n0); review.state.status = prevStatus;
     saveFailed(e); return;
   }
+  logAct(ACT_LABEL[action] ?? action);
   if (status === "approved") { finalCheck = null; pollFinalCheck(); }
   // Back and forth between the designer and the UX writer needs no Jira comment: only a short confirmation.
   // The Jira text and the AEM block open only at the real hand-offs: to the editor, approved, uploaded.
@@ -871,6 +872,92 @@ async function addBranchGuidelines() {
   for (const n of names) { const s = n.match(/^v\d[\w.-]*\/([a-z0-9-]+)$/)?.[1]; if (s && !guidelines.some((g) => g.slug === s)) guidelines.push({ slug: s, title: prettyName(s), draft: true }); }
 }
 
+// ---------- your history (per GitHub user, kept in this browser) ----------
+// The history belongs to the GitHub user of the saved token. Without a token it is kept as "guest".
+interface Act { slug: string; title: string; version: string; action: string; role: string; time: string }
+let ghLogin = store.get("ghlogin");
+const histKey = () => "hist:" + (ghLogin || "guest");
+const readHist = (): Act[] => { try { return JSON.parse(store.get(histKey()) || "[]"); } catch { return []; } };
+const ACT_LABEL: Record<string, string> = { sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+function logAct(action: string) {
+  if (!slug || !model) return;
+  const list = readHist(), role = $<HTMLSelectElement>("#role").value;
+  const a: Act = { slug, title: title(), version, action, role, time: now() };
+  const last = list[0];
+  // The same action on the same file within 5 minutes is one entry, so opening it again does not fill the list.
+  if (last && last.slug === a.slug && last.version === a.version && last.action === a.action && Date.parse(a.time) - Date.parse(last.time) < 300000) list[0] = a; else list.unshift(a);
+  store.set(histKey(), JSON.stringify(list.slice(0, 60)));
+}
+const actHref = (a: Act) => (a.version ? "#/" + a.version + "/" + a.slug : "#/" + a.slug);
+const actName = (a: Act) => a.title + " · " + (a.version ? toDisplayVersion(a.version) + " update" : "published");
+function ago(t: string): string {
+  const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const hr = Math.round(m / 60); if (hr < 24) return hr + " h ago";
+  const d = Math.round(hr / 24); return d < 8 ? d + " day" + (d === 1 ? "" : "s") + " ago" : when(t);
+}
+// The menu behind "Components" in the breadcrumb: every guideline, one click to open it.
+function openGuidelinesMenu(anchor: HTMLElement) {
+  const m = $("#vermenu");
+  if (!m.hidden) { closeVersionMenu(); return; }
+  closeRoleMenu();
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + "px"; m.style.top = r.bottom + 6 + "px"; m.style.bottom = "auto";
+  m.replaceChildren(h("div", "mhead", "All guidelines"));
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const b = h("button", "", g.title + (g.draft ? " (new)" : "")) as HTMLButtonElement;
+    b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(!onLanding && g.slug === slug));
+    b.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/" + g.slug; }); m.append(b);
+  }
+  m.append(h("hr"));
+  const home = h("button", "", "⌂ Start screen") as HTMLButtonElement; home.addEventListener("click", () => { closeVersionMenu(); location.hash = "#/"; }); m.append(home);
+  m.hidden = false;
+}
+// Under the three cards on the start screen: your recent work, and every guideline with its versions.
+function landingExtras(): HTMLElement {
+  const grid = h("div", "lgrid two");
+  const mine = h("section", "lcard");
+  mine.append(h("h2", "", "Your recent work"), h("p", "muted", ghLogin ? "Signed in as " + ghLogin + ". This history is yours." : "Paste your GitHub token (bottom right) to get your own history. Until then it is kept for this browser (guest)."));
+  const hist = readHist(), seen = new Set<string>(), recent: Act[] = [];
+  for (const a of hist) { const k = a.slug + "|" + a.version; if (seen.has(k)) continue; seen.add(k); recent.push(a); if (recent.length === 3) break; }
+  const meta = (a: Act, when2: string) => a.action + " · " + (ROLE_NAMES[a.role] ?? a.role) + " · " + when2;
+  if (!recent.length) mine.append(h("p", "muted", "Nothing yet. Open a guideline and it shows here."));
+  else {
+    const ul = h("ul", "worklist");
+    for (const a of recent) { const li = h("li"), link = h("a", "name", actName(a)) as HTMLAnchorElement; link.href = actHref(a); li.append(link, h("span", "muted", meta(a, ago(a.time)))); ul.append(li); }
+    mine.append(ul);
+  }
+  if (hist.length > recent.length) {
+    const det = h("details", "activity"); det.append(h("summary", "", "Show all activity (" + hist.length + ")"));
+    const ul = h("ul", "worklist small");
+    for (const a of hist.slice(0, 20)) { const li = h("li"), link = h("a", "name", actName(a)) as HTMLAnchorElement; link.href = actHref(a); li.append(link, h("span", "muted", meta(a, when(a.time)))); ul.append(li); }
+    det.append(ul); mine.append(det);
+  }
+  const all = h("section", "lcard");
+  all.append(h("h2", "", "All guidelines"));
+  const q = h("input") as HTMLInputElement; q.type = "text"; q.id = "l-search"; q.placeholder = "Search by name"; q.setAttribute("aria-label", "Search guidelines");
+  const ul = h("ul", "glist"); const rows = new Map<string, HTMLElement>();
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const li = h("li"); li.dataset.name = (g.title + " " + g.slug).toLowerCase();
+    const link = h("a", "name", g.title) as HTMLAnchorElement; link.href = "#/" + g.slug;
+    const pills = h("span", "pills"); li.append(link, pills); rows.set(g.slug, pills); ul.append(li);
+  }
+  q.addEventListener("input", () => { const t = q.value.trim().toLowerCase(); ul.querySelectorAll<HTMLElement>("li").forEach((li) => { li.hidden = !!t && !(li.dataset.name ?? "").includes(t); }); });
+  all.append(q, ul);
+  // The versions come from GitHub. One branch list for all rows.
+  void (async () => {
+    await gh.listBranches().catch(() => [] as string[]);
+    for (const g of guidelines) {
+      const pills = rows.get(g.slug); if (!pills) continue;
+      const [pub, vs] = await Promise.all([publishedOf(g.slug), versionsOf(g.slug)]);
+      if (!g.draft && pub) { const a = h("a", "vpill pub", "Published " + pub) as HTMLAnchorElement; a.href = "#/" + g.slug; pills.append(a); }
+      for (const v of vs) { const a = h("a", "vpill upd", toDisplayVersion(v) + " update") as HTMLAnchorElement; a.href = "#/" + v + "/" + g.slug; pills.append(a); }
+    }
+  })();
+  grid.append(mine, all); return grid;
+}
+
 // ---------- start screen ----------
 // One place to begin: open a guideline, prepare a new version, or create a new guideline (blank, copy, import).
 let landingPrefill: { mode?: "version"; slug?: string } = {};
@@ -895,7 +982,7 @@ function showLanding() {
   onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open");
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
+  const bc = crumbs([{ text: "Home" }]);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", "Guideline Studio"));
   $("#onpage-list").replaceChildren();
   const box = $("#content"); box.replaceChildren();
@@ -972,6 +1059,7 @@ function showLanding() {
   ng.append(labelled("Name", gName), labelled("Short name (address)", gSlug), labelled("Version", gV), radios, copyBox, importBox, gGo);
 
   grid.append(edit, nv, ng);
+  box.append(landingExtras());
   if (landingPrefill.mode === "version") { nv.classList.add("focus"); nv.scrollIntoView({ block: "center" }); nV.focus(); }
   landingPrefill = {};
 }
@@ -1032,19 +1120,24 @@ async function createGuideline(o: { name: string; slug: string; version: string;
 }
 // Shown when the address names no guideline. Lists the ones that exist.
 // Breadcrumb: every part that has an address is a link (the start screen, or the guideline).
-function crumbs(parts: { text: string; href?: string }[]): HTMLElement {
+type Crumb = { text: string; href?: string; menu?: boolean };
+function crumbs(parts: Crumb[]): HTMLElement {
   const bc = h("div", "breadcrumb");
   parts.forEach((p, i) => {
     if (i) bc.append(h("span", "", "/"));
-    if (p.href) { const a = h("a", "", p.text) as HTMLAnchorElement; a.href = p.href; bc.append(a); }
+    if (p.menu) {
+      // "Components": a menu with every guideline.
+      const b = h("button", "", p.text + " ▾") as HTMLButtonElement; b.type = "button"; b.title = "All guidelines: click one to open it";
+      b.setAttribute("aria-haspopup", "true"); b.addEventListener("click", (e) => { e.stopPropagation(); openGuidelinesMenu(b); }); bc.append(b);
+    } else if (p.href) { const a = h("a", "", p.text) as HTMLAnchorElement; a.href = p.href; bc.append(a); }
     else bc.append(h("span", "", p.text));
   });
   return bc;
 }
 // The header with the title and the pattern stays on every screen. Only the content below it changes.
-function plainHeader(text = "Guideline Studio") {
+function plainHeader(text = "Guideline Studio", parts: Crumb[] = [{ text: "Home", href: "#/" }, { text: "Components", menu: true }]) {
   const hero = $("#hero"); hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
+  const bc = crumbs(parts);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
   $("#onpage-list").replaceChildren();
 }
@@ -1057,7 +1150,7 @@ function showUnknown(name: string, v: string) {
 }
 // Shown instead of a 404 when a version is not started yet. Starting it copies the latest published version.
 function showMissing(s: string, v: string, pub: string) {
-  plainHeader(); $("#saved").textContent = "";
+  plainHeader("Guideline Studio", [{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: guidelines.find((g) => g.slug === s)?.title ?? prettyName(s), href: "#/" + s }]); $("#saved").textContent = "";
   const box = $("#content"); box.replaceChildren();
   const card = h("div", "missing");
   const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "—";
@@ -1269,6 +1362,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   F = collect(model); findings = allFindings();
   undoStack = []; redoStack = []; lastSnap = snap();
   finalCheck = null; renderPage(); renderSide(); renderBar(); $("#saved").textContent = note;
+  logAct(fresh ? "started" : "opened");
   if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
 }
 (async () => {
@@ -1278,9 +1372,9 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   // Paste, then Enter or click away: the token is saved and checked with GitHub. The message says what happened.
   const showToken = (msg: string, ok: boolean) => { $("#saved").textContent = msg; $("#saved").style.color = ok ? "#256f3a" : "#aa0808"; };
   const checkToken = async () => {
-    if (!gh.getToken()) { tokenBox.placeholder = "Paste GitHub token"; return; }
+    if (!gh.getToken()) { tokenBox.placeholder = "Paste GitHub token"; ghLogin = ""; store.set("ghlogin", ""); return; }
     tokenBox.placeholder = "Token saved ✓"; renderBar();
-    try { const who = await gh.whoami(); showToken(`Connected to GitHub as ${who}. You can save versions now.`, true); }
+    try { const who = await gh.whoami(); const was = ghLogin; ghLogin = who; store.set("ghlogin", who); if (was !== who && onLanding) showLanding(); showToken(`Connected to GitHub as ${who}. You can save versions now.`, true); }
     catch (e) { tokenBox.placeholder = "Token not accepted"; showToken((e as Error).message, false); }
   };
   tokenBox.addEventListener("change", () => { const v = tokenBox.value.trim(); if (!v) return; gh.setToken(v); tokenBox.value = ""; checkToken(); });

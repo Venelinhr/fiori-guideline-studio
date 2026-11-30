@@ -1231,7 +1231,7 @@ function renderPage() {
   const y = window.scrollY;
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", href: "#/" }, { text: model.pageTitle ?? model.component, href: slug2 ? `#/${slug2}` : void 0 }]);
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: model.pageTitle ?? model.component, href: version && slug2 ? `#/${slug2}` : void 0 }]);
   const ver = h("button", "version");
   ver.type = "button";
   ver.title = "Version. Click to switch, or to start a new version.";
@@ -1487,6 +1487,7 @@ async function doCommit(message) {
   const g = guidelines.find((x) => x.slug === slug2);
   if (g) g.draft = false;
   imgBust = Date.now();
+  logAct("saved");
   $("#saved").textContent = `Saved to GitHub ${stamp()} \xB7 ${branch}`;
   const short = r.sha.slice(0, 7);
   lastCommitUrl = `https://github.com/${REPO}/commit/${r.sha}`;
@@ -1924,6 +1925,7 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
     saveFailed(e);
     return;
   }
+  logAct(ACT_LABEL[action] ?? action);
   if (status === "approved") {
     finalCheck2 = null;
     pollFinalCheck();
@@ -2326,6 +2328,151 @@ async function addBranchGuidelines() {
     if (s && !guidelines.some((g) => g.slug === s)) guidelines.push({ slug: s, title: prettyName(s), draft: true });
   }
 }
+var ghLogin = store.get("ghlogin");
+var histKey = () => "hist:" + (ghLogin || "guest");
+var readHist = () => {
+  try {
+    return JSON.parse(store.get(histKey()) || "[]");
+  } catch {
+    return [];
+  }
+};
+var ACT_LABEL = { sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+function logAct(action) {
+  if (!slug2 || !model) return;
+  const list = readHist(), role = $("#role").value;
+  const a = { slug: slug2, title: title(), version, action, role, time: now() };
+  const last = list[0];
+  if (last && last.slug === a.slug && last.version === a.version && last.action === a.action && Date.parse(a.time) - Date.parse(last.time) < 3e5) list[0] = a;
+  else list.unshift(a);
+  store.set(histKey(), JSON.stringify(list.slice(0, 60)));
+}
+var actHref = (a) => a.version ? "#/" + a.version + "/" + a.slug : "#/" + a.slug;
+var actName = (a) => a.title + " \xB7 " + (a.version ? toDisplayVersion(a.version) + " update" : "published");
+function ago(t) {
+  const m = Math.round((Date.now() - Date.parse(t)) / 6e4);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const hr = Math.round(m / 60);
+  if (hr < 24) return hr + " h ago";
+  const d = Math.round(hr / 24);
+  return d < 8 ? d + " day" + (d === 1 ? "" : "s") + " ago" : when(t);
+}
+function openGuidelinesMenu(anchor) {
+  const m = $("#vermenu");
+  if (!m.hidden) {
+    closeVersionMenu();
+    return;
+  }
+  closeRoleMenu();
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + "px";
+  m.style.top = r.bottom + 6 + "px";
+  m.style.bottom = "auto";
+  m.replaceChildren(h("div", "mhead", "All guidelines"));
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const b = h("button", "", g.title + (g.draft ? " (new)" : ""));
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(!onLanding && g.slug === slug2));
+    b.addEventListener("click", () => {
+      closeVersionMenu();
+      location.hash = "#/" + g.slug;
+    });
+    m.append(b);
+  }
+  m.append(h("hr"));
+  const home = h("button", "", "\u2302 Start screen");
+  home.addEventListener("click", () => {
+    closeVersionMenu();
+    location.hash = "#/";
+  });
+  m.append(home);
+  m.hidden = false;
+}
+function landingExtras() {
+  const grid = h("div", "lgrid two");
+  const mine = h("section", "lcard");
+  mine.append(h("h2", "", "Your recent work"), h("p", "muted", ghLogin ? "Signed in as " + ghLogin + ". This history is yours." : "Paste your GitHub token (bottom right) to get your own history. Until then it is kept for this browser (guest)."));
+  const hist = readHist(), seen = /* @__PURE__ */ new Set(), recent = [];
+  for (const a of hist) {
+    const k = a.slug + "|" + a.version;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    recent.push(a);
+    if (recent.length === 3) break;
+  }
+  const meta = (a, when2) => a.action + " \xB7 " + (ROLE_NAMES[a.role] ?? a.role) + " \xB7 " + when2;
+  if (!recent.length) mine.append(h("p", "muted", "Nothing yet. Open a guideline and it shows here."));
+  else {
+    const ul2 = h("ul", "worklist");
+    for (const a of recent) {
+      const li = h("li"), link = h("a", "name", actName(a));
+      link.href = actHref(a);
+      li.append(link, h("span", "muted", meta(a, ago(a.time))));
+      ul2.append(li);
+    }
+    mine.append(ul2);
+  }
+  if (hist.length > recent.length) {
+    const det = h("details", "activity");
+    det.append(h("summary", "", "Show all activity (" + hist.length + ")"));
+    const ul2 = h("ul", "worklist small");
+    for (const a of hist.slice(0, 20)) {
+      const li = h("li"), link = h("a", "name", actName(a));
+      link.href = actHref(a);
+      li.append(link, h("span", "muted", meta(a, when(a.time))));
+      ul2.append(li);
+    }
+    det.append(ul2);
+    mine.append(det);
+  }
+  const all = h("section", "lcard");
+  all.append(h("h2", "", "All guidelines"));
+  const q = h("input");
+  q.type = "text";
+  q.id = "l-search";
+  q.placeholder = "Search by name";
+  q.setAttribute("aria-label", "Search guidelines");
+  const ul = h("ul", "glist");
+  const rows = /* @__PURE__ */ new Map();
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const li = h("li");
+    li.dataset.name = (g.title + " " + g.slug).toLowerCase();
+    const link = h("a", "name", g.title);
+    link.href = "#/" + g.slug;
+    const pills = h("span", "pills");
+    li.append(link, pills);
+    rows.set(g.slug, pills);
+    ul.append(li);
+  }
+  q.addEventListener("input", () => {
+    const t = q.value.trim().toLowerCase();
+    ul.querySelectorAll("li").forEach((li) => {
+      li.hidden = !!t && !(li.dataset.name ?? "").includes(t);
+    });
+  });
+  all.append(q, ul);
+  void (async () => {
+    await listBranches().catch(() => []);
+    for (const g of guidelines) {
+      const pills = rows.get(g.slug);
+      if (!pills) continue;
+      const [pub, vs] = await Promise.all([publishedOf(g.slug), versionsOf(g.slug)]);
+      if (!g.draft && pub) {
+        const a = h("a", "vpill pub", "Published " + pub);
+        a.href = "#/" + g.slug;
+        pills.append(a);
+      }
+      for (const v of vs) {
+        const a = h("a", "vpill upd", toDisplayVersion(v) + " update");
+        a.href = "#/" + v + "/" + g.slug;
+        pills.append(a);
+      }
+    }
+  })();
+  grid.append(mine, all);
+  return grid;
+}
 var landingPrefill = {};
 function landingCard(head, intro) {
   const c = h("section", "lcard");
@@ -2362,7 +2509,7 @@ function showLanding() {
   $("#saved").textContent = "";
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
+  const bc = crumbs([{ text: "Home" }]);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", "Guideline Studio"));
   $("#onpage-list").replaceChildren();
   const box = $("#content");
@@ -2521,6 +2668,7 @@ function showLanding() {
   }, "go");
   ng.append(labelled("Name", gName), labelled("Short name (address)", gSlug), labelled("Version", gV), radios, copyBox, importBox, gGo);
   grid.append(edit, nv, ng);
+  box.append(landingExtras());
   if (landingPrefill.mode === "version") {
     nv.classList.add("focus");
     nv.scrollIntoView({ block: "center" });
@@ -2609,7 +2757,17 @@ function crumbs(parts) {
   const bc = h("div", "breadcrumb");
   parts.forEach((p, i) => {
     if (i) bc.append(h("span", "", "/"));
-    if (p.href) {
+    if (p.menu) {
+      const b = h("button", "", p.text + " \u25BE");
+      b.type = "button";
+      b.title = "All guidelines: click one to open it";
+      b.setAttribute("aria-haspopup", "true");
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openGuidelinesMenu(b);
+      });
+      bc.append(b);
+    } else if (p.href) {
       const a = h("a", "", p.text);
       a.href = p.href;
       bc.append(a);
@@ -2617,10 +2775,10 @@ function crumbs(parts) {
   });
   return bc;
 }
-function plainHeader(text = "Guideline Studio") {
+function plainHeader(text = "Guideline Studio", parts = [{ text: "Home", href: "#/" }, { text: "Components", menu: true }]) {
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
+  const bc = crumbs(parts);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
   $("#onpage-list").replaceChildren();
 }
@@ -2639,7 +2797,7 @@ function showUnknown(name, v) {
   box.append(card2);
 }
 function showMissing(s, v, pub) {
-  plainHeader();
+  plainHeader("Guideline Studio", [{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: guidelines.find((g) => g.slug === s)?.title ?? prettyName(s), href: "#/" + s }]);
   $("#saved").textContent = "";
   const box = $("#content");
   box.replaceChildren();
@@ -2959,6 +3117,7 @@ async function load(s, v = "", allowStart = false, from = "") {
   renderSide();
   renderBar();
   $("#saved").textContent = note;
+  logAct(fresh ? "started" : "opened");
   if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
 }
 (async () => {
@@ -2975,12 +3134,18 @@ async function load(s, v = "", allowStart = false, from = "") {
   const checkToken = async () => {
     if (!getToken()) {
       tokenBox.placeholder = "Paste GitHub token";
+      ghLogin = "";
+      store.set("ghlogin", "");
       return;
     }
     tokenBox.placeholder = "Token saved \u2713";
     renderBar();
     try {
       const who = await whoami();
+      const was = ghLogin;
+      ghLogin = who;
+      store.set("ghlogin", who);
+      if (was !== who && onLanding) showLanding();
       showToken(`Connected to GitHub as ${who}. You can save versions now.`, true);
     } catch (e) {
       tokenBox.placeholder = "Token not accepted";
