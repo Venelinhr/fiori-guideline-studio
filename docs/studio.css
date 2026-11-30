@@ -580,3 +580,9 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .workbar #drawerBtn .dic { display: flex; }
 .workbar #drawerBtn .n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; margin: 0; border-radius: 9px; background: #5b738b; color: #fff; font: 700 11px/18px var(--font); text-align: center; }
 .workbar #drawerBtn .n.bad { background: var(--dont); }
+
+/* ---------- Editor v10: toasts ---------- */
+/* Wide, and the user can drag the right edge to change the width. */
+.toast { width: 560px; min-width: 320px; max-width: calc(100vw - 32px); resize: horizontal; overflow: hidden; box-sizing: border-box; }
+.toast .toast-msg { flex: 1; min-width: 0; line-height: 20px; }
+.toast a { font-weight: 600; }

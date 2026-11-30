@@ -55,7 +55,7 @@ function pollFinalCheck(round = 0) {
 }
 // Saves go to <version>/<component>. Without a version nothing can be saved.
 function targetBranch(): string {
-  if (!version) throw new Error("Pick a version first: click the version chip, then New version.");
+  if (!version) throw new Error("Create a version first: open the version chip and choose New version.");
   return gh.branchName(version, slug);
 }
 // Version: people see 1.158. The address and the branch use v1-158.
@@ -400,8 +400,7 @@ const stamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute:
 let toastTimer = 0;
 function toast(msg: string, kind: "busy" | "ok" | "err", link?: { href: string; text: string }) {
   const t = $("#toast"); t.className = `toast ${kind}`; t.replaceChildren();
-  const icon = kind === "busy" ? "⏳" : kind === "ok" ? "✅" : "⚠️";
-  t.append(h("span", "toast-icon", icon), h("span", "", msg));
+  t.append(h("span", "toast-msg", msg));
   if (link) { const a = h("a", "", link.text) as HTMLAnchorElement; a.href = link.href; a.target = "_blank"; a.rel = "noopener"; t.append(a); }
   const close = h("button", "toast-x", "✕"); close.addEventListener("click", () => t.hidden = true); t.append(close);
   t.hidden = false; clearTimeout(toastTimer);
@@ -445,7 +444,7 @@ async function doCommit(message: string): Promise<void> {
   renderBar();
 }
 // Shows a failed save in the message box, and sets the button back so it can be tried again.
-function saveFailed(e: unknown) { const msg = `Not saved: ${(e as Error).message}`; toast(msg, "err"); $("#saved").textContent = msg; renderBar(); }
+function saveFailed(e: unknown) { const msg = `Could not save. ${(e as Error).message}`; toast(msg, "err"); $("#saved").textContent = msg; renderBar(); }
 
 // ---------- one-click fixes (safe ones only) ----------
 function fixOf(f: Finding): ((v: string, kind: Kind) => string) | null {
@@ -1820,6 +1819,12 @@ function dismissAllAi() {
   renderBar(); renderSide(); save();
   toast(`Check dismissed by ${me()}.`, "ok");
 }
+// Hides the AI findings of this report (the rule check stays). Nothing in the article changes.
+function dismissAiCheck() {
+  if (!aiReport) return;
+  recordNow(() => { review.state.aiDone = aiReport!.findings.map(aiKey); });
+  save(); renderSide(); toast("AI check dismissed. The rule check is unchanged.", "ok");
+}
 function dismissAi(f: AiFinding) { recordNow(() => { (review.state.aiDone ??= []).push(aiKey(f)); }); save(); renderSide(); }
 function renderAi(p: HTMLElement) {
   const box = h("div", "ai-box"); const done = new Set(review.state.aiDone ?? []);
@@ -1829,10 +1834,11 @@ function renderAi(p: HTMLElement) {
   if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) · ${when(aiReport.time)} · ${aiReport.errors} errors, ${aiReport.hints} hints · ${open.length} still open`));
   else if (aiState.phase === "none") box.append(h("p", "muted", "AI check: not run yet. Click Run check in the bar."));
   p.append(box);
-  if (open.length) {
+  if (aiReport) {
     const all = h("div", "row ai-all"); all.append(
-      btn(`Apply all ${open.length} fixes`, () => applyAllAi(), "small primary"),
-      btn("Dismiss all and clear the check", () => dismissAllAi(), "small"));
+      btn(open.length ? `Apply all ${open.length} fixes` : "Apply all fixes", () => applyAllAi(), "small primary"),
+      btn("Dismiss AI check", () => dismissAiCheck(), "small"));
+    if (!open.length) (all.firstChild as HTMLButtonElement).disabled = true;
     p.append(all);
   }
   for (const f of open) {
@@ -1842,17 +1848,17 @@ function renderAi(p: HTMLElement) {
 }
 async function startAiCheck(): Promise<void> {
   if (!gh.getToken() || !version || branch === gh.MAIN) {
-    aiState = { phase: "failed", msg: !gh.getToken() ? "Paste your GitHub token first." : "Save a version first. The AI reads the saved version on GitHub." }; renderSide(); toast(`AI check not started. ${aiState.msg}`, "err"); return;
+    aiState = { phase: "failed", msg: !gh.getToken() ? "Paste your GitHub token first." : "Save the version first. The AI reads the saved version on GitHub." }; renderSide(); toast(`The AI check did not start. ${aiState.msg}`, "err"); return;
   }
   try {
     if (dirty) await commitVersion(`${title()}: saved before the AI check by ${me()}`);
     const since = Date.now() - 60000;
     await gh.startAiCheck(slug, targetBranch());
-    aiState = { phase: "running" }; renderSide(); toast("AI check started (Claude). The report comes back in about a minute.", "busy");
+    aiState = { phase: "running" }; renderSide(); toast("The AI check is running. The report arrives in about a minute.", "busy");
     pollAi(since);
   } catch (e) {
     const m = (e as Error).message, hint = /not accessible|forbidden|Not Found|403|404/i.test(m) ? " Add Actions: read and write to your GitHub token." : "";
-    aiState = { phase: "failed", msg: m + hint }; renderSide(); toast(`AI check not started: ${m}${hint}`, "err");
+    aiState = { phase: "failed", msg: m + hint }; renderSide(); toast(`The AI check did not start. ${m}${hint}`, "err");
   }
 }
 function pollAi(since: number, round = 0) {
@@ -1888,7 +1894,7 @@ async function runCheck() {
   review.state.dismissed = undefined;
   tab = "checks"; document.body.classList.add("drawer-open"); renderSide(); renderBar(); save();
   void startAiCheck();
-  toast(`Check done: ${errs} error${errs === 1 ? "" : "s"}, ${hints} hint${hints === 1 ? "" : "s"}.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
+  toast(`The check finished: ${errs} error${errs === 1 ? "" : "s"} and ${hints} hint${hints === 1 ? "" : "s"} to look at.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
 }
 // from: where a new version is copied from (main, or another version branch of this guideline).
 async function load(s: string, v = "", allowStart = false, from = "") {
@@ -1955,7 +1961,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   $("#undo").addEventListener("click", undo); $("#redo").addEventListener("click", redo);
   $("#runcheck").addEventListener("click", () => { runCheck().catch((e) => toast(`Check failed: ${(e as Error).message}`, "err")); });
   $("#commit").addEventListener("click", async () => {
-    if (!gh.getToken()) { toast("No GitHub token yet. Paste it in the token box at the bottom right, then press Enter.", "err"); return; }
+    if (!gh.getToken()) { toast("Paste your GitHub token in the token box (bottom right), then press Enter.", "err"); return; }
     try { await commitVersion(`${title()}: saved by ${me()}`); } catch (e) { saveFailed(e); }
   });
   const sel = $<HTMLSelectElement>("#guideline"); list.forEach((g) => sel.add(new Option(g.title, g.slug)));

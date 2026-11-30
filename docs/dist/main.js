@@ -1172,7 +1172,7 @@ function pollFinalCheck(round = 0) {
   }, 8e3);
 }
 function targetBranch() {
-  if (!version) throw new Error("Pick a version first: click the version chip, then New version.");
+  if (!version) throw new Error("Create a version first: open the version chip and choose New version.");
   return branchName(version, slug2);
 }
 var toBranchVersion = (d) => "v" + d.trim().replace(/^v/i, "").replace(/\./g, "-");
@@ -1780,8 +1780,7 @@ function toast(msg, kind, link) {
   const t = $("#toast");
   t.className = `toast ${kind}`;
   t.replaceChildren();
-  const icon2 = kind === "busy" ? "\u23F3" : kind === "ok" ? "\u2705" : "\u26A0\uFE0F";
-  t.append(h("span", "toast-icon", icon2), h("span", "", msg));
+  t.append(h("span", "toast-msg", msg));
   if (link) {
     const a = h("a", "", link.text);
     a.href = link.href;
@@ -1842,7 +1841,7 @@ async function doCommit(message) {
   renderBar();
 }
 function saveFailed(e) {
-  const msg = `Not saved: ${e.message}`;
+  const msg = `Could not save. ${e.message}`;
   toast(msg, "err");
   $("#saved").textContent = msg;
   renderBar();
@@ -4275,16 +4274,14 @@ function applyAllAi() {
   toast(`Applied ${applied} fix${applied === 1 ? "" : "es"}${skipped ? `. ${skipped} could not be applied by itself: change those by hand.` : "."}`, skipped ? "err" : "ok");
   renderSide();
 }
-function dismissAllAi() {
+function dismissAiCheck() {
+  if (!aiReport) return;
   recordNow(() => {
-    if (aiReport) review.state.aiDone = aiReport.findings.map(aiKey);
+    review.state.aiDone = aiReport.findings.map(aiKey);
   });
-  review.state.lastCheck = void 0;
-  review.state.dismissed = { by: me(), role: $("#role").value, time: now() };
-  renderBar();
-  renderSide();
   save();
-  toast(`Check dismissed by ${me()}.`, "ok");
+  renderSide();
+  toast("AI check dismissed. The rule check is unchanged.", "ok");
 }
 function dismissAi(f) {
   recordNow(() => {
@@ -4311,12 +4308,13 @@ function renderAi(p) {
   if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) \xB7 ${when(aiReport.time)} \xB7 ${aiReport.errors} errors, ${aiReport.hints} hints \xB7 ${open.length} still open`));
   else if (aiState.phase === "none") box.append(h("p", "muted", "AI check: not run yet. Click Run check in the bar."));
   p.append(box);
-  if (open.length) {
+  if (aiReport) {
     const all = h("div", "row ai-all");
     all.append(
-      btn(`Apply all ${open.length} fixes`, () => applyAllAi(), "small primary"),
-      btn("Dismiss all and clear the check", () => dismissAllAi(), "small")
+      btn(open.length ? `Apply all ${open.length} fixes` : "Apply all fixes", () => applyAllAi(), "small primary"),
+      btn("Dismiss AI check", () => dismissAiCheck(), "small")
     );
+    if (!open.length) all.firstChild.disabled = true;
     p.append(all);
   }
   for (const f of open) {
@@ -4331,9 +4329,9 @@ Fix: ${f.fix}`), aiKeyOf(f));
 }
 async function startAiCheck2() {
   if (!getToken() || !version || branch === MAIN) {
-    aiState = { phase: "failed", msg: !getToken() ? "Paste your GitHub token first." : "Save a version first. The AI reads the saved version on GitHub." };
+    aiState = { phase: "failed", msg: !getToken() ? "Paste your GitHub token first." : "Save the version first. The AI reads the saved version on GitHub." };
     renderSide();
-    toast(`AI check not started. ${aiState.msg}`, "err");
+    toast(`The AI check did not start. ${aiState.msg}`, "err");
     return;
   }
   try {
@@ -4342,13 +4340,13 @@ async function startAiCheck2() {
     await startAiCheck(slug2, targetBranch());
     aiState = { phase: "running" };
     renderSide();
-    toast("AI check started (Claude). The report comes back in about a minute.", "busy");
+    toast("The AI check is running. The report arrives in about a minute.", "busy");
     pollAi(since);
   } catch (e) {
     const m = e.message, hint = /not accessible|forbidden|Not Found|403|404/i.test(m) ? " Add Actions: read and write to your GitHub token." : "";
     aiState = { phase: "failed", msg: m + hint };
     renderSide();
-    toast(`AI check not started: ${m}${hint}`, "err");
+    toast(`The AI check did not start. ${m}${hint}`, "err");
   }
 }
 function pollAi(since, round = 0) {
@@ -4397,7 +4395,7 @@ async function runCheck() {
   renderBar();
   save();
   void startAiCheck2();
-  toast(`Check done: ${errs} error${errs === 1 ? "" : "s"}, ${hints} hint${hints === 1 ? "" : "s"}.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
+  toast(`The check finished: ${errs} error${errs === 1 ? "" : "s"} and ${hints} hint${hints === 1 ? "" : "s"} to look at.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
 }
 async function load(s, v = "", allowStart = false, from = "") {
   onLanding = false;
@@ -4530,7 +4528,7 @@ async function load(s, v = "", allowStart = false, from = "") {
   });
   $("#commit").addEventListener("click", async () => {
     if (!getToken()) {
-      toast("No GitHub token yet. Paste it in the token box at the bottom right, then press Enter.", "err");
+      toast("Paste your GitHub token in the token box (bottom right), then press Enter.", "err");
       return;
     }
     try {
