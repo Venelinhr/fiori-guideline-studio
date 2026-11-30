@@ -21,6 +21,8 @@
     "new": "<p>ExpandableExpandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a popover. </p>",
     "author": "Alex",
     "time": "2026-11-30T13:09:10.278Z",
-    "status": "open"
+    "status": "accepted",
+    "by": "Veni",
+    "byTime": "2026-11-30T13:10:20.890Z"
   }
 ]

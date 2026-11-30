@@ -11,7 +11,13 @@
       "name": "Alex",
       "action": "returned",
       "time": "2026-11-30T13:09:38.906Z"
+    },
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "to-editor",
+      "time": "2026-11-30T13:11:07.910Z"
     }
   ],
-  "status": "designer"
+  "status": "editor"
 }
