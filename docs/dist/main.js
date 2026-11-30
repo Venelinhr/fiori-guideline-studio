@@ -1053,6 +1053,10 @@ var P = {
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   panelRight: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
   sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+  minus: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
@@ -2232,7 +2236,8 @@ function signLine(s) {
       return `[GitHub] ${s.action} by ${s.name} \xB7 ${at}`;
   }
 }
-var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved \xB7 ready for AEM", uploaded: "In AEM" };
+var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
+var STATUS_HINT = { draft: "Work in progress. Not sent to anyone yet.", writer: "The UX writer is reviewing the text.", designer: "The designer decides on the suggestions.", editor: "The editor is reviewing the article.", approved: "Approved by the editor. Ready to upload to AEM.", uploaded: "Uploaded to AEM." };
 var LEGACY = { review: "writer", changes: "designer", ready: "editor", shipped: "approved" };
 async function sign(action, status) {
   if (action === "approved" && $("#role").value !== "editor") {
@@ -2296,44 +2301,26 @@ function renderBar() {
   pill.textContent = version ? STATUS[st] : "";
   pill.className = version ? `pill ${st}` : "pill published";
   pill.hidden = !version;
+  pill.title = version ? `Status: ${STATUS_HINT[st] ?? STATUS[st]}` : "";
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => {
-    mark.hidden = !mark.textContent;
+    mark.hidden = !mark.textContent || !version;
   });
   const nice = (x) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  if (aiState.phase === "running") {
-    mark.className = "checkbadge none";
-    mark.textContent = "\u23F3 AI check in progress";
-    mark.title = "Claude is checking the article. About a minute.";
-  } else if (!lc && review.state.dismissed) {
-    mark.className = "checkbadge none";
-    mark.textContent = "Check dismissed";
-    mark.title = `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`;
-  } else if (!lc && aiReport) {
-    mark.className = "checkbadge pass";
-    mark.textContent = "\u2713 AI checked!";
-    mark.title = `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`;
-  } else if (!lc) {
-    mark.className = "checkbadge none";
-    mark.textContent = "";
-    mark.title = "";
-  } else if (stale && !lc.skipped) {
-    mark.className = "checkbadge none";
-    mark.textContent = "\u27F3 Text changed \xB7 run Check again";
-    mark.title = "The text changed after the last check, so its count is out of date. Click Run check.";
-  } else if (lc.skipped) {
-    mark.className = `checkbadge skipped${stale ? " stale" : ""}`;
-    mark.textContent = "\u23ED Check skipped";
-    mark.title = "A person checked the article by hand.";
-  } else if (lcErr(lc) === 0) {
-    mark.className = `checkbadge pass${stale ? " stale" : ""}`;
-    mark.textContent = "\u2713 Check passed";
-    mark.title = "Click to see the report.";
-  } else {
-    mark.className = `checkbadge fail${stale ? " stale" : ""}`;
-    mark.textContent = `\u26A0 Check found ${lcErr(lc)} error${lcErr(lc) === 1 ? "" : "s"}`;
-    mark.title = "Click to see the report.";
-  }
+  const setMark = (cls, icon2, text, title2) => {
+    mark.className = `checkbadge ${cls}`;
+    mark.innerHTML = text ? `${svg(icon2, 16)}<span>${esc3(text)}</span>` : "";
+    mark.title = title2;
+  };
+  const n = lc ? lcErr(lc) : 0;
+  if (aiState.phase === "running") setMark("none", "sparkles", "AI check running", "Claude is checking the article. About a minute.");
+  else if (!lc && review.state.dismissed) setMark("none", "minus", "Check dismissed", `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`);
+  else if (!lc && aiReport) setMark("pass", "sparkles", "AI checked", `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`);
+  else if (!lc) setMark("none", "", "", "");
+  else if (stale && !lc.skipped) setMark("none", "replace", "Check again", "The text changed after the last check. Click Run check.");
+  else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
+  else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
+  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
   const c = $("#commit");
   c.disabled = !dirty;
   c.textContent = "Save";
@@ -3574,7 +3561,7 @@ function syncVerChip() {
   }
   chip2.hidden = false;
   const v = shownVersion();
-  chip2.innerHTML = `<span class="vt">${esc3(title())} \xB7 ${esc3(v || "\u2014")}</span><span class="vs">${version ? "update" : "published"}</span>${svg("chevron", 14)}`;
+  chip2.innerHTML = `<span class="vt">${esc3(title())}</span><span class="vv">${esc3(v || "\u2014")}</span>${version ? "" : '<span class="vs">Published</span>'}${svg("chevron", 14)}`;
   chip2.className = `verchip ${version ? "upd" : "pub"}`;
   chip2.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
 }

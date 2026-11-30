@@ -681,7 +681,8 @@ function signLine(s: Sign): string {
 }
 
 // ---------- top bar ----------
-const STATUS: Record<string, string> = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved · ready for AEM", uploaded: "In AEM" };
+const STATUS: Record<string, string> = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
+const STATUS_HINT: Record<string, string> = { draft: "Work in progress. Not sent to anyone yet.", writer: "The UX writer is reviewing the text.", designer: "The designer decides on the suggestions.", editor: "The editor is reviewing the article.", approved: "Approved by the editor. Ready to upload to AEM.", uploaded: "Uploaded to AEM." };
 // Older saved states used other names.
 const LEGACY: Record<string, Stage> = { review: "writer", changes: "designer", ready: "editor", shipped: "approved" };
 // Each click is a real step on GitHub: a commit, and for the review steps a pull request action.
@@ -724,19 +725,21 @@ async function sign(action: string, status: Stage) {
 function renderBar() {
   syncVerChip();
   const raw = (review.state.status ?? "draft") as string, st = (LEGACY[raw] ?? raw) as Stage, role = $<HTMLSelectElement>("#role").value;
-  const pill = $("#status"); pill.textContent = version ? STATUS[st] : ""; pill.className = version ? `pill ${st}` : "pill published"; pill.hidden = !version;
+  const pill = $("#status"); pill.textContent = version ? STATUS[st] : ""; pill.className = version ? `pill ${st}` : "pill published"; pill.hidden = !version; pill.title = version ? `Status: ${STATUS_HINT[st] ?? STATUS[st]}` : "";
   // The check mark: who ran the check, when, how many errors, fixes and recommendations.
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
-  queueMicrotask(() => { mark.hidden = !mark.textContent; });
+  queueMicrotask(() => { mark.hidden = !mark.textContent || !version; }); // the published version shows no check state (it belongs to work in progress)
   const nice = (x: string) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  if (aiState.phase === "running") { mark.className = "checkbadge none"; mark.textContent = "⏳ AI check in progress"; mark.title = "Claude is checking the article. About a minute."; }
-  else if (!lc && review.state.dismissed) { mark.className = "checkbadge none"; mark.textContent = "Check dismissed"; mark.title = `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`; }
-  else if (!lc && aiReport) { mark.className = "checkbadge pass"; mark.textContent = "✓ AI checked!"; mark.title = `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`; }
-  else if (!lc) { mark.className = "checkbadge none"; mark.textContent = ""; mark.title = ""; }
-  else if (stale && !lc.skipped) { mark.className = "checkbadge none"; mark.textContent = "⟳ Text changed · run Check again"; mark.title = "The text changed after the last check, so its count is out of date. Click Run check."; }
-  else if (lc.skipped) { mark.className = `checkbadge skipped${stale ? " stale" : ""}`; mark.textContent = "⏭ Check skipped"; mark.title = "A person checked the article by hand."; }
-  else if (lcErr(lc) === 0) { mark.className = `checkbadge pass${stale ? " stale" : ""}`; mark.textContent = "✓ Check passed"; mark.title = "Click to see the report."; }
-  else { mark.className = `checkbadge fail${stale ? " stale" : ""}`; mark.textContent = `⚠ Check found ${lcErr(lc)} error${lcErr(lc) === 1 ? "" : "s"}`; mark.title = "Click to see the report."; }
+  const setMark = (cls: string, icon: string, text: string, title: string) => { mark.className = `checkbadge ${cls}`; mark.innerHTML = text ? `${svg(icon, 16)}<span>${esc(text)}</span>` : ""; mark.title = title; };
+  const n = lc ? lcErr(lc) : 0;
+  if (aiState.phase === "running") setMark("none", "sparkles", "AI check running", "Claude is checking the article. About a minute.");
+  else if (!lc && review.state.dismissed) setMark("none", "minus", "Check dismissed", `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`);
+  else if (!lc && aiReport) setMark("pass", "sparkles", "AI checked", `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`);
+  else if (!lc) setMark("none", "", "", "");
+  else if (stale && !lc.skipped) setMark("none", "replace", "Check again", "The text changed after the last check. Click Run check.");
+  else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
+  else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
+  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
   const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Last saved change on GitHub"); } cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
@@ -1375,7 +1378,7 @@ function syncVerChip() {
   if (onLanding || !model) { chip.hidden = true; return; }
   chip.hidden = false;
   const v = shownVersion();
-  chip.innerHTML = `<span class="vt">${esc(title())} · ${esc(v || "—")}</span><span class="vs">${version ? "update" : "published"}</span>${svg("chevron", 14)}`;
+  chip.innerHTML = `<span class="vt">${esc(title())}</span><span class="vv">${esc(v || "—")}</span>${version ? "" : "<span class=\"vs\">Published</span>"}${svg("chevron", 14)}`;
   chip.className = `verchip ${version ? "upd" : "pub"}`;
   chip.title = version ? `Update ${v} on branch ${gh.branchName(version, slug)}. Click to switch version.` : `Published version ${v || "—"} (main). Click to switch version or start a new one.`;
 }

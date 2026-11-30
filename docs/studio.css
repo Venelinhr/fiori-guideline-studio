@@ -586,3 +586,23 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .toast { width: 560px; min-width: 320px; max-width: calc(100vw - 32px); resize: horizontal; overflow: hidden; box-sizing: border-box; }
 .toast .toast-msg { flex: 1; min-width: 0; line-height: 20px; }
 .toast a { font-weight: 600; }
+
+/* ---------- Editor v11: one calm status line (version | status | check) ---------- */
+.workbar .verchip .vt { font-weight: 600; }
+.workbar .verchip .vv { font: 500 13px var(--font); color: var(--grey8); background: #eef1f4; border-radius: 4px; padding: 1px 6px; }
+.workbar .verchip .vs { font: 500 13px var(--font); color: var(--do); }
+.workbar #status:not([hidden]), .workbar #checkbadge:not([hidden]) { border-left: 1px solid #d5dadd; padding: 0 4px 0 12px; margin-left: 2px; }
+.workbar #status { display: inline-flex; align-items: center; gap: 6px; background: none !important; color: var(--grey9) !important; border-radius: 0; font: 500 14px var(--font); min-height: 24px; }
+.workbar #status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #89919a; flex: none; }
+.workbar #status.writer::before, .workbar #status.designer::before, .workbar #status.editor::before { background: #e9a100; }
+.workbar #status.approved::before { background: var(--do); }
+.workbar #status.uploaded::before { background: #0070f2; }
+.workbar #checkbadge { display: inline-flex; align-items: center; gap: 6px; background: none !important; border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0; font: 500 14px var(--font); min-height: 24px; max-width: none; cursor: pointer; }
+.workbar #checkbadge:hover span { text-decoration: underline; }
+.workbar #checkbadge.none { color: var(--grey8); }
+.workbar #checkbadge.pass { color: var(--do); }
+.workbar #checkbadge.fail { color: var(--dont); }
+.workbar #checkbadge.skipped { color: var(--grey9); }
+.workbar #checkbadge.stale { border-left-style: solid; }
+
+.workbar #status[hidden] { display: none !important; }
