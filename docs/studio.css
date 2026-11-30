@@ -40,6 +40,9 @@ img { max-width: 100%; }
 .hero { position: relative; height: 172px; background: var(--hero); overflow: hidden; color: #fff; }
 .hero .anvil { position: absolute; left: 905px; top: 12px; width: 555px; height: 172px; max-width: none; pointer-events: none; }
 .breadcrumb { position: absolute; left: 85px; top: 20px; display: flex; gap: 4px; font: 12px/18px var(--font); }
+.breadcrumb a { color: #fff; text-decoration: underline; }
+.breadcrumb a:hover { text-decoration: none; }
+.breadcrumb a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .hero h1 { position: absolute; left: 85px; top: 64px; width: 781px; margin: 0; font: 500 44px/48px var(--brand); color: #fff; }
 .version { position: absolute; right: 83px; top: 28px; min-height: 26px; padding: 5px 8px; display: flex; gap: 6px; align-items: center; background: #fff; border: 1px solid #bcc3ca; border-radius: 8px; font: 600 14px var(--font); color: var(--link); }
 .body { display: flex; gap: 168px; padding: 56px 84px 80px; align-items: flex-start; }

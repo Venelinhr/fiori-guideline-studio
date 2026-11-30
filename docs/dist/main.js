@@ -1231,8 +1231,7 @@ function renderPage() {
   const y = window.scrollY;
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = h("div", "breadcrumb");
-  bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Components"), h("span", "", "/"), h("span", "", model.pageTitle ?? model.component));
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", href: "#/" }, { text: model.pageTitle ?? model.component, href: slug2 ? `#/${slug2}` : void 0 }]);
   const ver = h("button", "version");
   ver.type = "button";
   ver.title = "Version. Click to switch, or to start a new version.";
@@ -2363,8 +2362,7 @@ function showLanding() {
   $("#saved").textContent = "";
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = h("div", "breadcrumb");
-  bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Guideline Studio"));
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", "Guideline Studio"));
   $("#onpage-list").replaceChildren();
   const box = $("#content");
@@ -2607,11 +2605,22 @@ async function createGuideline(o) {
   save();
   toast(`New guideline "${name}" ${d} is ready in this browser. Click Save version to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
 }
+function crumbs(parts) {
+  const bc = h("div", "breadcrumb");
+  parts.forEach((p, i) => {
+    if (i) bc.append(h("span", "", "/"));
+    if (p.href) {
+      const a = h("a", "", p.text);
+      a.href = p.href;
+      bc.append(a);
+    } else bc.append(h("span", "", p.text));
+  });
+  return bc;
+}
 function plainHeader(text = "Guideline Studio") {
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = h("div", "breadcrumb");
-  bc.append(h("span", "", "Home"), h("span", "", "/"), h("span", "", "Guideline Studio"));
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Guideline Studio", href: "#/" }]);
   hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
   $("#onpage-list").replaceChildren();
 }
