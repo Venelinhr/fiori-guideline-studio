@@ -302,7 +302,8 @@ function renderPage() {
 // A thin "+" line between blocks. It shows on hover and opens the component picker for that place.
 function insLine(t: Target, section = false): HTMLElement {
   const d = h("div", section ? "ins sec editonly" : "ins editonly"); if (locked()) { d.hidden = true; return d; }
-  const b = h("button", "", section ? "+ Add a section or block" : "+") as HTMLButtonElement; b.type = "button"; b.title = section ? "Add a section or block here" : "Add a block here";
+  const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = section ? "Add a section or block here" : "Add a block here";
+  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a section or block</span>` : svg("plus", 14);
   d.dataset.t = JSON.stringify(t); d.append(b); return d;
 }
 // "On this page": the item of the section in view is blue with the indicator line.
@@ -726,10 +727,12 @@ function renderBar() {
   const pill = $("#status"); pill.textContent = STATUS[st]; pill.className = `pill ${st}`;
   // The check mark: who ran the check, when, how many errors, fixes and recommendations.
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
+  queueMicrotask(() => { mark.hidden = !mark.textContent; });
   const nice = (x: string) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   if (aiState.phase === "running") { mark.className = "checkbadge none"; mark.textContent = "⏳ AI check in progress"; mark.title = "Claude is checking the article. About a minute."; }
   else if (!lc && review.state.dismissed) { mark.className = "checkbadge none"; mark.textContent = "Check dismissed"; mark.title = `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`; }
-  else if (!lc) { mark.className = "checkbadge none"; mark.textContent = "No check run yet"; mark.title = "Click Run check. A person can also skip it and check by hand."; }
+  else if (!lc && aiReport) { mark.className = "checkbadge pass"; mark.textContent = "✓ AI checked!"; mark.title = `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`; }
+  else if (!lc) { mark.className = "checkbadge none"; mark.textContent = ""; mark.title = ""; }
   else if (stale && !lc.skipped) { mark.className = "checkbadge none"; mark.textContent = "⟳ Text changed · run Check again"; mark.title = "The text changed after the last check, so its count is out of date. Click Run check."; }
   else if (lc.skipped) { mark.className = `checkbadge skipped${stale ? " stale" : ""}`; mark.textContent = "⏭ Check skipped"; mark.title = "A person checked the article by hand."; }
   else if (lcErr(lc) === 0) { mark.className = `checkbadge pass${stale ? " stale" : ""}`; mark.textContent = "✓ Check passed"; mark.title = "Click to see the report."; }
@@ -1269,7 +1272,7 @@ function openTextDialog(key: string) {
     const opts: [string, string][] = sec ? [["h2", "H2 | Section"], ["h3", "H3 | Sub-section"], ["h4", "H4 | Sub-section, small"]] : FORMATS.slice(1);
     opts.forEach(([v, t2]) => lv.add(new Option(t2, v))); lv.value = level;
     lv.addEventListener("change", () => { level = lv.value; styleArea(); area.focus(); });
-    tools.append(lv); sep();
+    tools.append(lv);
   } else if (f.kind === "html") {
     const fmt = h("select") as HTMLSelectElement; fmt.id = "tfmt"; fmt.setAttribute("aria-label", "Paragraph style");
     FORMATS.forEach(([v, t2]) => fmt.add(new Option(t2, v)));
@@ -1285,7 +1288,7 @@ function openTextDialog(key: string) {
   // Special characters work in every field.
   const chars = h("div", "tchars"); chars.hidden = true;
   SPECIAL.forEach((c) => { const b = h("button", "", c) as HTMLButtonElement; b.type = "button"; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => { chars.hidden = true; run("insertText", c); }); chars.append(b); });
-  if (!/:(caption|alt)$/.test(key)) { const owrap = h("span", "twrap"); const omega = tb("omega", "Special character", () => { chars.hidden = !chars.hidden; }); owrap.append(omega, chars); tools.append(owrap); }
+  if (f.kind !== "plain") { const owrap = h("span", "twrap"); const omega = tb("omega", "Special character", () => { chars.hidden = !chars.hidden; }); owrap.append(omega, chars); tools.append(owrap); }
   if (f.kind !== "plain") tb("clear", "Clear format", () => { run("removeFormat"); run("formatBlock", "<p>"); });
   const head = h("div", "thead");
   const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
@@ -1371,7 +1374,7 @@ function syncVerChip() {
   if (onLanding || !model) { chip.hidden = true; return; }
   chip.hidden = false;
   const v = shownVersion();
-  chip.textContent = `${title()} · ${v || "—"}${version ? " update" : " published"} ▾`;
+  chip.innerHTML = `<span class="vt">${esc(title())} · ${esc(v || "—")}</span><span class="vs">${version ? "update" : "published"}</span>${svg("chevron", 14)}`;
   chip.className = `verchip ${version ? "upd" : "pub"}`;
   chip.title = version ? `Update ${v} on branch ${gh.branchName(version, slug)}. Click to switch version.` : `Published version ${v || "—"} (main). Click to switch version or start a new one.`;
 }
@@ -1398,6 +1401,7 @@ async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
 }
 $("#verchip").addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu($("#verchip"), "up"); });
 $("#vermenu").addEventListener("click", (e) => e.stopPropagation());
+$("#homebtn").innerHTML = svg("home", 20); $("#homebtn").setAttribute("aria-label", "Start screen");
 $("#homebtn").addEventListener("click", () => { location.hash = "#/"; });
 document.addEventListener("click", () => closeVersionMenu());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeVersionMenu(); });

@@ -1047,6 +1047,8 @@ var P = {
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   replace: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
@@ -1604,9 +1606,10 @@ function insLine(t, section = false) {
     d.hidden = true;
     return d;
   }
-  const b = h("button", "", section ? "+ Add a section or block" : "+");
+  const b = h("button");
   b.type = "button";
   b.title = section ? "Add a section or block here" : "Add a block here";
+  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a section or block</span>` : svg("plus", 14);
   d.dataset.t = JSON.stringify(t);
   d.append(b);
   return d;
@@ -2286,6 +2289,9 @@ function renderBar() {
   pill.textContent = STATUS[st];
   pill.className = `pill ${st}`;
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
+  queueMicrotask(() => {
+    mark.hidden = !mark.textContent;
+  });
   const nice = (x) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   if (aiState.phase === "running") {
     mark.className = "checkbadge none";
@@ -2295,10 +2301,14 @@ function renderBar() {
     mark.className = "checkbadge none";
     mark.textContent = "Check dismissed";
     mark.title = `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`;
+  } else if (!lc && aiReport) {
+    mark.className = "checkbadge pass";
+    mark.textContent = "\u2713 AI checked!";
+    mark.title = `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`;
   } else if (!lc) {
     mark.className = "checkbadge none";
-    mark.textContent = "No check run yet";
-    mark.title = "Click Run check. A person can also skip it and check by hand.";
+    mark.textContent = "";
+    mark.title = "";
   } else if (stale && !lc.skipped) {
     mark.className = "checkbadge none";
     mark.textContent = "\u27F3 Text changed \xB7 run Check again";
@@ -3316,7 +3326,6 @@ function openTextDialog(key) {
       area.focus();
     });
     tools.append(lv);
-    sep();
   } else if (f.kind === "html") {
     const fmt = h("select");
     fmt.id = "tfmt";
@@ -3364,7 +3373,7 @@ function openTextDialog(key) {
     });
     chars.append(b);
   });
-  if (!/:(caption|alt)$/.test(key)) {
+  if (f.kind !== "plain") {
     const owrap = h("span", "twrap");
     const omega = tb("omega", "Special character", () => {
       chars.hidden = !chars.hidden;
@@ -3549,7 +3558,7 @@ function syncVerChip() {
   }
   chip2.hidden = false;
   const v = shownVersion();
-  chip2.textContent = `${title()} \xB7 ${v || "\u2014"}${version ? " update" : " published"} \u25BE`;
+  chip2.innerHTML = `<span class="vt">${esc3(title())} \xB7 ${esc3(v || "\u2014")}</span><span class="vs">${version ? "update" : "published"}</span>${svg("chevron", 14)}`;
   chip2.className = `verchip ${version ? "upd" : "pub"}`;
   chip2.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
 }
@@ -3604,6 +3613,8 @@ $("#verchip").addEventListener("click", (e) => {
   openVersionMenu($("#verchip"), "up");
 });
 $("#vermenu").addEventListener("click", (e) => e.stopPropagation());
+$("#homebtn").innerHTML = svg("home", 20);
+$("#homebtn").setAttribute("aria-label", "Start screen");
 $("#homebtn").addEventListener("click", () => {
   location.hash = "#/";
 });
