@@ -257,8 +257,7 @@ function blockInner(b: any): HTMLElement {
     case "image": {
       const fig = h("figure", `img ${b.variant}`); const box = h("div", "imgbox"); box.dataset.img = b.id;
       const img = h("img") as HTMLImageElement; img.src = imgSrc(b); img.alt = b.alt ?? ""; img.loading = "lazy"; box.append(img);
-      const alt = h("div", "alt editonly"); alt.append(h("b", "", "ALT"), fieldEl(`${b.id}:alt`, "span", "Add the alt text"));
-      fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption"), alt); return fig;
+      fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption")); return fig;
     }
     default: return h("div");
   }
@@ -324,7 +323,8 @@ function flag() {
   document.querySelectorAll<HTMLElement>("#page [data-key]").forEach((el) => { el.classList.remove("flag-error", "flag-warning", "sel"); const w = worst.get(el.dataset.key!); if (w) el.classList.add(`flag-${w}`); if (el.dataset.key === selKey) el.classList.add("sel"); });
 }
 function jump(key: string) {
-  const el = document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`); if (!el) return;
+  const el = document.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+  if (!el) { if (key.endsWith(":alt")) { const bid = key.slice(0, -4); document.querySelector<HTMLElement>(`[data-bid="${CSS.escape(bid)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }); selectBlock(bid); } return; }
   document.querySelectorAll(".hl").forEach((x) => x.classList.remove("hl"));
   el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hl");
 }
@@ -824,7 +824,7 @@ type Target = { after?: string; start?: string; afterSection?: string };
 let selBid = "", selSid = "";
 const KIND_LABEL: Record<string, string> = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
 const chip = h("div", "blkchip"); chip.hidden = true;
-const grip = h("span", "grip"); grip.innerHTML = svg("grip", 18); grip.draggable = true; grip.title = "Drag to move";
+const grip = h("span", "grip"); grip.innerHTML = svg("grip", 14); grip.draggable = true; grip.title = "Drag to move";
 const chipBtn = h("button", "chipbtn") as HTMLButtonElement; chipBtn.type = "button"; chipBtn.title = "Actions";
 chip.append(grip, chipBtn);
 const bar = h("div", "blkbar"); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Block actions");
@@ -863,8 +863,8 @@ function showSel() {
   let label = "Section";
   if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
   else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section"; }
-  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 16)}`;
-  buildBar(); markSel();
+  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
+  buildBar(); glide(); markSel();
   const img = selBid && B.findBlock(model, selBid)?.block.type === "image";
   if (img) { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }
   else if (tab === "image") renderSide();
@@ -876,14 +876,17 @@ function place() {
   const r = el.getBoundingClientRect(), vh = window.innerHeight - 64; // above the work bar
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off; if (off) return;
-  chip.style.left = `${Math.max(4, r.left)}px`; chip.style.top = `${Math.max(4, r.top - 30)}px`;
+  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
-  bar.style.left = `${Math.min(r.right + 12, edge - bw)}px`;
+  const bx = Math.min(r.right + 12, edge - bw);
   // Level with the block's top; while the block scrolls up, it stays 12px from the top; at the block's end it goes up with it.
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
-  bar.style.top = `${Math.min(top, vh - bh)}px`;
+  bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
 }
+// A short glide when the selection moves to another block. While scrolling, the bar sticks to the block without delay.
+let glideTimer = 0;
+function glide() { chip.classList.add("glide"); bar.classList.add("glide"); clearTimeout(glideTimer); glideTimer = window.setTimeout(() => { chip.classList.remove("glide"); bar.classList.remove("glide"); }, 220); }
 const schedulePlace = () => { if (!placing) placing = requestAnimationFrame(() => { placing = 0; place(); }); };
 // While something is selected, the bar and chip follow it on every frame (scroll, re-draw, panels opening).
 let following = false;
@@ -896,7 +899,7 @@ window.addEventListener("scroll", schedulePlace, { passive: true });
 window.addEventListener("resize", schedulePlace);
 
 function barBtn(glyph: string, title: string, fn: () => void, cls = ""): HTMLButtonElement {
-  const b = h("button", cls) as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(glyph, 24);
+  const b = h("button", cls) as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(glyph, 20);
   b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b;
 }
 function buildBar() {
@@ -1059,7 +1062,7 @@ function openBlockMenu() {
   bmenu.replaceChildren(h("div", "mhead", "Actions"));
   const item = (icon: string, text: string, keys: string, fn: () => void, cls = "") => {
     const b = h("button", cls) as HTMLButtonElement; b.type = "button";
-    const ic = h("span", "mi"); ic.innerHTML = svg(icon, 20);
+    const ic = h("span", "mi"); ic.innerHTML = svg(icon, 18);
     b.append(ic, h("span", "mt", text), h("kbd", "", keys));
     b.addEventListener("click", (e) => { e.stopPropagation(); bmenu.hidden = true; fn(); }); bmenu.append(b);
   };
@@ -1249,7 +1252,7 @@ function openTextDialog(key: string) {
   const back = () => { area.focus(); if (range) { const s = getSelection()!; s.removeAllRanges(); s.addRange(range); } };
   const run = (cmd: string, val?: string) => { back(); document.execCommand(cmd, false, val); keep(); };
   const tools = h("div", "ttools");
-  const tb = (icon: string, title: string, fn: () => void) => { const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(icon, 22); b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", fn); tools.append(b); return b; };
+  const tb = (icon: string, title: string, fn: () => void) => { const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(icon, 18); b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", fn); tools.append(b); return b; };
   const sep = () => tools.append(h("span", "tsep"));
   if ((sec || isTitle) && key !== "page:title") {
     const lv = h("select") as HTMLSelectElement; lv.id = "tfmt"; lv.setAttribute("aria-label", "Heading level");
@@ -1304,7 +1307,7 @@ function renderImagePanel(p: HTMLElement) {
   const altL = h("label", "ilabel", "Alt text *"); altL.setAttribute("for", "img-alt");
   const alt = h("textarea") as HTMLTextAreaElement; alt.id = "img-alt"; alt.rows = 4; alt.value = b.alt ?? ""; alt.disabled = ro || !!openSug(`${b.id}:alt`);
   alt.placeholder = "Say what the picture shows, in one or two sentences.";
-  const cnt = h("span", "icount"); const count = () => { const n = alt.value.trim().length; cnt.textContent = `${n} / 150`; cnt.classList.toggle("bad", n === 0 || n > 150); };
+  const cnt = h("span", "icount"); const count = () => { const n = alt.value.trim().length; cnt.textContent = `${n} character${n === 1 ? "" : "s"}`; cnt.classList.toggle("bad", n === 0); };
   alt.addEventListener("input", count); count();
   alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
   const capL = h("label", "ilabel", "Caption"); capL.setAttribute("for", "img-cap");
@@ -1317,9 +1320,9 @@ function renderImagePanel(p: HTMLElement) {
     l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small")); size.append(l);
   });
   const acts = h("div", "iacts");
-  const rep = h("button", "small primary") as HTMLButtonElement; rep.type = "button"; rep.innerHTML = `${svg("upload", 18)}<span>Replace image</span>`; rep.disabled = ro;
+  const rep = h("button", "small") as HTMLButtonElement; rep.type = "button"; rep.innerHTML = `${svg("replace", 16)}<span>Replace image</span>`; rep.disabled = ro;
   rep.addEventListener("click", () => { if (!guard()) return; pickFor = b.id; $<HTMLInputElement>("#file").click(); });
-  const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 16)}`;
+  const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
   p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);

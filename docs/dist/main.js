@@ -1046,6 +1046,7 @@ var P = {
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  replace: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
@@ -1517,9 +1518,7 @@ function blockInner(b) {
       img.alt = b.alt ?? "";
       img.loading = "lazy";
       box.append(img);
-      const alt = h("div", "alt editonly");
-      alt.append(h("b", "", "ALT"), fieldEl(`${b.id}:alt`, "span", "Add the alt text"));
-      fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption"), alt);
+      fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption"));
       return fig;
     }
     default:
@@ -1643,7 +1642,14 @@ function flag() {
 }
 function jump(key) {
   const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
-  if (!el) return;
+  if (!el) {
+    if (key.endsWith(":alt")) {
+      const bid = key.slice(0, -4);
+      document.querySelector(`[data-bid="${CSS.escape(bid)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      selectBlock(bid);
+    }
+    return;
+  }
   document.querySelectorAll(".hl").forEach((x) => x.classList.remove("hl"));
   el.scrollIntoView({ block: "center", behavior: "smooth" });
   el.classList.add("hl");
@@ -2511,7 +2517,7 @@ var KIND_LABEL = { title: "Title", text: "Text", image: "Image", table: "Table",
 var chip = h("div", "blkchip");
 chip.hidden = true;
 var grip = h("span", "grip");
-grip.innerHTML = svg("grip", 18);
+grip.innerHTML = svg("grip", 14);
 grip.draggable = true;
 grip.title = "Drag to move";
 var chipBtn = h("button", "chipbtn");
@@ -2598,8 +2604,9 @@ function showSel() {
     const s = model.sections[sectionIndex(model, selSid)];
     label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
   }
-  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 16)}`;
+  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
   buildBar();
+  glide();
   markSel();
   const img = selBid && findBlock(model, selBid)?.block.type === "image";
   if (img) {
@@ -2619,13 +2626,22 @@ function place() {
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off;
   if (off) return;
-  chip.style.left = `${Math.max(4, r.left)}px`;
-  chip.style.top = `${Math.max(4, r.top - 30)}px`;
+  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
-  bar.style.left = `${Math.min(r.right + 12, edge - bw)}px`;
+  const bx = Math.min(r.right + 12, edge - bw);
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
-  bar.style.top = `${Math.min(top, vh - bh)}px`;
+  bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
+}
+var glideTimer = 0;
+function glide() {
+  chip.classList.add("glide");
+  bar.classList.add("glide");
+  clearTimeout(glideTimer);
+  glideTimer = window.setTimeout(() => {
+    chip.classList.remove("glide");
+    bar.classList.remove("glide");
+  }, 220);
 }
 var schedulePlace = () => {
   if (!placing) placing = requestAnimationFrame(() => {
@@ -2654,7 +2670,7 @@ function barBtn(glyph, title2, fn, cls = "") {
   b.type = "button";
   b.title = title2;
   b.setAttribute("aria-label", title2);
-  b.innerHTML = svg(glyph, 24);
+  b.innerHTML = svg(glyph, 20);
   b.addEventListener("click", (e) => {
     e.stopPropagation();
     fn();
@@ -2896,7 +2912,7 @@ function openBlockMenu() {
     const b = h("button", cls);
     b.type = "button";
     const ic = h("span", "mi");
-    ic.innerHTML = svg(icon2, 20);
+    ic.innerHTML = svg(icon2, 18);
     b.append(ic, h("span", "mt", text), h("kbd", "", keys));
     b.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3274,7 +3290,7 @@ function openTextDialog(key) {
     b.type = "button";
     b.title = title2;
     b.setAttribute("aria-label", title2);
-    b.innerHTML = svg(icon2, 22);
+    b.innerHTML = svg(icon2, 18);
     b.addEventListener("mousedown", (e) => e.preventDefault());
     b.addEventListener("click", fn);
     tools.append(b);
@@ -3406,8 +3422,8 @@ function renderImagePanel(p) {
   const cnt = h("span", "icount");
   const count = () => {
     const n = alt.value.trim().length;
-    cnt.textContent = `${n} / 150`;
-    cnt.classList.toggle("bad", n === 0 || n > 150);
+    cnt.textContent = `${n} character${n === 1 ? "" : "s"}`;
+    cnt.classList.toggle("bad", n === 0);
   };
   alt.addEventListener("input", count);
   count();
@@ -3438,9 +3454,9 @@ function renderImagePanel(p) {
     size.append(l);
   });
   const acts = h("div", "iacts");
-  const rep = h("button", "small primary");
+  const rep = h("button", "small");
   rep.type = "button";
-  rep.innerHTML = `${svg("upload", 18)}<span>Replace image</span>`;
+  rep.innerHTML = `${svg("replace", 16)}<span>Replace image</span>`;
   rep.disabled = ro;
   rep.addEventListener("click", () => {
     if (!guard()) return;
@@ -3451,7 +3467,7 @@ function renderImagePanel(p) {
   open.href = imgSrc(b);
   open.target = "_blank";
   open.rel = "noopener";
-  open.innerHTML = `<span>Open the picture</span>${svg("external", 16)}`;
+  open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
   p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);
