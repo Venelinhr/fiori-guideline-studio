@@ -572,3 +572,11 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .imgbox:hover img, .imgbox.drop img { border-radius: 4px; }
 #content .selected .imgbox:hover { outline: none !important; }
 #content figure.img.selected { outline: 2px solid #4e7cf5 !important; outline-offset: 4px; border-radius: 4px; box-shadow: none; }
+
+/* ---------- Editor v9 ---------- */
+.workbar #runcheck { display: inline-flex; align-items: center; gap: 6px; }
+.workbar #drawerBtn { position: relative; border: 0; background: none; padding: 4px; min-width: 34px; min-height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--grey9); border-radius: 6px; }
+.workbar #drawerBtn:hover { background: #eaecee; }
+.workbar #drawerBtn .dic { display: flex; }
+.workbar #drawerBtn .n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; margin: 0; border-radius: 9px; background: #5b738b; color: #fff; font: 700 11px/18px var(--font); text-align: center; }
+.workbar #drawerBtn .n.bad { background: var(--dont); }

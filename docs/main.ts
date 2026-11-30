@@ -502,7 +502,8 @@ function renderSide() {
     const id = b.dataset.tab!; b.classList.toggle("on", id === tab); b.querySelector(".n")?.remove();
     if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
   });
-  const db = $("#drawerBtn"); db.replaceChildren(document.createTextNode("Review panel"));
+  const db = $("#drawerBtn"); const dic = h("span", "dic"); dic.innerHTML = svg("panelRight", 20); db.replaceChildren(dic);
+  db.title = "Review panel: checks, suggestions, changes"; db.setAttribute("aria-label", "Review panel");
   if (errors()) db.append(h("span", "n bad", String(errors()))); else if (opens().length) db.append(h("span", "n", String(opens().length)));
   const p = $("#panel"); p.replaceChildren();
   if (tab === "checks") {
@@ -739,7 +740,7 @@ function renderBar() {
   else { mark.className = `checkbadge fail${stale ? " stale" : ""}`; mark.textContent = `⚠ Check found ${lcErr(lc)} error${lcErr(lc) === 1 ? "" : "s"}`; mark.title = "Click to see the report."; }
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
-  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("commit", 20); cl.setAttribute("aria-label", "Last saved change on GitHub"); } cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
+  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Last saved change on GitHub"); } cl.href = lastCommitUrl || `https://github.com/${gh.REPO}/commits/${branch}`;
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
   // Flow: designer <-> UX writer as often as needed -> either sends to the editor -> the editor reviews, fixes it or sends it back -> Approve -> upload to AEM.
@@ -781,7 +782,7 @@ page.addEventListener("click", (e) => {
   const ins = t.closest<HTMLElement>(".ins"); if (ins) { openPicker(JSON.parse(ins.dataset.t!) as Target); return; }
   const blk = t.closest<HTMLElement>("#content [data-bid]");
   if (blk) { if (blk.dataset.bid !== selBid) selectBlock(blk.dataset.bid!); return; }
-  const sec = t.closest<HTMLElement>("#content [data-sid]");
+  const hd = t.closest<HTMLElement>("#content [data-key$=\":title\"]"); const sec = hd?.closest<HTMLElement>("[data-sid]");
   if (sec) { if (sec.dataset.sid !== selSid) selectSection(sec.dataset.sid!); return; }
   if (t.closest("#content")) clearSel();
 });
@@ -1402,6 +1403,7 @@ async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
 }
 $("#verchip").addEventListener("click", (e) => { e.stopPropagation(); openVersionMenu($("#verchip"), "up"); });
 $("#vermenu").addEventListener("click", (e) => e.stopPropagation());
+$("#runcheck").innerHTML = `${svg("sparkles", 18)}<span>Run check</span>`;
 $("#homebtn").innerHTML = svg("home", 20); $("#homebtn").setAttribute("aria-label", "Start screen");
 $("#homebtn").addEventListener("click", () => { location.hash = "#/"; });
 document.addEventListener("click", () => closeVersionMenu());
