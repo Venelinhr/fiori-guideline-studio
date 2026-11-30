@@ -8,6 +8,7 @@ import { normalizeToReference } from "../src/export/reference";
 import * as gh from "./gh";
 import * as B from "./blocks";
 import { COMPONENTS } from "./components";
+import { svg } from "./icons";
 import { patternFindings } from "../checks/rules";
 
 type Kind = "html" | "inline" | "plain";
@@ -811,6 +812,11 @@ $("#drawerClose").addEventListener("click", () => document.body.classList.remove
 $("#hints").addEventListener("change", (e) => document.body.classList.toggle("no-hints", !(e.target as HTMLInputElement).checked));
 $("#tabs").addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]"); if (!b) return; tab = b.dataset.tab!; store.set("tab", tab); renderSide(); });
 
+// The work bar uses the same icon set.
+const TOOL_ICON: Record<string, string> = { bold: "bold", italic: "italic", underline: "underline", superscript: "superscript", subscript: "subscript", insertUnorderedList: "bullets", insertOrderedList: "numbers", link: "link" };
+document.querySelectorAll<HTMLElement>("#tools [data-cmd]").forEach((b) => { const i = TOOL_ICON[b.dataset.cmd!]; if (i) { b.innerHTML = svg(i, 20); b.setAttribute("aria-label", b.title); } });
+$("#undo").innerHTML = svg("undo", 20); $("#redo").innerHTML = svg("redo", 20);
+
 // ---------- block editor: select, floating bar, actions menu, picker, drag and drop ----------
 // Click a block (or a section heading) to select it. A chip above it names it and opens the actions menu.
 // A vertical bar on its right side has the quick actions. The bar follows the block while the page scrolls.
@@ -818,7 +824,7 @@ type Target = { after?: string; start?: string; afterSection?: string };
 let selBid = "", selSid = "";
 const KIND_LABEL: Record<string, string> = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
 const chip = h("div", "blkchip"); chip.hidden = true;
-const grip = h("span", "grip", "⋮⋮"); grip.draggable = true; grip.title = "Drag to move";
+const grip = h("span", "grip"); grip.innerHTML = svg("grip", 18); grip.draggable = true; grip.title = "Drag to move";
 const chipBtn = h("button", "chipbtn") as HTMLButtonElement; chipBtn.type = "button"; chipBtn.title = "Actions";
 chip.append(grip, chipBtn);
 const bar = h("div", "blkbar"); bar.hidden = true; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Block actions");
@@ -830,6 +836,8 @@ const selEl = (): HTMLElement | null => {
   const c = $("#content"); if (!c) return null;
   return selBid ? c.querySelector<HTMLElement>(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector<HTMLElement>(`[data-sid="${CSS.escape(selSid)}"]`) : null;
 };
+// What the outline and the bar follow: the block, or the heading of the selected section (not the whole section).
+const selBox = (): HTMLElement | null => { const el = selEl(); if (!el || !selSid) return el; return el.querySelector<HTMLElement>(`[data-key="${CSS.escape(selSid + ":title")}"]`) ?? el; };
 const secOf = (bid: string) => { const hit = B.findBlock(model, bid); return hit ? (model.sections[hit.si] as any) : null; };
 const secName = (s: any) => (s ? (s.noTitle ? "Top of the page" : s.title) : "");
 // The H2 section a section belongs to (itself, or the H2 before a sub-section).
@@ -844,8 +852,8 @@ function clearSel() { selBid = selSid = ""; showSel(); }
 // Outline and position only (used after each re-draw).
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
-  const el = selEl(); if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
-  el.classList.add("selected"); place();
+  const el = selBox(); if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
+  el.classList.add("selected"); place(); followSel();
 }
 function showSel() {
   bmenu.hidden = true;
@@ -855,7 +863,7 @@ function showSel() {
   let label = "Section";
   if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
   else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section"; }
-  chipBtn.textContent = `${label} ▾`;
+  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 16)}`;
   buildBar(); markSel();
   const img = selBid && B.findBlock(model, selBid)?.block.type === "image";
   if (img) { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }
@@ -864,7 +872,7 @@ function showSel() {
 // The bar stays level with the block. For a tall block it slides down with the scroll and stops at the block's end.
 let placing = 0;
 function place() {
-  const el = selEl(); if (!el) { chip.hidden = bar.hidden = true; return; }
+  const el = selBox(); if (!el) { chip.hidden = bar.hidden = true; return; }
   const r = el.getBoundingClientRect(), vh = window.innerHeight - 64; // above the work bar
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off; if (off) return;
@@ -877,11 +885,18 @@ function place() {
   bar.style.top = `${Math.min(top, vh - bh)}px`;
 }
 const schedulePlace = () => { if (!placing) placing = requestAnimationFrame(() => { placing = 0; place(); }); };
+// While something is selected, the bar and chip follow it on every frame (scroll, re-draw, panels opening).
+let following = false;
+function followSel() {
+  if (following) return; following = true;
+  const tick = () => { if (!(selBid || selSid) || onLanding) { following = false; return; } place(); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 window.addEventListener("scroll", schedulePlace, { passive: true });
 window.addEventListener("resize", schedulePlace);
 
 function barBtn(glyph: string, title: string, fn: () => void, cls = ""): HTMLButtonElement {
-  const b = h("button", cls, glyph) as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title);
+  const b = h("button", cls) as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(glyph, 24);
   b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b;
 }
 function buildBar() {
@@ -890,25 +905,25 @@ function buildBar() {
     const hit = B.findBlock(model, selBid); if (!hit) return;
     const t = hit.block.type;
     bar.append(
-      barBtn("⊕", "Add below", () => openPicker({ after: selBid })),
+      barBtn("add", "Add below", () => openPicker({ after: selBid })),
       h("hr"),
-      barBtn("⧉", "Duplicate (⌘D)", () => dupBlock(selBid)),
-      barBtn("⬚", "Copy (⌘C)", () => copyBlock(selBid)),
-      barBtn("↑", "Move up (⌥↑)", () => moveBlk(selBid, "up")),
-      barBtn("↓", "Move down (⌥↓)", () => moveBlk(selBid, "down")),
+      barBtn("duplicate", "Duplicate (⌘D)", () => dupBlock(selBid)),
+      barBtn("copy", "Copy (⌘C)", () => copyBlock(selBid)),
+      barBtn("up", "Move up (⌥↑)", () => moveBlk(selBid, "up")),
+      barBtn("down", "Move down (⌥↓)", () => moveBlk(selBid, "down")),
     );
-    if (t === "image") bar.append(barBtn("ALT", "Image settings and alt text", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }, "txtbtn"));
-    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("✎", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
-    bar.append(barBtn("🗑", "Delete (⇧⌫)", () => delBlock(selBid), "danger"));
+    if (t === "image") bar.append(barBtn("image", "Image settings and alt text", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }));
+    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("edit", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
+    bar.append(barBtn("trash", "Delete (⇧⌫)", () => delBlock(selBid), "danger"));
   } else if (selSid) {
     bar.append(
-      barBtn("⊕", "Add a block at the start of this section", () => openPicker({ start: selSid })),
-      barBtn("§", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
+      barBtn("add", "Add a block at the start of this section", () => openPicker({ start: selSid })),
+      barBtn("addSection", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
       h("hr"),
-      barBtn("⧉", "Duplicate section", () => dupSection(selSid)),
-      barBtn("↑", "Move section up", () => moveSec(selSid, "up")),
-      barBtn("↓", "Move section down", () => moveSec(selSid, "down")),
-      barBtn("🗑", "Delete section", () => delSection(selSid), "danger"),
+      barBtn("duplicate", "Duplicate section", () => dupSection(selSid)),
+      barBtn("up", "Move section up", () => moveSec(selSid, "up")),
+      barBtn("down", "Move section down", () => moveSec(selSid, "down")),
+      barBtn("trash", "Delete section", () => delSection(selSid), "danger"),
     );
   }
 }
@@ -1042,32 +1057,41 @@ function openBlockMenu() {
   const r = chip.getBoundingClientRect();
   bmenu.style.left = `${r.left}px`; bmenu.style.top = `${r.bottom + 4}px`; bmenu.style.bottom = "auto";
   bmenu.replaceChildren(h("div", "mhead", "Actions"));
-  const item = (text: string, keys: string, fn: () => void, cls = "") => { const b = h("button", cls) as HTMLButtonElement; b.type = "button"; b.append(h("span", "", text), h("kbd", "", keys)); b.addEventListener("click", (e) => { e.stopPropagation(); bmenu.hidden = true; fn(); }); bmenu.append(b); };
+  const item = (icon: string, text: string, keys: string, fn: () => void, cls = "") => {
+    const b = h("button", cls) as HTMLButtonElement; b.type = "button";
+    const ic = h("span", "mi"); ic.innerHTML = svg(icon, 20);
+    b.append(ic, h("span", "mt", text), h("kbd", "", keys));
+    b.addEventListener("click", (e) => { e.stopPropagation(); bmenu.hidden = true; fn(); }); bmenu.append(b);
+  };
   if (selBid) {
     const bid = selBid, b = B.findBlock(model, bid)?.block;
-    item("Add below…", "", () => openPicker({ after: bid }));
-    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("Edit in Text dialog", "dbl-click", () => openTextDialog(blockKey(b)));
-    if (b?.type === "image") item("Image settings and alt text", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
+    item("add", "Add below…", "", () => openPicker({ after: bid }));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit in Text dialog", "Double-click", () => openTextDialog(blockKey(b)));
+    if (b?.type === "image") item("image", "Image settings and alt text", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
     bmenu.append(h("hr"));
-    item("Duplicate", "⌘D", () => dupBlock(bid)); item("Copy", "⌘C", () => copyBlock(bid));
-    if (clip()) item("Paste below", "⌘V", () => pasteBlock({ after: bid }));
-    item("Delete", "⇧⌫", () => void delBlock(bid), "danger");
+    item("duplicate", "Duplicate", "⌘D", () => dupBlock(bid)); item("copy", "Copy", "⌘C", () => copyBlock(bid));
+    if (clip()) item("paste", "Paste below", "⌘V", () => pasteBlock({ after: bid }));
+    item("trash", "Delete", "⇧⌫", () => void delBlock(bid), "danger");
     bmenu.append(h("hr"));
-    item("Move up", "⌥↑", () => moveBlk(bid, "up")); item("Move down", "⌥↓", () => moveBlk(bid, "down"));
-    item("Move to top", "⇧⌥↑", () => moveBlk(bid, "top")); item("Move to bottom", "⇧⌥↓", () => moveBlk(bid, "bottom"));
+    item("up", "Move up", "⌥↑", () => moveBlk(bid, "up")); item("down", "Move down", "⌥↓", () => moveBlk(bid, "down"));
+    item("top", "Move to top", "⇧⌥↑", () => moveBlk(bid, "top")); item("bottom", "Move to bottom", "⇧⌥↓", () => moveBlk(bid, "bottom"));
   } else if (selSid) {
     const sid = selSid;
-    item("Add a block at the start…", "", () => openPicker({ start: sid }));
-    item("Add a section below…", "", () => openPicker({ afterSection: sid }, "Default Content"));
-    if (clip()) item("Paste at the end", "⌘V", () => pasteBlock({ afterSection: sid }));
+    item("add", "Add a block at the start…", "", () => openPicker({ start: sid }));
+    item("addSection", "Add a section below…", "", () => openPicker({ afterSection: sid }, "Default Content"));
+    if (clip()) item("paste", "Paste at the end", "⌘V", () => pasteBlock({ afterSection: sid }));
     bmenu.append(h("hr"));
-    item("Rename", "", () => { const el = $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${sid}:title`)}"]`); el?.focus(); });
-    item("Duplicate section", "", () => dupSection(sid));
-    item("Delete section", "", () => void delSection(sid), "danger");
+    item("rename", "Rename", "", () => { const el = $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${sid}:title`)}"]`); el?.focus(); });
+    item("edit", "Edit heading and level", "Double-click", () => openTextDialog(`${sid}:title`));
+    item("duplicate", "Duplicate section", "", () => dupSection(sid));
+    item("trash", "Delete section", "", () => void delSection(sid), "danger");
     bmenu.append(h("hr"));
-    item("Move section up", "", () => moveSec(sid, "up")); item("Move section down", "", () => moveSec(sid, "down"));
+    item("up", "Move section up", "⌥↑", () => moveSec(sid, "up")); item("down", "Move section down", "⌥↓", () => moveSec(sid, "down"));
   }
   bmenu.hidden = false;
+  // Not enough room below (the work bar is at the bottom): open it above the chip.
+  const room = window.innerHeight - 64 - r.bottom;
+  if (bmenu.offsetHeight > room && r.top > room) { bmenu.style.top = "auto"; bmenu.style.bottom = `${window.innerHeight - r.top + 4}px`; }
 }
 chipBtn.addEventListener("click", (e) => { e.stopPropagation(); openBlockMenu(); });
 document.addEventListener("click", (e) => { if (!(e.target as HTMLElement).closest(".blkmenu")) bmenu.hidden = true; });
@@ -1208,40 +1232,61 @@ const FORMATS: [string, string][] = [["p", "Paragraph"], ["h2", "H2 | Small head
 function openTextDialog(key: string) {
   const f = F.get(key); if (!f || !guard()) return;
   if (openSug(key)) { toast("This text has an open suggestion. Accept or reject it first.", "err"); return; }
+  // A heading can also change its level here: a section (H2, H3, H4) or a Title block (H2 to H6).
+  const km = key.match(/^(.+):(title|text)$/);
+  const sec: any = km && km[2] === "title" ? (model.sections as any[]).find((s) => s.id === km[1] && !s.noTitle) : null;
+  const tblk: any = km && km[2] === "text" ? B.findBlock(model, km[1])?.block : null;
+  const isTitle = tblk?.type === "title";
+  const level0 = sec ? (sec.titleLevel ?? "h2") : isTitle ? `h${tblk.level}` : key === "page:title" ? "h1" : "";
+  let level = level0;
   const area = h("div", "tarea") as HTMLDivElement; area.contentEditable = "true"; area.spellcheck = true;
+  const styleArea = () => { area.className = level ? `tarea as-${level}` : "tarea"; };
   if (f.kind === "plain") area.textContent = f.get(); else area.innerHTML = clean(f.get(), f.kind === "inline") || "<p><br></p>";
+  styleArea();
   let range: Range | null = null;
   const keep = () => { const s = getSelection(); if (s && s.rangeCount && area.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); };
   ["keyup", "mouseup", "input"].forEach((ev) => area.addEventListener(ev, keep));
   const back = () => { area.focus(); if (range) { const s = getSelection()!; s.removeAllRanges(); s.addRange(range); } };
   const run = (cmd: string, val?: string) => { back(); document.execCommand(cmd, false, val); keep(); };
   const tools = h("div", "ttools");
+  const tb = (icon: string, title: string, fn: () => void) => { const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = svg(icon, 22); b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", fn); tools.append(b); return b; };
+  const sep = () => tools.append(h("span", "tsep"));
+  if ((sec || isTitle) && key !== "page:title") {
+    const lv = h("select") as HTMLSelectElement; lv.id = "tfmt"; lv.setAttribute("aria-label", "Heading level");
+    const opts: [string, string][] = sec ? [["h2", "H2 | Section"], ["h3", "H3 | Sub-section"], ["h4", "H4 | Sub-section, small"]] : FORMATS.slice(1);
+    opts.forEach(([v, t2]) => lv.add(new Option(t2, v))); lv.value = level;
+    lv.addEventListener("change", () => { level = lv.value; styleArea(); area.focus(); });
+    tools.append(lv); sep();
+  } else if (f.kind === "html") {
+    const fmt = h("select") as HTMLSelectElement; fmt.id = "tfmt"; fmt.setAttribute("aria-label", "Paragraph style");
+    FORMATS.forEach(([v, t2]) => fmt.add(new Option(t2, v)));
+    fmt.addEventListener("change", () => { run("formatBlock", `<${fmt.value}>`); });
+    tools.append(fmt);
+  }
   if (f.kind !== "plain") {
-    if (f.kind === "html") {
-      const fmt = h("select") as HTMLSelectElement; fmt.id = "tfmt"; fmt.setAttribute("aria-label", "Paragraph style");
-      FORMATS.forEach(([v, t]) => fmt.add(new Option(t, v)));
-      fmt.addEventListener("change", () => { run("formatBlock", `<${fmt.value}>`); });
-      tools.append(fmt);
-    }
-    const tb = (label: string, title: string, fn: () => void, html = false) => { const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = title; b.setAttribute("aria-label", title); if (html) b.innerHTML = label; else b.textContent = label; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", fn); tools.append(b); return b; };
-    const sep = () => tools.append(h("span", "tsep"));
-    if (f.kind === "html") { tb("•≡", "Bulleted list", () => run("insertUnorderedList")); tb("1≡", "Numbered list", () => run("insertOrderedList")); sep(); tb("⇥", "Indent", () => run("indent")); tb("⇤", "Outdent", () => run("outdent")); sep(); }
-    tb("<b>B</b>", "Bold", () => run("bold"), true); tb("<i>I</i>", "Italic", () => run("italic"), true); tb("<u>U</u>", "Underline", () => run("underline"), true); sep();
-    tb("T<sup>1</sup>", "Superscript", () => run("superscript"), true); tb("T<sub>1</sub>", "Subscript", () => run("subscript"), true); sep();
-    tb("🔗", "Add or change a link", () => { back(); const url = window.prompt("Link address (https://…). Leave empty to remove the link."); if (url === null) return; if (!url.trim()) run("unlink"); else if (/^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim()); else toast("Links start with https:// or mailto:", "err"); });
+    if (f.kind === "html") { tb("bullets", "Bulleted list", () => run("insertUnorderedList")); tb("numbers", "Numbered list", () => run("insertOrderedList")); sep(); tb("indent", "Indent", () => run("indent")); tb("outdent", "Outdent", () => run("outdent")); sep(); }
+    tb("bold", "Bold", () => run("bold")); tb("italic", "Italic", () => run("italic")); tb("underline", "Underline", () => run("underline")); sep();
+    tb("superscript", "Superscript", () => run("superscript")); tb("subscript", "Subscript", () => run("subscript")); sep();
+    tb("link", "Add or change a link", () => { back(); const url = window.prompt("Link address (https://…). Leave empty to remove the link."); if (url === null) return; if (!url.trim()) run("unlink"); else if (/^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim()); else toast("Links start with https:// or mailto:", "err"); });
   }
   // Special characters work in every field.
-  const omega = h("button") as HTMLButtonElement; omega.type = "button"; omega.textContent = "Ω"; omega.title = "Special character"; omega.addEventListener("mousedown", (e) => e.preventDefault());
   const chars = h("div", "tchars"); chars.hidden = true;
   SPECIAL.forEach((c) => { const b = h("button", "", c) as HTMLButtonElement; b.type = "button"; b.addEventListener("mousedown", (e) => e.preventDefault()); b.addEventListener("click", () => { chars.hidden = true; run("insertText", c); }); chars.append(b); });
-  omega.addEventListener("click", () => { chars.hidden = !chars.hidden; });
-  const owrap = h("span", "twrap"); owrap.append(omega, chars); tools.append(owrap);
-  if (f.kind !== "plain") { const clr = h("button") as HTMLButtonElement; clr.type = "button"; clr.innerHTML = "T<sub>x</sub>"; clr.title = "Clear format"; clr.addEventListener("mousedown", (e) => e.preventDefault()); clr.addEventListener("click", () => { run("removeFormat"); run("formatBlock", "<p>"); }); tools.append(clr); }
-  const head = h("div", "thead"); const ttl = h("h3", "", f.label === "Heading" ? "Title" : f.label);
-  const done = () => { const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline"); tdlg.close(); commit(key, val); };
-  head.append(ttl, h("span", "grow"), btn("Cancel", () => tdlg.close(), "small"), btn("Done", done, "small primary"));
+  const owrap = h("span", "twrap"); const omega = tb("omega", "Special character", () => { chars.hidden = !chars.hidden; }); owrap.append(omega, chars); tools.append(owrap);
+  if (f.kind !== "plain") tb("clear", "Clear format", () => { run("removeFormat"); run("formatBlock", "<p>"); });
+  const head = h("div", "thead");
+  const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
+  head.append(ttl);
+  if (suggesting()) head.append(h("span", "tmode", "Suggest mode"));
+  const done = () => {
+    const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline");
+    tdlg.close();
+    if (level !== level0 && (sec || isTitle)) structChange(`changed a heading to ${level.toUpperCase()}`, sec ? sec.title : secName(secOf(tblk.id)), sec ? `${sec.id}:section` : `${tblk.id}:block`, () => { if (sec) sec.titleLevel = level; else tblk.level = Number(level.slice(1)); });
+    commit(key, val);
+  };
+  head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done, "tbtn primary"));
   if (f.kind === "plain") area.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); done(); } });
-  tdlg.replaceChildren(head, tools, area, h("p", "muted thint", suggesting() ? "Suggest mode is on: Done makes a suggestion." : `${f.section} · ${f.label}`));
+  tdlg.replaceChildren(head, tools, area);
   tdlg.showModal(); area.focus();
 }
 page.addEventListener("dblclick", (e) => {
@@ -1255,22 +1300,13 @@ function renderImagePanel(p: HTMLElement) {
   if (!b || b.type !== "image") { p.append(h("p", "muted", "Click a picture on the page to see its settings and alt text here.")); return; }
   const ro = locked();
   const prev = h("img", "iprev") as HTMLImageElement; prev.src = imgSrc(b); prev.alt = b.alt ?? "";
-  const file = imageFile(b).split("/").pop()!;
-  p.append(prev, h("p", "muted ifile", file));
-  // Alt text: required, with the rules and an example.
+  p.append(prev, h("p", "muted ifile", imageFile(b).split("/").pop()!));
   const altL = h("label", "ilabel", "Alt text *"); altL.setAttribute("for", "img-alt");
-  const alt = h("textarea") as HTMLTextAreaElement; alt.id = "img-alt"; alt.rows = 3; alt.value = b.alt ?? ""; alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  const alt = h("textarea") as HTMLTextAreaElement; alt.id = "img-alt"; alt.rows = 4; alt.value = b.alt ?? ""; alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  alt.placeholder = "Say what the picture shows, in one or two sentences.";
   const cnt = h("span", "icount"); const count = () => { const n = alt.value.trim().length; cnt.textContent = `${n} / 150`; cnt.classList.toggle("bad", n === 0 || n > 150); };
   alt.addEventListener("input", count); count();
   alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
-  const help = h("div", "ihelp");
-  help.append(h("strong", "", "How to write the alt text"));
-  const ul = h("ul"); ["Say what the picture shows and why it is there, in one or two sentences.", "Keep it under about 150 characters.", "Do not start with “Image of” or “Picture of”.", "Name the states or parts the reader must see (for example “collapsed”, “Show More link”).", "The caption is a short label under the picture. The alt text is for screen readers. They are not the same."].forEach((t) => ul.append(h("li", "", t)));
-  help.append(ul);
-  const ex = (() => { let s = ""; const walk = (bs: any[]) => bs.forEach((x) => { if (!s && x.type === "image" && x.id !== b.id && (x.alt ?? "").length > 30) s = x.alt; if (x.type === "columns") x.columns.forEach(walk); }); (model.sections as any[]).forEach((sec) => walk(sec.blocks)); return s; })();
-  if (ex) help.append(h("p", "muted", `Example from this article: “${ex}”`));
-  const useCap = btn("Use caption as a start", () => { if (!b.caption) { toast("There is no caption yet.", "err"); return; } alt.value = `${b.caption}. `; count(); alt.focus(); }, "small");
-  useCap.disabled = alt.disabled;
   const capL = h("label", "ilabel", "Caption"); capL.setAttribute("for", "img-cap");
   const cap = h("input") as HTMLInputElement; cap.id = "img-cap"; cap.type = "text"; cap.value = b.caption ?? ""; cap.disabled = ro || !!openSug(`${b.id}:caption`);
   cap.addEventListener("change", () => commit(`${b.id}:caption`, cap.value.replace(/\s+/g, " ").trim()));
@@ -1280,13 +1316,13 @@ function renderImagePanel(p: HTMLElement) {
     r.addEventListener("change", () => { structChange(`made an image ${v === "large" ? "wide" : "small"}`, secName(model.sections[hit!.si]), `${b.id}:block`, () => { b.variant = v; }); });
     l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small")); size.append(l);
   });
-  const acts = h("div", "row");
-  const rep = btn("Replace image (PNG)…", () => { if (!guard()) return; pickFor = b.id; $<HTMLInputElement>("#file").click(); }, "small primary"); rep.disabled = ro;
-  const open = h("a", "small", "Open the picture ↗") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener";
+  const acts = h("div", "iacts");
+  const rep = h("button", "small primary") as HTMLButtonElement; rep.type = "button"; rep.innerHTML = `${svg("upload", 18)}<span>Replace image</span>`; rep.disabled = ro;
+  rep.addEventListener("click", () => { if (!guard()) return; pickFor = b.id; $<HTMLInputElement>("#file").click(); });
+  const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 16)}`;
   acts.append(rep, open);
-  const altRow = h("div", "row"); altRow.append(cnt, useCap);
-  p.append(altL, alt, altRow, help, capL, cap, h("span", "ilabel", "Size"), size, acts);
-  if (!alt.value.trim()) p.prepend(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+  if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+  p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);
 }
 // One name per role. The box shows the name of the role you are in.
 const DEFAULT_NAMES: Record<string, string> = { designer: "Veni", writer: "Alex", editor: "Krisi" };

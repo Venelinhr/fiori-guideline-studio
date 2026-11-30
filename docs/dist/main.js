@@ -1013,6 +1013,44 @@ var COMPONENTS = [
   { name: "Tiles", group: "Blocks" }
 ];
 
+// docs/icons.ts
+var P = {
+  add: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  addSection: '<path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/>',
+  duplicate: '<line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  paste: '<path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10"/><path d="m17 10 4 4-4 4"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  top: '<path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/>',
+  bottom: '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
+  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  rename: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
+  grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  bullets: '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  numbers: '<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  indent: '<polyline points="3 8 7 12 3 16"/><line x1="21" x2="11" y1="12" y2="12"/><line x1="21" x2="11" y1="6" y2="6"/><line x1="21" x2="11" y1="18" y2="18"/>',
+  outdent: '<polyline points="7 8 3 12 7 16"/><line x1="21" x2="11" y1="12" y2="12"/><line x1="21" x2="11" y1="6" y2="6"/><line x1="21" x2="11" y1="18" y2="18"/>',
+  bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+  italic: '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+  underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+  superscript: '<path d="m4 19 8-8"/><path d="m12 19-8-8"/><path d="M20 12h-4c0-1.5.442-2 1.5-2.5S20 8.334 20 7.002c0-.472-.17-.93-.484-1.29a2.105 2.105 0 0 0-2.617-.436c-.42.239-.738.614-.899 1.06"/>',
+  subscript: '<path d="m4 5 8 8"/><path d="m12 5-8 8"/><path d="M20 19h-4c0-1.5.44-2 1.5-2.5S20 15.33 20 14c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  omega: '<path d="M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21"/>',
+  clear: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
+};
+var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
+var chevronUrl = `url("data:image/svg+xml,${encodeURIComponent(svg("chevron", 18).replace("currentColor", "#354a5f"))}")`;
+
 // checks/rules.ts
 var ENT3 = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 var plain2 = (h2) => h2.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENT3[m]).replace(/&nbsp;/g, "\xA0").trim();
@@ -2457,12 +2495,23 @@ $("#tabs").addEventListener("click", (e) => {
   store.set("tab", tab);
   renderSide();
 });
+var TOOL_ICON = { bold: "bold", italic: "italic", underline: "underline", superscript: "superscript", subscript: "subscript", insertUnorderedList: "bullets", insertOrderedList: "numbers", link: "link" };
+document.querySelectorAll("#tools [data-cmd]").forEach((b) => {
+  const i = TOOL_ICON[b.dataset.cmd];
+  if (i) {
+    b.innerHTML = svg(i, 20);
+    b.setAttribute("aria-label", b.title);
+  }
+});
+$("#undo").innerHTML = svg("undo", 20);
+$("#redo").innerHTML = svg("redo", 20);
 var selBid = "";
 var selSid = "";
 var KIND_LABEL = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
 var chip = h("div", "blkchip");
 chip.hidden = true;
-var grip = h("span", "grip", "\u22EE\u22EE");
+var grip = h("span", "grip");
+grip.innerHTML = svg("grip", 18);
 grip.draggable = true;
 grip.title = "Drag to move";
 var chipBtn = h("button", "chipbtn");
@@ -2483,6 +2532,11 @@ var selEl = () => {
   const c = $("#content");
   if (!c) return null;
   return selBid ? c.querySelector(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector(`[data-sid="${CSS.escape(selSid)}"]`) : null;
+};
+var selBox = () => {
+  const el = selEl();
+  if (!el || !selSid) return el;
+  return el.querySelector(`[data-key="${CSS.escape(selSid + ":title")}"]`) ?? el;
 };
 var secOf = (bid) => {
   const hit = findBlock(model, bid);
@@ -2511,7 +2565,7 @@ function clearSel() {
 }
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
-  const el = selEl();
+  const el = selBox();
   if (!el) {
     if (selBid || selSid) {
       selBid = selSid = "";
@@ -2521,6 +2575,7 @@ function markSel() {
   }
   el.classList.add("selected");
   place();
+  followSel();
 }
 function showSel() {
   bmenu.hidden = true;
@@ -2543,7 +2598,7 @@ function showSel() {
     const s = model.sections[sectionIndex(model, selSid)];
     label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
   }
-  chipBtn.textContent = `${label} \u25BE`;
+  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 16)}`;
   buildBar();
   markSel();
   const img = selBid && findBlock(model, selBid)?.block.type === "image";
@@ -2555,7 +2610,7 @@ function showSel() {
 }
 var placing = 0;
 function place() {
-  const el = selEl();
+  const el = selBox();
   if (!el) {
     chip.hidden = bar.hidden = true;
     return;
@@ -2578,13 +2633,28 @@ var schedulePlace = () => {
     place();
   });
 };
+var following = false;
+function followSel() {
+  if (following) return;
+  following = true;
+  const tick = () => {
+    if (!(selBid || selSid) || onLanding) {
+      following = false;
+      return;
+    }
+    place();
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 window.addEventListener("scroll", schedulePlace, { passive: true });
 window.addEventListener("resize", schedulePlace);
 function barBtn(glyph, title2, fn, cls = "") {
-  const b = h("button", cls, glyph);
+  const b = h("button", cls);
   b.type = "button";
   b.title = title2;
   b.setAttribute("aria-label", title2);
+  b.innerHTML = svg(glyph, 24);
   b.addEventListener("click", (e) => {
     e.stopPropagation();
     fn();
@@ -2598,29 +2668,29 @@ function buildBar() {
     if (!hit) return;
     const t = hit.block.type;
     bar.append(
-      barBtn("\u2295", "Add below", () => openPicker({ after: selBid })),
+      barBtn("add", "Add below", () => openPicker({ after: selBid })),
       h("hr"),
-      barBtn("\u29C9", "Duplicate (\u2318D)", () => dupBlock(selBid)),
-      barBtn("\u2B1A", "Copy (\u2318C)", () => copyBlock(selBid)),
-      barBtn("\u2191", "Move up (\u2325\u2191)", () => moveBlk(selBid, "up")),
-      barBtn("\u2193", "Move down (\u2325\u2193)", () => moveBlk(selBid, "down"))
+      barBtn("duplicate", "Duplicate (\u2318D)", () => dupBlock(selBid)),
+      barBtn("copy", "Copy (\u2318C)", () => copyBlock(selBid)),
+      barBtn("up", "Move up (\u2325\u2191)", () => moveBlk(selBid, "up")),
+      barBtn("down", "Move down (\u2325\u2193)", () => moveBlk(selBid, "down"))
     );
-    if (t === "image") bar.append(barBtn("ALT", "Image settings and alt text", () => {
+    if (t === "image") bar.append(barBtn("image", "Image settings and alt text", () => {
       tab = "image";
       document.body.classList.add("drawer-open");
       renderSide();
-    }, "txtbtn"));
-    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("\u270E", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
-    bar.append(barBtn("\u{1F5D1}", "Delete (\u21E7\u232B)", () => delBlock(selBid), "danger"));
+    }));
+    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("edit", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
+    bar.append(barBtn("trash", "Delete (\u21E7\u232B)", () => delBlock(selBid), "danger"));
   } else if (selSid) {
     bar.append(
-      barBtn("\u2295", "Add a block at the start of this section", () => openPicker({ start: selSid })),
-      barBtn("\xA7", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
+      barBtn("add", "Add a block at the start of this section", () => openPicker({ start: selSid })),
+      barBtn("addSection", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
       h("hr"),
-      barBtn("\u29C9", "Duplicate section", () => dupSection(selSid)),
-      barBtn("\u2191", "Move section up", () => moveSec(selSid, "up")),
-      barBtn("\u2193", "Move section down", () => moveSec(selSid, "down")),
-      barBtn("\u{1F5D1}", "Delete section", () => delSection(selSid), "danger")
+      barBtn("duplicate", "Duplicate section", () => dupSection(selSid)),
+      barBtn("up", "Move section up", () => moveSec(selSid, "up")),
+      barBtn("down", "Move section down", () => moveSec(selSid, "down")),
+      barBtn("trash", "Delete section", () => delSection(selSid), "danger")
     );
   }
 }
@@ -2822,10 +2892,12 @@ function openBlockMenu() {
   bmenu.style.top = `${r.bottom + 4}px`;
   bmenu.style.bottom = "auto";
   bmenu.replaceChildren(h("div", "mhead", "Actions"));
-  const item = (text, keys, fn, cls = "") => {
+  const item = (icon2, text, keys, fn, cls = "") => {
     const b = h("button", cls);
     b.type = "button";
-    b.append(h("span", "", text), h("kbd", "", keys));
+    const ic = h("span", "mi");
+    ic.innerHTML = svg(icon2, 20);
+    b.append(ic, h("span", "mt", text), h("kbd", "", keys));
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       bmenu.hidden = true;
@@ -2835,40 +2907,46 @@ function openBlockMenu() {
   };
   if (selBid) {
     const bid = selBid, b = findBlock(model, bid)?.block;
-    item("Add below\u2026", "", () => openPicker({ after: bid }));
-    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("Edit in Text dialog", "dbl-click", () => openTextDialog(blockKey(b)));
-    if (b?.type === "image") item("Image settings and alt text", "", () => {
+    item("add", "Add below\u2026", "", () => openPicker({ after: bid }));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit in Text dialog", "Double-click", () => openTextDialog(blockKey(b)));
+    if (b?.type === "image") item("image", "Image settings and alt text", "", () => {
       tab = "image";
       document.body.classList.add("drawer-open");
       renderSide();
     });
     bmenu.append(h("hr"));
-    item("Duplicate", "\u2318D", () => dupBlock(bid));
-    item("Copy", "\u2318C", () => copyBlock(bid));
-    if (clip()) item("Paste below", "\u2318V", () => pasteBlock({ after: bid }));
-    item("Delete", "\u21E7\u232B", () => void delBlock(bid), "danger");
+    item("duplicate", "Duplicate", "\u2318D", () => dupBlock(bid));
+    item("copy", "Copy", "\u2318C", () => copyBlock(bid));
+    if (clip()) item("paste", "Paste below", "\u2318V", () => pasteBlock({ after: bid }));
+    item("trash", "Delete", "\u21E7\u232B", () => void delBlock(bid), "danger");
     bmenu.append(h("hr"));
-    item("Move up", "\u2325\u2191", () => moveBlk(bid, "up"));
-    item("Move down", "\u2325\u2193", () => moveBlk(bid, "down"));
-    item("Move to top", "\u21E7\u2325\u2191", () => moveBlk(bid, "top"));
-    item("Move to bottom", "\u21E7\u2325\u2193", () => moveBlk(bid, "bottom"));
+    item("up", "Move up", "\u2325\u2191", () => moveBlk(bid, "up"));
+    item("down", "Move down", "\u2325\u2193", () => moveBlk(bid, "down"));
+    item("top", "Move to top", "\u21E7\u2325\u2191", () => moveBlk(bid, "top"));
+    item("bottom", "Move to bottom", "\u21E7\u2325\u2193", () => moveBlk(bid, "bottom"));
   } else if (selSid) {
     const sid = selSid;
-    item("Add a block at the start\u2026", "", () => openPicker({ start: sid }));
-    item("Add a section below\u2026", "", () => openPicker({ afterSection: sid }, "Default Content"));
-    if (clip()) item("Paste at the end", "\u2318V", () => pasteBlock({ afterSection: sid }));
+    item("add", "Add a block at the start\u2026", "", () => openPicker({ start: sid }));
+    item("addSection", "Add a section below\u2026", "", () => openPicker({ afterSection: sid }, "Default Content"));
+    if (clip()) item("paste", "Paste at the end", "\u2318V", () => pasteBlock({ afterSection: sid }));
     bmenu.append(h("hr"));
-    item("Rename", "", () => {
+    item("rename", "Rename", "", () => {
       const el = $("#content").querySelector(`[data-key="${CSS.escape(`${sid}:title`)}"]`);
       el?.focus();
     });
-    item("Duplicate section", "", () => dupSection(sid));
-    item("Delete section", "", () => void delSection(sid), "danger");
+    item("edit", "Edit heading and level", "Double-click", () => openTextDialog(`${sid}:title`));
+    item("duplicate", "Duplicate section", "", () => dupSection(sid));
+    item("trash", "Delete section", "", () => void delSection(sid), "danger");
     bmenu.append(h("hr"));
-    item("Move section up", "", () => moveSec(sid, "up"));
-    item("Move section down", "", () => moveSec(sid, "down"));
+    item("up", "Move section up", "\u2325\u2191", () => moveSec(sid, "up"));
+    item("down", "Move section down", "\u2325\u2193", () => moveSec(sid, "down"));
   }
   bmenu.hidden = false;
+  const room = window.innerHeight - 64 - r.bottom;
+  if (bmenu.offsetHeight > room && r.top > room) {
+    bmenu.style.top = "auto";
+    bmenu.style.bottom = `${window.innerHeight - r.top + 4}px`;
+  }
 }
 chipBtn.addEventListener("click", (e) => {
   e.stopPropagation();
@@ -3156,11 +3234,21 @@ function openTextDialog(key) {
     toast("This text has an open suggestion. Accept or reject it first.", "err");
     return;
   }
+  const km = key.match(/^(.+):(title|text)$/);
+  const sec = km && km[2] === "title" ? model.sections.find((s) => s.id === km[1] && !s.noTitle) : null;
+  const tblk = km && km[2] === "text" ? findBlock(model, km[1])?.block : null;
+  const isTitle = tblk?.type === "title";
+  const level0 = sec ? sec.titleLevel ?? "h2" : isTitle ? `h${tblk.level}` : key === "page:title" ? "h1" : "";
+  let level2 = level0;
   const area = h("div", "tarea");
   area.contentEditable = "true";
   area.spellcheck = true;
+  const styleArea = () => {
+    area.className = level2 ? `tarea as-${level2}` : "tarea";
+  };
   if (f.kind === "plain") area.textContent = f.get();
   else area.innerHTML = clean(f.get(), f.kind === "inline") || "<p><br></p>";
+  styleArea();
   let range = null;
   const keep = () => {
     const s = getSelection();
@@ -3181,46 +3269,59 @@ function openTextDialog(key) {
     keep();
   };
   const tools = h("div", "ttools");
+  const tb = (icon2, title2, fn) => {
+    const b = h("button");
+    b.type = "button";
+    b.title = title2;
+    b.setAttribute("aria-label", title2);
+    b.innerHTML = svg(icon2, 22);
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", fn);
+    tools.append(b);
+    return b;
+  };
+  const sep = () => tools.append(h("span", "tsep"));
+  if ((sec || isTitle) && key !== "page:title") {
+    const lv = h("select");
+    lv.id = "tfmt";
+    lv.setAttribute("aria-label", "Heading level");
+    const opts = sec ? [["h2", "H2 | Section"], ["h3", "H3 | Sub-section"], ["h4", "H4 | Sub-section, small"]] : FORMATS.slice(1);
+    opts.forEach(([v, t2]) => lv.add(new Option(t2, v)));
+    lv.value = level2;
+    lv.addEventListener("change", () => {
+      level2 = lv.value;
+      styleArea();
+      area.focus();
+    });
+    tools.append(lv);
+    sep();
+  } else if (f.kind === "html") {
+    const fmt = h("select");
+    fmt.id = "tfmt";
+    fmt.setAttribute("aria-label", "Paragraph style");
+    FORMATS.forEach(([v, t2]) => fmt.add(new Option(t2, v)));
+    fmt.addEventListener("change", () => {
+      run("formatBlock", `<${fmt.value}>`);
+    });
+    tools.append(fmt);
+  }
   if (f.kind !== "plain") {
     if (f.kind === "html") {
-      const fmt = h("select");
-      fmt.id = "tfmt";
-      fmt.setAttribute("aria-label", "Paragraph style");
-      FORMATS.forEach(([v, t]) => fmt.add(new Option(t, v)));
-      fmt.addEventListener("change", () => {
-        run("formatBlock", `<${fmt.value}>`);
-      });
-      tools.append(fmt);
-    }
-    const tb = (label, title2, fn, html = false) => {
-      const b = h("button");
-      b.type = "button";
-      b.title = title2;
-      b.setAttribute("aria-label", title2);
-      if (html) b.innerHTML = label;
-      else b.textContent = label;
-      b.addEventListener("mousedown", (e) => e.preventDefault());
-      b.addEventListener("click", fn);
-      tools.append(b);
-      return b;
-    };
-    const sep = () => tools.append(h("span", "tsep"));
-    if (f.kind === "html") {
-      tb("\u2022\u2261", "Bulleted list", () => run("insertUnorderedList"));
-      tb("1\u2261", "Numbered list", () => run("insertOrderedList"));
+      tb("bullets", "Bulleted list", () => run("insertUnorderedList"));
+      tb("numbers", "Numbered list", () => run("insertOrderedList"));
       sep();
-      tb("\u21E5", "Indent", () => run("indent"));
-      tb("\u21E4", "Outdent", () => run("outdent"));
+      tb("indent", "Indent", () => run("indent"));
+      tb("outdent", "Outdent", () => run("outdent"));
       sep();
     }
-    tb("<b>B</b>", "Bold", () => run("bold"), true);
-    tb("<i>I</i>", "Italic", () => run("italic"), true);
-    tb("<u>U</u>", "Underline", () => run("underline"), true);
+    tb("bold", "Bold", () => run("bold"));
+    tb("italic", "Italic", () => run("italic"));
+    tb("underline", "Underline", () => run("underline"));
     sep();
-    tb("T<sup>1</sup>", "Superscript", () => run("superscript"), true);
-    tb("T<sub>1</sub>", "Subscript", () => run("subscript"), true);
+    tb("superscript", "Superscript", () => run("superscript"));
+    tb("subscript", "Subscript", () => run("subscript"));
     sep();
-    tb("\u{1F517}", "Add or change a link", () => {
+    tb("link", "Add or change a link", () => {
       back();
       const url = window.prompt("Link address (https://\u2026). Leave empty to remove the link.");
       if (url === null) return;
@@ -3229,11 +3330,6 @@ function openTextDialog(key) {
       else toast("Links start with https:// or mailto:", "err");
     });
   }
-  const omega = h("button");
-  omega.type = "button";
-  omega.textContent = "\u03A9";
-  omega.title = "Special character";
-  omega.addEventListener("mousedown", (e) => e.preventDefault());
   const chars = h("div", "tchars");
   chars.hidden = true;
   SPECIAL.forEach((c) => {
@@ -3246,39 +3342,37 @@ function openTextDialog(key) {
     });
     chars.append(b);
   });
-  omega.addEventListener("click", () => {
+  const owrap = h("span", "twrap");
+  const omega = tb("omega", "Special character", () => {
     chars.hidden = !chars.hidden;
   });
-  const owrap = h("span", "twrap");
   owrap.append(omega, chars);
   tools.append(owrap);
-  if (f.kind !== "plain") {
-    const clr = h("button");
-    clr.type = "button";
-    clr.innerHTML = "T<sub>x</sub>";
-    clr.title = "Clear format";
-    clr.addEventListener("mousedown", (e) => e.preventDefault());
-    clr.addEventListener("click", () => {
-      run("removeFormat");
-      run("formatBlock", "<p>");
-    });
-    tools.append(clr);
-  }
+  if (f.kind !== "plain") tb("clear", "Clear format", () => {
+    run("removeFormat");
+    run("formatBlock", "<p>");
+  });
   const head = h("div", "thead");
-  const ttl = h("h3", "", f.label === "Heading" ? "Title" : f.label);
+  const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
+  head.append(ttl);
+  if (suggesting()) head.append(h("span", "tmode", "Suggest mode"));
   const done = () => {
     const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline");
     tdlg.close();
+    if (level2 !== level0 && (sec || isTitle)) structChange(`changed a heading to ${level2.toUpperCase()}`, sec ? sec.title : secName(secOf(tblk.id)), sec ? `${sec.id}:section` : `${tblk.id}:block`, () => {
+      if (sec) sec.titleLevel = level2;
+      else tblk.level = Number(level2.slice(1));
+    });
     commit(key, val);
   };
-  head.append(ttl, h("span", "grow"), btn("Cancel", () => tdlg.close(), "small"), btn("Done", done, "small primary"));
+  head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done, "tbtn primary"));
   if (f.kind === "plain") area.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
       done();
     }
   });
-  tdlg.replaceChildren(head, tools, area, h("p", "muted thint", suggesting() ? "Suggest mode is on: Done makes a suggestion." : `${f.section} \xB7 ${f.label}`));
+  tdlg.replaceChildren(head, tools, area);
   tdlg.showModal();
   area.focus();
 }
@@ -3300,15 +3394,15 @@ function renderImagePanel(p) {
   const prev = h("img", "iprev");
   prev.src = imgSrc(b);
   prev.alt = b.alt ?? "";
-  const file = imageFile(b).split("/").pop();
-  p.append(prev, h("p", "muted ifile", file));
+  p.append(prev, h("p", "muted ifile", imageFile(b).split("/").pop()));
   const altL = h("label", "ilabel", "Alt text *");
   altL.setAttribute("for", "img-alt");
   const alt = h("textarea");
   alt.id = "img-alt";
-  alt.rows = 3;
+  alt.rows = 4;
   alt.value = b.alt ?? "";
   alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  alt.placeholder = "Say what the picture shows, in one or two sentences.";
   const cnt = h("span", "icount");
   const count = () => {
     const n = alt.value.trim().length;
@@ -3318,31 +3412,6 @@ function renderImagePanel(p) {
   alt.addEventListener("input", count);
   count();
   alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
-  const help = h("div", "ihelp");
-  help.append(h("strong", "", "How to write the alt text"));
-  const ul = h("ul");
-  ["Say what the picture shows and why it is there, in one or two sentences.", "Keep it under about 150 characters.", "Do not start with \u201CImage of\u201D or \u201CPicture of\u201D.", "Name the states or parts the reader must see (for example \u201Ccollapsed\u201D, \u201CShow More link\u201D).", "The caption is a short label under the picture. The alt text is for screen readers. They are not the same."].forEach((t) => ul.append(h("li", "", t)));
-  help.append(ul);
-  const ex = (() => {
-    let s = "";
-    const walk = (bs) => bs.forEach((x) => {
-      if (!s && x.type === "image" && x.id !== b.id && (x.alt ?? "").length > 30) s = x.alt;
-      if (x.type === "columns") x.columns.forEach(walk);
-    });
-    model.sections.forEach((sec) => walk(sec.blocks));
-    return s;
-  })();
-  if (ex) help.append(h("p", "muted", `Example from this article: \u201C${ex}\u201D`));
-  const useCap = btn("Use caption as a start", () => {
-    if (!b.caption) {
-      toast("There is no caption yet.", "err");
-      return;
-    }
-    alt.value = `${b.caption}. `;
-    count();
-    alt.focus();
-  }, "small");
-  useCap.disabled = alt.disabled;
   const capL = h("label", "ilabel", "Caption");
   capL.setAttribute("for", "img-cap");
   const cap = h("input");
@@ -3368,22 +3437,24 @@ function renderImagePanel(p) {
     l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small"));
     size.append(l);
   });
-  const acts = h("div", "row");
-  const rep = btn("Replace image (PNG)\u2026", () => {
+  const acts = h("div", "iacts");
+  const rep = h("button", "small primary");
+  rep.type = "button";
+  rep.innerHTML = `${svg("upload", 18)}<span>Replace image</span>`;
+  rep.disabled = ro;
+  rep.addEventListener("click", () => {
     if (!guard()) return;
     pickFor = b.id;
     $("#file").click();
-  }, "small primary");
-  rep.disabled = ro;
-  const open = h("a", "small", "Open the picture \u2197");
+  });
+  const open = h("a", "iopen");
   open.href = imgSrc(b);
   open.target = "_blank";
   open.rel = "noopener";
+  open.innerHTML = `<span>Open the picture</span>${svg("external", 16)}`;
   acts.append(rep, open);
-  const altRow = h("div", "row");
-  altRow.append(cnt, useCap);
-  p.append(altL, alt, altRow, help, capL, cap, h("span", "ilabel", "Size"), size, acts);
-  if (!alt.value.trim()) p.prepend(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+  if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+  p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);
 }
 var DEFAULT_NAMES = { designer: "Veni", writer: "Alex", editor: "Krisi" };
 var namesByRole = () => {
