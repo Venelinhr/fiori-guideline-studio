@@ -724,8 +724,7 @@ async function sign(action: string, status: Stage) {
 function renderBar() {
   syncVerChip();
   const raw = (review.state.status ?? "draft") as string, st = (LEGACY[raw] ?? raw) as Stage, role = $<HTMLSelectElement>("#role").value;
-  // The pill shows the work step of an update. The published version has no work step: the version text already says "published".
-  const pill = $("#status"); pill.hidden = !version; pill.textContent = version ? STATUS[st] : ""; pill.className = version ? `pill ${st}` : "pill";
+  const pill = $("#status"); pill.textContent = version ? STATUS[st] : ""; pill.className = version ? `pill ${st}` : "pill published"; pill.hidden = !version;
   // The check mark: who ran the check, when, how many errors, fixes and recommendations.
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => { mark.hidden = !mark.textContent; });
@@ -954,14 +953,15 @@ function structChange(what: string, section: string, key: string, mutate: () => 
   changed(); return true;
 }
 // An in-page question (no browser pop-up).
-function confirmBox(msg: string, ok = "Delete"): Promise<boolean> {
+function confirmBox(title: string, msg: string, ok = "Delete"): Promise<boolean> {
   return new Promise((resolve) => {
-    const d = document.createElement("dialog"); d.className = "gate";
+    const d = document.createElement("dialog"); d.className = "gate confirm";
     const row = h("div", "row");
     const end = (v: boolean) => { d.close(); d.remove(); resolve(v); };
-    row.append(btn(ok, () => end(true), "small danger"), btn("Cancel", () => end(false), "small"));
-    d.append(h("p", "", msg), row); d.addEventListener("cancel", () => end(false));
-    document.body.append(d); d.showModal();
+    const no = btn("Cancel", () => end(false), "small"), yes = btn(ok, () => end(true), "small dangerfill");
+    row.append(no, yes);
+    d.append(h("h3", "", title), h("p", "", msg), row); d.addEventListener("cancel", () => end(false));
+    document.body.append(d); d.showModal(); no.focus();
   });
 }
 // True when deleting the block would lose something (a picture, or any text).
@@ -1023,7 +1023,7 @@ async function delBlock(bid: string) {
   const hit = B.findBlock(model, bid); if (!hit || !guard()) return;
   if (B.isMarker(hit.block)) { toast("This marker belongs to the Related Links layout. It cannot be deleted.", "err"); return; }
   const name = KIND_LABEL[hit.block.type] ?? "block";
-  if (hasContent(hit.block) && !(await confirmBox(`Delete this ${name}? You can undo it with ↶.`))) return;
+  if (!(await confirmBox(`Delete this ${name.toLowerCase()}?`, hasContent(hit.block) ? `The ${name.toLowerCase()} and its content are removed from the page. You can bring it back with Undo.` : `The empty ${name.toLowerCase()} is removed from the page. You can bring it back with Undo.`))) return;
   const ids = B.idsIn(hit.block);
   const next = hit.list[hit.index + 1]?.id ?? hit.list[hit.index - 1]?.id ?? "";
   structChange(`deleted a ${name}`, secName(model.sections[hit.si]), `${bid}:block`, () => {
@@ -1044,7 +1044,7 @@ function moveBlk(bid: string, dir: "up" | "down" | "top" | "bottom") {
 async function delSection(sid: string) {
   const si = B.sectionIndex(model, sid); if (si < 0 || !guard()) return; const s: any = model.sections[si];
   const required = (rules?.requiredSections ?? []).some((r) => r.toLowerCase() === String(s.title).toLowerCase());
-  if (!(await confirmBox(`Delete the section "${s.title}"${s.titleLevel === "h2" || !s.titleLevel ? " with its sub-sections" : ""}?${required ? " It is a required section: the check will show an error." : ""} You can undo it with ↶.`))) return;
+  if (!(await confirmBox(`Delete the section “${s.title}”?`, `${s.titleLevel === "h2" || !s.titleLevel ? "The section, its sub-sections and all their content are removed from the page." : "The sub-section and its content are removed from the page."}${required ? " This is a required section, so the check will show an error." : ""} You can bring it back with Undo.`))) return;
   structChange(`deleted the section "${s.title}"`, s.title, `${sid}:section`, () => {
     const [a, e] = B.groupRange(model, si); const gone = (model.sections as any[]).splice(a, e - a);
     const ids = gone.flatMap((g: any) => [g.id, ...g.blocks.flatMap(B.idsIn)]);

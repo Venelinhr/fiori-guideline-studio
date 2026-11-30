@@ -2287,9 +2287,9 @@ function renderBar() {
   syncVerChip();
   const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
   const pill = $("#status");
-  pill.hidden = !version;
   pill.textContent = version ? STATUS[st] : "";
-  pill.className = version ? `pill ${st}` : "pill";
+  pill.className = version ? `pill ${st}` : "pill published";
+  pill.hidden = !version;
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => {
     mark.hidden = !mark.textContent;
@@ -2746,21 +2746,23 @@ function structChange(what, section, key, mutate) {
   changed();
   return true;
 }
-function confirmBox(msg, ok = "Delete") {
+function confirmBox(title2, msg, ok = "Delete") {
   return new Promise((resolve) => {
     const d = document.createElement("dialog");
-    d.className = "gate";
+    d.className = "gate confirm";
     const row = h("div", "row");
     const end = (v) => {
       d.close();
       d.remove();
       resolve(v);
     };
-    row.append(btn(ok, () => end(true), "small danger"), btn("Cancel", () => end(false), "small"));
-    d.append(h("p", "", msg), row);
+    const no = btn("Cancel", () => end(false), "small"), yes = btn(ok, () => end(true), "small dangerfill");
+    row.append(no, yes);
+    d.append(h("h3", "", title2), h("p", "", msg), row);
     d.addEventListener("cancel", () => end(false));
     document.body.append(d);
     d.showModal();
+    no.focus();
   });
 }
 function hasContent(b) {
@@ -2853,7 +2855,7 @@ async function delBlock(bid) {
     return;
   }
   const name = KIND_LABEL[hit.block.type] ?? "block";
-  if (hasContent(hit.block) && !await confirmBox(`Delete this ${name}? You can undo it with \u21B6.`)) return;
+  if (!await confirmBox(`Delete this ${name.toLowerCase()}?`, hasContent(hit.block) ? `The ${name.toLowerCase()} and its content are removed from the page. You can bring it back with Undo.` : `The empty ${name.toLowerCase()} is removed from the page. You can bring it back with Undo.`)) return;
   const ids = idsIn(hit.block);
   const next = hit.list[hit.index + 1]?.id ?? hit.list[hit.index - 1]?.id ?? "";
   structChange(`deleted a ${name}`, secName(model.sections[hit.si]), `${bid}:block`, () => {
@@ -2887,7 +2889,7 @@ async function delSection(sid) {
   if (si < 0 || !guard()) return;
   const s = model.sections[si];
   const required = (rules2?.requiredSections ?? []).some((r) => r.toLowerCase() === String(s.title).toLowerCase());
-  if (!await confirmBox(`Delete the section "${s.title}"${s.titleLevel === "h2" || !s.titleLevel ? " with its sub-sections" : ""}?${required ? " It is a required section: the check will show an error." : ""} You can undo it with \u21B6.`)) return;
+  if (!await confirmBox(`Delete the section \u201C${s.title}\u201D?`, `${s.titleLevel === "h2" || !s.titleLevel ? "The section, its sub-sections and all their content are removed from the page." : "The sub-section and its content are removed from the page."}${required ? " This is a required section, so the check will show an error." : ""} You can bring it back with Undo.`)) return;
   structChange(`deleted the section "${s.title}"`, s.title, `${sid}:section`, () => {
     const [a, e] = groupRange(model, si);
     const gone = model.sections.splice(a, e - a);
