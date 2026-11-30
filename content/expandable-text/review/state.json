@@ -1,1 +1,11 @@
-{}
+{
+  "signoffs": [
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "sent",
+      "time": "2026-11-30T12:50:16.288Z"
+    }
+  ],
+  "status": "writer"
+}
