@@ -615,3 +615,6 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* The version button sits below the guideline name, on the left. */
 .hero .version { right: auto; left: 85px; top: 120px; }
 #vermenu button.homeitem { justify-content: flex-start; gap: 10px; }
+
+/* Toast: no resize handle. */
+.toast { resize: none !important; }
