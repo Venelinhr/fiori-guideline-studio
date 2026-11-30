@@ -480,7 +480,7 @@ function card(top: (string | HTMLElement)[], body?: Node, key?: string): HTMLEle
 const btn = (text: string, fn: () => void, cls = "small") => { const b = h("button", cls, text) as HTMLButtonElement; b.addEventListener("click", fn); return b; };
 function renderSide() {
   const ch = changesVsBaseline();
-  const counts: Record<string, [number, boolean]> = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [ch.length + opens().length, false], history: [review.history.length, false], jira: [0, false], aem: [0, false] };
+  const counts: Record<string, [number, boolean]> = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()!).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false] };
   document.querySelectorAll<HTMLElement>("#tabs button").forEach((b) => {
     const id = b.dataset.tab!; b.classList.toggle("on", id === tab); b.querySelector(".n")?.remove();
     if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
@@ -506,16 +506,32 @@ function renderSide() {
     }
   }
   if (tab === "changes") {
-    const s = h("div", "sum"); s.append(h("strong", "", `${ch.length} changed`), h("span", "muted", `${opens().length} open suggestions · compared with the last saved version in git`)); p.append(s);
-    if (!baseline) p.append(h("p", "muted", "No earlier version to compare with."));
-    if (opens().length) p.append(h("h5", "", "Open suggestions"));
-    for (const sg of opens()) { const f = F.get(sg.key); const c = card([h("strong", "", sg.label), sg.section, `· ${sg.author}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key); const r = h("div", "row"); if ($<HTMLSelectElement>("#role").value === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false))); c.append(r); p.append(c); }
-    if (opens().length > 1 && $<HTMLSelectElement>("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
-    if (ch.length) p.append(h("h5", "", "Changed in the article"));
-    for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
-    if (review.history.length) { p.append(h("h5", "", "Copy change report")); p.append(btn("Copy report as a table", () => navigator.clipboard?.writeText(report()).then(() => { $("#saved").textContent = "Report copied"; }))); }
+    const at = approvedAt();
+    if (at) {
+      // After the editor approved the text: every change since then, with the old text, who made it and when.
+      const after = review.history.filter((x) => x.time > at).slice().reverse();
+      const s = h("div", "sum"); s.append(h("strong", "", `${after.length} change${after.length === 1 ? "" : "s"} after approval`), h("span", "muted", `approved ${when(at)}`)); p.append(s);
+      if (!after.length) p.append(h("p", "muted", "No changes since the approval."));
+      for (const x of after) {
+        const f = F.get(x.key);
+        const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+        const c = card([h("strong", "", x.label), `changed by ${x.author}`, `· ${when(x.time)}`], body, x.key);
+        c.append(h("p", "muted", "Old text: " + (x.kind === "image" ? "(picture)" : toText(x.old, f?.kind ?? "plain") || "(empty)")));
+        p.append(c);
+      }
+    } else {
+      const s = h("div", "sum"); s.append(h("strong", "", `${ch.length} changed`), h("span", "muted", "compared with the last published version in git. Suggestions wait in the Suggestions tab until the text is approved.")); p.append(s);
+      if (!baseline) p.append(h("p", "muted", "No earlier version to compare with."));
+      if (ch.length) p.append(h("h5", "", "Changed in the article"));
+      for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
+    }
   }
   if (tab === "history") {
+    // Before approval: the open suggestions (accept, reject, edit, cancel) and the decisions already made.
+    const s0 = h("div", "sum"); s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Waiting for the designer. Changes go to the Changes tab after approval.")); p.append(s0);
+    for (const sg of opens()) { const f = F.get(sg.key); const c = card([h("strong", "", sg.label), sg.section, `· ${sg.author}`, `· ${when(sg.time)}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key); const r = h("div", "row"); const role = $<HTMLSelectElement>("#role").value; if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false))); if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small")); c.append(r); p.append(c); }
+    if (opens().length > 1 && $<HTMLSelectElement>("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
+    p.append(h("h5", "", "Decided"));
     const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
     const s = h("div", "sum"); s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} · ${F.get(selKey)?.section ?? ""}` : "All changes")); if (selKey) s.append(btn("Show all", () => { selKey = ""; flag(); renderSide(); })); p.append(s);
     if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
@@ -613,6 +629,8 @@ function report(): string {
   return ["| Where | Old text | New text | Who | Accepted by | When |", "| --- | --- | --- | --- | --- | --- |", ...rows, ...rej].join("\n");
 }
 const title = () => model.pageTitle ?? model.component;
+// When the editor approved this text (the last approval in the sign-offs). Undefined before approval.
+const approvedAt = (): string | undefined => (review.state.signoffs ?? []).filter((s) => s.action === "approved").pop()?.time;
 const lastSign = (role: string) => (review.state.signoffs ?? []).filter((s) => s.role === role).pop();
 function statusCard(): string {
   const st = (review.state.status ?? "draft") as Stage, ed = lastSign("editor");

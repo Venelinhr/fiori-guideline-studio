@@ -1582,7 +1582,7 @@ var btn = (text, fn, cls = "small") => {
 };
 function renderSide() {
   const ch = changesVsBaseline();
-  const counts = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [ch.length + opens().length, false], history: [review.history.length, false], jira: [0, false], aem: [0, false] };
+  const counts = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false] };
   document.querySelectorAll("#tabs button").forEach((b) => {
     const id = b.dataset.tab;
     b.classList.toggle("on", id === tab);
@@ -1623,30 +1623,45 @@ function renderSide() {
     }
   }
   if (tab === "changes") {
-    const s = h("div", "sum");
-    s.append(h("strong", "", `${ch.length} changed`), h("span", "muted", `${opens().length} open suggestions \xB7 compared with the last saved version in git`));
-    p.append(s);
-    if (!baseline) p.append(h("p", "muted", "No earlier version to compare with."));
-    if (opens().length) p.append(h("h5", "", "Open suggestions"));
+    const at = approvedAt();
+    if (at) {
+      const after = review.history.filter((x) => x.time > at).slice().reverse();
+      const s = h("div", "sum");
+      s.append(h("strong", "", `${after.length} change${after.length === 1 ? "" : "s"} after approval`), h("span", "muted", `approved ${when(at)}`));
+      p.append(s);
+      if (!after.length) p.append(h("p", "muted", "No changes since the approval."));
+      for (const x of after) {
+        const f = F.get(x.key);
+        const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+        const c = card([h("strong", "", x.label), `changed by ${x.author}`, `\xB7 ${when(x.time)}`], body, x.key);
+        c.append(h("p", "muted", "Old text: " + (x.kind === "image" ? "(picture)" : toText(x.old, f?.kind ?? "plain") || "(empty)")));
+        p.append(c);
+      }
+    } else {
+      const s = h("div", "sum");
+      s.append(h("strong", "", `${ch.length} changed`), h("span", "muted", "compared with the last published version in git. Suggestions wait in the Suggestions tab until the text is approved."));
+      p.append(s);
+      if (!baseline) p.append(h("p", "muted", "No earlier version to compare with."));
+      if (ch.length) p.append(h("h5", "", "Changed in the article"));
+      for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
+    }
+  }
+  if (tab === "history") {
+    const s0 = h("div", "sum");
+    s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Waiting for the designer. Changes go to the Changes tab after approval."));
+    p.append(s0);
     for (const sg of opens()) {
       const f = F.get(sg.key);
-      const c = card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.author}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key);
+      const c = card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.author}`, `\xB7 ${when(sg.time)}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key);
       const r = h("div", "row");
-      if ($("#role").value === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false)));
+      const role = $("#role").value;
+      if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false)));
+      if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small"));
       c.append(r);
       p.append(c);
     }
     if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
-    if (ch.length) p.append(h("h5", "", "Changed in the article"));
-    for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
-    if (review.history.length) {
-      p.append(h("h5", "", "Copy change report"));
-      p.append(btn("Copy report as a table", () => navigator.clipboard?.writeText(report()).then(() => {
-        $("#saved").textContent = "Report copied";
-      })));
-    }
-  }
-  if (tab === "history") {
+    p.append(h("h5", "", "Decided"));
     const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
     const s = h("div", "sum");
     s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} \xB7 ${F.get(selKey)?.section ?? ""}` : "All changes"));
@@ -1829,19 +1844,8 @@ function renderAem(p) {
   p.append(h("h5", "", "Upload to AEM"));
   p.append(h("p", "muted", "When the page is in AEM, click Mark uploaded to AEM in the bar."));
 }
-var cell2 = (s) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
-function report() {
-  const rows = review.history.filter((x) => x.kind !== "image").map((x) => {
-    const k = F.get(x.key)?.kind ?? "plain";
-    return `| ${cell2(x.section)} \xB7 ${x.label} | ${cell2(toText(x.old, k))} | ${cell2(toText(x.new, k))} | ${x.author} | ${x.acceptedBy ?? "-"} | ${when(x.time)} |`;
-  });
-  const rej = review.suggestions.filter((s) => s.status === "rejected").map((s) => {
-    const k = F.get(s.key)?.kind ?? "plain";
-    return `| ${cell2(s.section)} \xB7 ${s.label} | ${cell2(toText(s.old, k))} | ~~${cell2(toText(s.new, k))}~~ (rejected) | ${s.author} | rejected by ${s.by} | ${when(s.byTime ?? s.time)} |`;
-  });
-  return ["| Where | Old text | New text | Who | Accepted by | When |", "| --- | --- | --- | --- | --- | --- |", ...rows, ...rej].join("\n");
-}
 var title = () => model.pageTitle ?? model.component;
+var approvedAt = () => (review.state.signoffs ?? []).filter((s) => s.action === "approved").pop()?.time;
 var lastSign = (role) => (review.state.signoffs ?? []).filter((s) => s.role === role).pop();
 function statusCard() {
   const st = review.state.status ?? "draft", ed = lastSign("editor");
