@@ -3857,23 +3857,6 @@ var tile = (id, ico, head, text) => {
   b.innerHTML = `<span class="ws-ico">${svg(ico, 26)}</span><span class="ws-t"><b>${head}</b><span>${text}</span></span>`;
   return b;
 };
-function teamFields() {
-  const t = readTeam();
-  const box = h("div", "ws-team");
-  const ins = {};
-  const mk = (k, label) => {
-    const i = h("input");
-    i.type = "text";
-    i.placeholder = "name";
-    i.value = t[k] || (k === "designer" ? $("#name").value.trim() : "");
-    i.setAttribute("aria-label", label);
-    ins[k] = i;
-    return labelled(label, i);
-  };
-  const arrow = () => h("span", "ws-arrow", "\u2192");
-  box.append(mk("designer", "Designer"), arrow(), mk("writer", "UX writer"), arrow(), mk("editor", "Editor"), arrow(), h("span", "ws-aem", "AEM"));
-  return { box, get: () => ({ designer: ins.designer.value.trim(), writer: ins.writer.value.trim(), editor: ins.editor.value.trim() }) };
-}
 function showLanding() {
   onLanding = true;
   document.body.classList.add("landing");
@@ -3953,7 +3936,6 @@ function showLanding() {
   };
   uG.addEventListener("change", setU);
   setU();
-  const uTeam = teamFields();
   const uGo = btn("Start update", async () => {
     const s = uG.value, d = uV.value.trim().replace(/^v/i, "");
     if (!s) return;
@@ -3978,12 +3960,12 @@ function showLanding() {
     history.replaceState(null, "", `#/${bv}/${s}`);
     try {
       await load(s, bv, true, from);
-      await startVersion(uTeam.get(), `Started ${d}`);
+      await startVersion(readTeam(), `Started ${d}`);
     } catch (e) {
       toast(`Could not start ${d}: ${e.message}`, "err");
     }
   }, "go");
-  pu.append(h("p", "muted", "Opens a copy of a version as the start of the next one. The new version is created on GitHub at once."), h("div", "ws-row", ""), uTeam.box, uGo);
+  pu.append(h("p", "muted", "Opens a copy of a version as the start of the next one. The new version is created on GitHub at once."), h("div", "ws-row", ""), uGo);
   pu.querySelector(".ws-row").append(labelled("Guideline", uG), labelled("Start from", uFrom), labelled("New version", uV), dl);
   const pn = panel("new");
   const gName = h("input");
@@ -4031,18 +4013,17 @@ function showLanding() {
   cG.addEventListener("change", () => fillVersions(cV, cG.value));
   void fillVersions(cV, first);
   copyBox.append(labelled("Copy this guideline", cG), labelled("Version", cV));
-  const nTeam = teamFields();
   const nGo = btn("Create guideline", async () => {
     try {
       await createGuideline({ name: gName.value.trim(), slug: gSlug.value.trim(), version: gV.value.trim(), mode, copySlug: cG.value, copyVersion: cV.value, files: [] });
-      await startVersion(nTeam.get(), `Created ${gV.value.trim()}`);
+      await startVersion(readTeam(), `Created ${gV.value.trim()}`);
     } catch (e) {
       toast(e.message, "err");
     }
   }, "go");
   const nRow = h("div", "ws-row");
   nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
-  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), chips, copyBox, nTeam.box, nGo);
+  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), chips, copyBox, nGo);
   const pi = panel("import");
   const files = [];
   const list = h("ul", "filelist"), check = h("ul", "ws-check");
@@ -4123,16 +4104,15 @@ function showLanding() {
     drop.classList.remove("drop");
     addFiles(e.dataTransfer?.files);
   });
-  const iTeam = teamFields();
   const iGo = btn("Import and open", async () => {
     try {
       await createGuideline({ name: iName.value.trim(), slug: iSlug.value.trim(), version: iV.value.trim(), mode: "import", copySlug: "", copyVersion: "", files: [...files] });
-      await startVersion(iTeam.get(), `Imported ${iV.value.trim()}`);
+      await startVersion(readTeam(), `Imported ${iV.value.trim()}`);
     } catch (e) {
       toast(e.message, "err");
     }
   }, "go");
-  pi.append(h("p", "muted", "Name and version are read from the file. You can change them."), drop, pick, list, check, iRow, iTeam.box, iGo);
+  pi.append(h("p", "muted", "Name and version are read from the file. You can change them."), drop, pick, list, check, iRow, iGo);
   open("update");
   ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
