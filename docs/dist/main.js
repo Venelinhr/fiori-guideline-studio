@@ -1644,10 +1644,13 @@ function refreshField(key) {
   old.replaceWith(fieldEl(key, old.dataset.tag, old.dataset.ph));
   flag();
 }
+var checkShown = () => !!review.state.lastCheck;
 function flag() {
   const worst = /* @__PURE__ */ new Map();
-  for (const f of findings) if (f.severity !== "info") {
-    for (const [k, fl] of F) if (fl.where === f.where && worst.get(k) !== "error") worst.set(k, f.severity);
+  if (checkShown()) {
+    for (const f of findings) if (f.severity !== "info") {
+      for (const [k, fl] of F) if (fl.where === f.where && worst.get(k) !== "error") worst.set(k, f.severity);
+    }
   }
   document.querySelectorAll("#page [data-key]").forEach((el) => {
     el.classList.remove("flag-error", "flag-warning", "sel");
@@ -1962,8 +1965,9 @@ var btn = (text, fn, cls = "small") => {
   return b;
 };
 function renderSide() {
+  flag();
   const ch = changesVsBaseline();
-  const counts = { checks: [findings.filter((f) => f.severity !== "info").length, errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
+  const counts = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll("#tabs button").forEach((b) => {
     const id = b.dataset.tab;
     b.classList.toggle("on", id === tab);
@@ -1976,7 +1980,7 @@ function renderSide() {
   db.replaceChildren(dic);
   db.title = "Review panel: checks, suggestions, changes";
   db.setAttribute("aria-label", "Review panel");
-  if (errors()) db.append(h("span", "n bad", String(errors())));
+  if (checkShown() && errors()) db.append(h("span", "n bad", String(errors())));
   else if (opens().length) db.append(h("span", "n", String(opens().length)));
   const p = $("#panel");
   p.replaceChildren();
@@ -1991,7 +1995,7 @@ function renderSide() {
     const allErr = errors() + aiErr, allWarn = findings.filter((f) => f.severity === "warning").length + aiHint;
     const s = h("div", "sum");
     s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at \xB7 ${findings.filter((f) => f.severity === "info").length} notes`));
-    p.append(s);
+    if (checkShown()) p.append(s);
     const order = { error: 0, warning: 1, info: 2 };
     const lc = review.state.lastCheck;
     renderAi(p);
@@ -2008,8 +2012,9 @@ function renderSide() {
       });
       pills.append(b);
     }
-    p.append(pills);
-    for (const f of [...findings].filter((x) => !checkFilter || x.severity === checkFilter).sort((a, b) => order[a.severity] - order[b.severity])) {
+    if (!checkShown()) p.append(h("p", "muted", "The problems are shown after the check ran. Click Run check in the bar."));
+    if (checkShown()) p.append(pills);
+    for (const f of [...findings].filter((x) => checkShown() && (!checkFilter || x.severity === checkFilter)).sort((a, b) => order[a.severity] - order[b.severity])) {
       const keys = keysAt(f);
       const c = card([h("span", `sev ${f.severity}`, f.severity === "error" ? "Fix" : f.severity === "warning" ? "Look" : "Note"), f.where], document.createTextNode(f.message + (f.suggestion ? `
 \u2192 ${f.suggestion}` : "")), keys[0]);
