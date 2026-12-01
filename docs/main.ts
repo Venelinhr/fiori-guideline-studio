@@ -1662,7 +1662,7 @@ function showLanding() {
   const STAGES: [string, string][] = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
   const CHIPST: [string, string][] = [["approved", "Approved"], ["uploaded", "In AEM"]]; let filter: string = "all", touched = false, q = "";
   const fb = new Map<string, HTMLButtonElement>();
-  for (const [k, t] of FIL) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = k; touched = true; apply(); }); fb.set(k, c); fchips.append(c); }
+  for (const [k, t] of FIL) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = filter === k && k !== "all" ? "all" : k; touched = true; apply(); }); fb.set(k, c); fchips.append(c); }
   const search = h("input") as HTMLInputElement; search.type = "search"; search.id = "l-search"; search.placeholder = "Search guidelines"; search.setAttribute("aria-label", "Search guidelines");
   search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); apply(); });
   const sel = h("select", "ws-status") as HTMLSelectElement; sel.setAttribute("aria-label", "Filter by who has it"); sel.add(new Option("Assigned to", "all"));

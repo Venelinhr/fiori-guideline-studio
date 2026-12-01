@@ -4140,7 +4140,7 @@ function showLanding() {
     const c = h("button", "ws-chip", t);
     c.type = "button";
     c.addEventListener("click", () => {
-      filter = k;
+      filter = filter === k && k !== "all" ? "all" : k;
       touched = true;
       apply();
     });
