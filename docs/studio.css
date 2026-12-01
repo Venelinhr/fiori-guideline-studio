@@ -859,3 +859,11 @@ button.dangerfill:hover { background: #8f0000 !important; }
 
 /* Version and guideline menus: no check icon (the current item is blue) */
 #vermenu button[aria-checked="true"]::after { content: none !important; display: none !important; }
+
+/* Block bar and chip: appear in place with a soft fade, glide gently between blocks */
+@keyframes blkIn { from { opacity: 0; scale: .97; } to { opacity: 1; scale: 1; } }
+.blkchip.appear, .blkbar.appear { animation: blkIn .14s ease-out; transform-origin: top left; }
+.blkchip.glide, .blkbar.glide { transition: transform .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .blkchip.appear, .blkbar.appear { animation: none; } .blkchip.glide, .blkbar.glide { transition: none; } }
+/* Guideline title in the header: regular weight */
+.hero h1[data-key] { font-weight: 400; }

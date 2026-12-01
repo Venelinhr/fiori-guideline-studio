@@ -2784,9 +2784,16 @@ function showSel() {
     label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
   }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
+  const fresh = bar.hidden;
   buildBar();
-  glide();
-  markSel();
+  if (fresh) {
+    markSel();
+    place();
+    appear();
+  } else {
+    glide();
+    markSel();
+  }
   const img = selBid && findBlock(model, selBid)?.block.type === "image";
   if (img) {
     tab = "image";
@@ -2811,11 +2818,18 @@ function place() {
   const op = document.querySelector(".onpage");
   const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
   const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
-  const bx = Math.min(Math.max(r.right + 12, gapMid), edge - bw);
+  const bx = Math.min(r.right + 12, edge - bw);
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
   bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
 }
 var glideTimer = 0;
+function appear() {
+  for (const x of [chip, bar]) {
+    x.classList.remove("appear");
+    void x.offsetWidth;
+    x.classList.add("appear");
+  }
+}
 function glide() {
   chip.classList.add("glide");
   bar.classList.add("glide");

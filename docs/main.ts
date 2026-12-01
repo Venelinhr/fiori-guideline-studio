@@ -948,7 +948,9 @@ function showSel() {
   if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
   else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section"; }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
-  buildBar(); glide(); markSel();
+  // First show: put it in place at once and fade it in. Moving between blocks: a short glide.
+  const fresh = bar.hidden;
+  buildBar(); if (fresh) { markSel(); place(); appear(); } else { glide(); markSel(); }
   const img = selBid && B.findBlock(model, selBid)?.block.type === "image";
   if (img) { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); }
   else if (tab === "image") renderSide();
@@ -965,13 +967,14 @@ function place() {
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
   const op = document.querySelector<HTMLElement>(".onpage"); const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
   const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
-  const bx = Math.min(Math.max(r.right + 12, gapMid), edge - bw);
+  void gapMid; const bx = Math.min(r.right + 12, edge - bw); // close to the block, like a tool next to it
   // Level with the block's top; while the block scrolls up, it stays 12px from the top; at the block's end it goes up with it.
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
   bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
 }
 // A short glide when the selection moves to another block. While scrolling, the bar sticks to the block without delay.
 let glideTimer = 0;
+function appear() { for (const x of [chip, bar]) { x.classList.remove("appear"); void x.offsetWidth; x.classList.add("appear"); } }
 function glide() { chip.classList.add("glide"); bar.classList.add("glide"); clearTimeout(glideTimer); glideTimer = window.setTimeout(() => { chip.classList.remove("glide"); bar.classList.remove("glide"); }, 220); }
 const schedulePlace = () => { if (!placing) placing = requestAnimationFrame(() => { placing = 0; place(); }); };
 // While something is selected, the bar and chip follow it on every frame (scroll, re-draw, panels opening).
