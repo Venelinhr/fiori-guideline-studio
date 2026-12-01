@@ -4153,8 +4153,10 @@ function showLanding() {
     const li = h("li", "ws-g");
     li.dataset.name = (g.title + " " + g.slug).toLowerCase();
     li.dataset.loaded = "";
-    const head = h("div", "ws-gh"), a = h("a", "name", g.title);
+    const head = h("div", "ws-gh"), a = h("a", "name");
     a.href = "#/" + g.slug;
+    a.innerHTML = `${esc3(g.title)}${svg("arrowUpRight", 16)}`;
+    a.title = "Open the published guideline";
     head.append(a, h("span", "muted ws-slug", g.slug));
     const rows = h("ul", "ws-v");
     rows.append(h("li", "ws-load muted", "Loading versions\u2026"));

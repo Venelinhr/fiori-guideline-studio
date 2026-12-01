@@ -1685,7 +1685,7 @@ function showLanding() {
   const items = new Map<string, HTMLElement>();
   for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
     const li = h("li", "ws-g"); li.dataset.name = (g.title + " " + g.slug).toLowerCase(); li.dataset.loaded = "";
-    const head = h("div", "ws-gh"), a = h("a", "name", g.title) as HTMLAnchorElement; a.href = "#/" + g.slug; head.append(a, h("span", "muted ws-slug", g.slug));
+    const head = h("div", "ws-gh"), a = h("a", "name") as HTMLAnchorElement; a.href = "#/" + g.slug; a.innerHTML = `${esc(g.title)}${svg("arrowUpRight", 16)}`; a.title = "Open the published guideline"; head.append(a, h("span", "muted ws-slug", g.slug));
     const rows = h("ul", "ws-v"); rows.append(h("li", "ws-load muted", "Loading versions…")); li.append(head, rows); ul.append(li); items.set(g.slug, li);
   }
   const addRow = (li: HTMLElement, o: { kind: "pub" | "wip"; label: string; href: string; stage: Stage | "published"; who: string; mine: boolean }) => {

@@ -733,3 +733,18 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws-opt-t b { font-weight: 600; font-size: 14px; color: var(--grey9); }
 .ws-panel .go { margin-top: 6px; }
 @media (max-width: 900px) { .ws-vrow { grid-template-columns: 1fr; } }
+
+/* Start screen v2.3: tree of versions, wider, options side by side */
+.ws { width: min(1180px, calc(100vw - 168px)); }
+.ws-gh a.name { color: var(--text); display: inline-flex; align-items: center; gap: 4px; }
+.ws-gh a.name svg { color: var(--grey8); }
+.ws-gh a.name:hover { text-decoration: underline; }
+.ws ul.ws-v { padding-left: 22px; gap: 0; margin-top: 2px; }
+.ws-vrow { position: relative; padding: 7px 0; }
+.ws-vrow::before { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; border-left: 1.5px solid #b8c2cc; }
+.ws-vrow:last-child::before { bottom: 50%; }
+.ws-vrow::after { content: ""; position: absolute; left: -14px; top: 50%; width: 11px; border-top: 1.5px solid #b8c2cc; }
+.ws-vrow::after { }
+.ws-vrow::after, .ws-vrow::before { pointer-events: none; }
+.ws-opts { flex-direction: row; flex-wrap: wrap; }
+.ws-opts .ws-opt { flex: 1 1 260px; }
