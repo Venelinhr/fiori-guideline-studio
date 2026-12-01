@@ -781,3 +781,4 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .hero .hero-info a:hover { text-decoration-thickness: 2px; }
 .ws .ws-h { margin-top: 72px; }
 .ws .ws-cont + .ws-h { margin-top: 40px; }
+.hero .hero-info, .hero .hero-info a { font-size: 14px; line-height: 20px; font-weight: 400; }

@@ -1575,7 +1575,7 @@ function showLanding() {
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
-  const info = h("p", "hero-info", "Edit Fiori guidelines for AEM. "); const hl = h("a", "", "Help and manual") as HTMLAnchorElement; hl.href = "./help.html"; hl.target = "_blank"; hl.rel = "noopener"; hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)"; info.append(hl); hero.append(info);
+  const info = h("p", "hero-info"); const hl = h("a", "", "Help and manual") as HTMLAnchorElement; hl.href = "./help.html"; hl.target = "_blank"; hl.rel = "noopener"; hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)"; info.append(hl); hero.append(info);
   $("#onpage-list").replaceChildren();
   const box = $("#content"); box.replaceChildren();
   const ws = h("div", "ws"); box.append(ws);

@@ -3869,7 +3869,7 @@ function showLanding() {
   const hero = $("#hero");
   hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
-  const info = h("p", "hero-info", "Edit Fiori guidelines for AEM. ");
+  const info = h("p", "hero-info");
   const hl = h("a", "", "Help and manual");
   hl.href = "./help.html";
   hl.target = "_blank";
