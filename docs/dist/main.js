@@ -4005,7 +4005,7 @@ function showLanding() {
   const opts = h("div", "ws-opts");
   const copyBox = h("div", "ws-sub");
   copyBox.hidden = true;
-  [["blank", "Guideline template", "The sections every guideline needs, empty."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]].forEach(([val, text, hint], i) => {
+  [["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]].forEach(([val, text, hint], i) => {
     const l = h("label", "ws-opt");
     const r = h("input");
     r.type = "radio";
@@ -4038,7 +4038,7 @@ function showLanding() {
   }, "go");
   const nRow = h("div", "ws-row");
   nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
-  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
+  pn.append(h("p", "muted", "The template is a copy of the approved AEM template page. Replace its text and pictures. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
   const pi = panel("import");
   const files = [];
   const list = h("ul", "filelist"), check = h("ul", "ws-check");
@@ -4315,10 +4315,25 @@ async function createGuideline(o) {
       if (buf) images.set(imageFile(b), buf);
     }
   } else {
-    model2 = { component: "", source: "figma", sections: rules2.requiredSections.map((t) => ({ title: t, titleLevel: "h2", blocks: [{ type: "text", html: "<p></p>" }] })) };
-    try {
-      model2 = normalizeToReference(model2);
-    } catch {
+    const tpl = await fetch(`./templates/guideline-template.json?v=${Date.now()}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (tpl?.model?.sections) {
+      model2 = JSON.parse(JSON.stringify(tpl.model));
+      toast("Copying the template pictures\u2026", "busy");
+      const ph = /* @__PURE__ */ new Map();
+      for (const b of imagesOf(model2)) {
+        const key = b.placeholder;
+        delete b.placeholder;
+        if (!key) continue;
+        if (!ph.has(key)) ph.set(key, await fetch(`./templates/images/${key}.png`).then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null));
+        const buf = ph.get(key);
+        if (buf) images.set(imageFile(b), buf);
+      }
+    } else {
+      model2 = { component: "", source: "figma", sections: rules2.requiredSections.map((t) => ({ title: t, titleLevel: "h2", blocks: [{ type: "text", html: "<p></p>" }] })) };
+      try {
+        model2 = normalizeToReference(model2);
+      } catch {
+      }
     }
   }
   const name = o.name || model2.pageTitle || "";

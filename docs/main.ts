@@ -1610,7 +1610,7 @@ function showLanding() {
   gName.addEventListener("input", () => { if (!slugTouched) gSlug.value = slugOf(gName.value); }); gSlug.addEventListener("input", () => { slugTouched = true; });
   const gV = h("input") as HTMLInputElement; gV.type = "text"; gV.id = "l-g-version"; gV.placeholder = "for example 1.158"; gV.setAttribute("list", "l-versions"); void suggestVersion("").then((v) => { if (!gV.value) gV.value = v; });
   let mode: "blank" | "copy" = "blank"; const opts = h("div", "ws-opts"); const copyBox = h("div", "ws-sub"); copyBox.hidden = true;
-  ([["blank", "Guideline template", "The sections every guideline needs, empty."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]] as const).forEach(([val, text, hint], i) => {
+  ([["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]] as const).forEach(([val, text, hint], i) => {
     const l = h("label", "ws-opt"); const r = h("input") as HTMLInputElement; r.type = "radio"; r.name = "l-g-mode"; r.value = val; r.checked = i === 0;
     r.addEventListener("change", () => { mode = val; copyBox.hidden = val !== "copy"; });
     const t = h("span", "ws-opt-t"); t.append(h("b", "", text), h("span", "muted", hint)); l.append(r, t); opts.append(l);
@@ -1624,7 +1624,7 @@ function showLanding() {
     } catch (e) { toast((e as Error).message, "err"); }
   }, "go");
   const nRow = h("div", "ws-row"); nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
-  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
+  pn.append(h("p", "muted", "The template is a copy of the approved AEM template page. Replace its text and pictures. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
 
   // 3. Import: one drop zone, a short check, then open.
   const pi = panel("import");
@@ -1746,8 +1746,22 @@ async function createGuideline(o: { name: string; slug: string; version: string;
     toast("Copying the images…", "busy");
     for (const b of imagesOf(model)) { const buf = await gh.readBinary(`content/${o.copySlug}/${imageFile(b)}`, ref); if (buf) images.set(imageFile(b), buf); }
   } else {
-    model = { component: "", source: "figma", sections: rules.requiredSections.map((t) => ({ title: t, titleLevel: "h2" as const, blocks: [{ type: "text" as const, html: "<p></p>" }] })) };
-    try { model = normalizeToReference(model); } catch { /* blank stays plain */ }
+    // The main guideline template: a copy of the AEM template page (docs/templates/guideline-template.json),
+    // with placeholder pictures. The user replaces the text and the pictures.
+    const tpl = await fetch(`./templates/guideline-template.json?v=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (tpl?.model?.sections) {
+      model = JSON.parse(JSON.stringify(tpl.model));
+      toast("Copying the template pictures…", "busy");
+      const ph = new Map<string, ArrayBuffer | null>();
+      for (const b of imagesOf(model) as any[]) {
+        const key = b.placeholder as string | undefined; delete b.placeholder; if (!key) continue;
+        if (!ph.has(key)) ph.set(key, await fetch(`./templates/images/${key}.png`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+        const buf = ph.get(key); if (buf) images.set(imageFile(b), buf);
+      }
+    } else {
+      model = { component: "", source: "figma", sections: rules.requiredSections.map((t) => ({ title: t, titleLevel: "h2" as const, blocks: [{ type: "text" as const, html: "<p></p>" }] })) };
+      try { model = normalizeToReference(model); } catch { /* blank stays plain */ }
+    }
   }
   const name = o.name || model.pageTitle || "";
   if (!name) throw new Error("Type the name of the guideline.");
