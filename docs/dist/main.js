@@ -3912,8 +3912,21 @@ function showLanding() {
     cont.append(t, go);
     cont.hidden = false;
   };
-  const last = readHist()[0];
-  if (last) showCont({ title: actName(last), line: `${last.action} \xB7 ${ago(last.time)}`, href: actHref(last) });
+  void (async () => {
+    await listBranches().catch(() => []);
+    const list2 = readHist();
+    let keep = list2.slice();
+    for (const a of list2) {
+      const exists = !guidelines.some((g) => g.slug === a.slug) ? false : a.version ? (await versionsOf(a.slug)).includes(a.version) || !!store.get(draftKey(a.slug, a.version)) : true;
+      if (!exists) {
+        keep = keep.filter((x) => x !== a);
+        continue;
+      }
+      if (cont.dataset.mine !== "1") showCont({ title: actName(a), line: `${a.action} \xB7 ${ago(a.time)}`, href: actHref(a) });
+      break;
+    }
+    if (keep.length !== list2.length) store.set(histKey(), JSON.stringify(keep));
+  })();
   ws.append(h("h2", "ws-h", "What do you want to do?"));
   const tiles = h("div", "ws-tiles"), panels = h("div", "ws-panels");
   const tU = tile("update", "edit", "Update a guideline", "Change a guideline for the next release"), tN = tile("new", "newfile", "New guideline", "A guideline that does not exist yet"), tI = tile("import", "import", "Import from Figma", "A guideline.json or guideline.md export");

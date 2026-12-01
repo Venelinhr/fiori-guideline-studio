@@ -1582,7 +1582,18 @@ function showLanding() {
     cont.replaceChildren(); const t = h("div", "ws-cont-t"); t.append(h("span", "ws-kicker", "Continue where you stopped"), h("b", "", a.title), h("span", "muted", a.line));
     const go = h("a", "ws-go", "Continue") as HTMLAnchorElement; go.href = a.href; cont.append(t, go); cont.hidden = false;
   };
-  const last = readHist()[0]; if (last) showCont({ title: actName(last), line: `${last.action} · ${ago(last.time)}`, href: actHref(last) });
+  // The last thing you opened, if it still exists (a deleted version is dropped from the history).
+  void (async () => {
+    await gh.listBranches().catch(() => [] as string[]);
+    const list = readHist(); let keep = list.slice();
+    for (const a of list) {
+      const exists = !guidelines.some((g) => g.slug === a.slug) ? false : a.version ? ((await versionsOf(a.slug)).includes(a.version) || !!store.get(draftKey(a.slug, a.version))) : true;
+      if (!exists) { keep = keep.filter((x) => x !== a); continue; }
+      if (cont.dataset.mine !== "1") showCont({ title: actName(a), line: `${a.action} · ${ago(a.time)}`, href: actHref(a) });
+      break;
+    }
+    if (keep.length !== list.length) store.set(histKey(), JSON.stringify(keep));
+  })();
 
   // The three ways to start.
   ws.append(h("h2", "ws-h", "What do you want to do?"));
