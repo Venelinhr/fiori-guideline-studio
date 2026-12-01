@@ -734,7 +734,7 @@ async function assignTo(role: string, back: boolean) {
   if (review.state.status !== to) { review.history = review.history.filter((x) => x !== entry); return; } // the save failed: no History entry
   if (back) { toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok"); return; }
   const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
-  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("Email") ? "ok" : "err");
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("No email") ? "err" : "ok");
 }
 // The email to the receiver: a comment on the version's task issue that @mentions them. GitHub sends the email.
 // Who gets it: content/team.json on main, for example { "writer": ["github-login"] }.
@@ -743,6 +743,10 @@ async function notifyAssignee(role: string, from: string, toStatus: string): Pro
     const team = await fetch(`${gh.rawBase(gh.MAIN)}/content/team.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const logins: string[] = ((team as any)[role] ?? []).filter((x: string) => /^[A-Za-z0-9-]+$/.test(x));
     if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
+    // GitHub never emails you about your own action. If the token belongs to the receiver, nobody gets the email.
+    const tokenUser = await gh.whoami().catch(() => "");
+    const others = logins.filter((l) => l.toLowerCase() !== tokenUser.toLowerCase());
+    if (!others.length) return `No email: the token belongs to ${tokenUser}, the same person as the ${ROLE_NAMES[role]}. GitHub does not email you about your own action. Assign with another GitHub account's token.`;
     const link = `${location.origin}${location.pathname}#/${version}/${slug}`;
     const issue = await gh.taskIssue(`${title()} ${toDisplayVersion(version)} · tasks`, `Hand-offs for **${title()}** version ${toDisplayVersion(version)}. Open it in Guideline Studio: ${link}`);
     const lastEdit = [...review.history].reverse().find((x) => x.kind !== "assign");
@@ -760,7 +764,7 @@ async function notifyAssignee(role: string, from: string, toStatus: string): Pro
       `- Check: ${lc ? `run by ${lc.by} on ${when(lc.time)}, ${lcErr(lc)} errors` : "not run yet"}`,
     ].join("\n");
     await gh.commentIssue(issue.number, body);
-    return `Email sent to ${logins.join(", ")} (GitHub notice).`;
+    return `Notice posted on the task issue for ${others.map((l) => "@" + l).join(", ")}. GitHub emails them.`;
   } catch (e) {
     const m = (e as Error).message; const hint = /not accessible|403|Resource/i.test(m) ? " Add Issues: Read and write to your GitHub token." : "";
     return `No email: ${m}.${hint}`;

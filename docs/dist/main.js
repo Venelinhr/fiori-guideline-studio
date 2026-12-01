@@ -2384,13 +2384,16 @@ async function assignTo(role, back) {
     return;
   }
   const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
-  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("Email") ? "ok" : "err");
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("No email") ? "err" : "ok");
 }
 async function notifyAssignee(role, from, toStatus) {
   try {
     const team = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
     const logins = (team[role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
     if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
+    const tokenUser = await whoami().catch(() => "");
+    const others = logins.filter((l) => l.toLowerCase() !== tokenUser.toLowerCase());
+    if (!others.length) return `No email: the token belongs to ${tokenUser}, the same person as the ${ROLE_NAMES[role]}. GitHub does not email you about your own action. Assign with another GitHub account's token.`;
     const link = `${location.origin}${location.pathname}#/${version}/${slug2}`;
     const issue = await taskIssue(`${title()} ${toDisplayVersion(version)} \xB7 tasks`, `Hand-offs for **${title()}** version ${toDisplayVersion(version)}. Open it in Guideline Studio: ${link}`);
     const lastEdit2 = [...review.history].reverse().find((x) => x.kind !== "assign");
@@ -2408,7 +2411,7 @@ async function notifyAssignee(role, from, toStatus) {
       `- Check: ${lc ? `run by ${lc.by} on ${when(lc.time)}, ${lcErr(lc)} errors` : "not run yet"}`
     ].join("\n");
     await commentIssue(issue.number, body);
-    return `Email sent to ${logins.join(", ")} (GitHub notice).`;
+    return `Notice posted on the task issue for ${others.map((l) => "@" + l).join(", ")}. GitHub emails them.`;
   } catch (e) {
     const m = e.message;
     const hint = /not accessible|403|Resource/i.test(m) ? " Add Issues: Read and write to your GitHub token." : "";
