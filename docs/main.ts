@@ -364,14 +364,22 @@ function changed(key?: string) {
   if (key) refreshField(key); else renderPage();
   renderSide(); renderBar(); save();
 }
-// The writer changes the new wording of their own open suggestion.
+// The writer changes the new wording of their own open suggestion, right inside the yellow box.
 function editSuggestion(id: string) {
   const s = review.suggestions.find((x) => x.id === id); if (!s || s.status !== "open") return;
-  const f = F.get(s.key); const cur = toText(s.new, f?.kind ?? "plain");
-  const v = window.prompt("Change your suggestion:", cur); if (v === null) return;
-  const text = v.trim(); if (!text) return;
-  s.new = f?.kind === "plain" ? text : `<p>${esc(text)}</p>`; s.time = now();
-  changed(s.key);
+  const f = F.get(s.key); const box = document.querySelector<HTMLElement>(`[data-key="${s.key}"].sug`); if (!box) return;
+  const ta = h("textarea", "sug-edit") as HTMLTextAreaElement; ta.value = toText(s.new, f?.kind ?? "plain"); ta.rows = 2; ta.setAttribute("aria-label", "Your suggestion");
+  const grow = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+  const done = () => refreshField(s.key);
+  const save = () => {
+    const text = ta.value.trim(); if (!text) return done();
+    if (text !== toText(s.new, f?.kind ?? "plain")) { s.new = f?.kind === "plain" ? text : `<p>${esc(text)}</p>`; s.time = now(); changed(s.key); } else done();
+  };
+  const meta = h("div", "meta"); const ok = h("button", "small ok", "Save"), no = h("button", "small", "Cancel");
+  ok.addEventListener("click", save); no.addEventListener("click", done); meta.append(ok, no);
+  ta.addEventListener("input", grow);
+  ta.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); done(); } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
+  box.replaceChildren(ta, meta); grow(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
 }
 // The writer removes their own open suggestion.
 function cancelSuggestion(id: string) {

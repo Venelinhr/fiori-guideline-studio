@@ -804,3 +804,6 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* Review panel: long words and links wrap, so the panel never scrolls sideways */
 #panel { overflow-x: hidden; }
 #panel .card, #panel .card .txt, #panel p, #panel .sug .txt { overflow-wrap: anywhere; word-break: break-word; }
+
+.sug textarea.sug-edit { width: 100%; box-sizing: border-box; border: 1px solid #f0c36d; border-radius: 6px; background: #fff; padding: 6px 8px; font: inherit; line-height: inherit; color: var(--text); resize: none; overflow: hidden; display: block; }
+.sug textarea.sug-edit:focus { outline: 2px solid #0070f2; outline-offset: 0; }
