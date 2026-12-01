@@ -1674,13 +1674,14 @@ function showLanding() {
   // The list: every guideline with its versions, who has it, and where it is in the chain.
   ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
-  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["pub", "Published"], ["all", "All"]] as const;
-  const STAGES: [string, string][] = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"], ["approved", "Approved"], ["uploaded", "In AEM"]]; let filter: string = "all", touched = false, q = "";
+  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]] as const;
+  const STAGES: [string, string][] = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
+  const CHIPST: [string, string][] = [["approved", "Approved"], ["uploaded", "In AEM"]]; let filter: string = "all", touched = false, q = "";
   const fb = new Map<string, HTMLButtonElement>();
   for (const [k, t] of FIL) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = k; touched = true; apply(); }); fb.set(k, c); fchips.append(c); }
   const search = h("input") as HTMLInputElement; search.type = "search"; search.id = "l-search"; search.placeholder = "Search guidelines"; search.setAttribute("aria-label", "Search guidelines");
   search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); apply(); });
-  const sel = h("select", "ws-status") as HTMLSelectElement; sel.setAttribute("aria-label", "Filter by status"); sel.add(new Option("Status", "all"));
+  const sel = h("select", "ws-status") as HTMLSelectElement; sel.setAttribute("aria-label", "Filter by who has it"); sel.add(new Option("Assigned to", "all"));
   for (const [k, t] of STAGES) sel.add(new Option(t, "st:" + k));
   sel.addEventListener("change", () => { filter = sel.value; touched = true; apply(); });
   const left = h("div", "ws-fleft"); left.append(fchips, sel);
@@ -1713,7 +1714,7 @@ function showLanding() {
       li.hidden = !hit || (!!li.dataset.loaded && !shown);
       const load2 = li.querySelector<HTMLElement>(".ws-load"); if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
     });
-    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; STAGES.forEach(([k, t], i) => { sel.options[i + 1].text = `${t} · ${sc[k] ?? 0}`; }); sel.value = filter.startsWith("st:") ? filter : "all"; sel.classList.toggle("on", filter.startsWith("st:"));
+    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; for (const [k, t] of CHIPST) { const c = fb.get("st:" + k)!; c.textContent = `${t} · ${sc[k] ?? 0}`; c.classList.toggle("on", filter === "st:" + k); } STAGES.forEach(([k, t], i) => { sel.options[i + 1].text = `${t} · ${sc[k] ?? 0}`; }); sel.value = filter.startsWith("st:") ? filter : "all"; sel.classList.toggle("on", filter.startsWith("st:"));
   };
   apply();
   void (async () => {

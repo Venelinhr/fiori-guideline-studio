@@ -4120,8 +4120,9 @@ function showLanding() {
   open("update");
   ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
-  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["pub", "Published"], ["all", "All"]];
-  const STAGES = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"], ["approved", "Approved"], ["uploaded", "In AEM"]];
+  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]];
+  const STAGES = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
+  const CHIPST = [["approved", "Approved"], ["uploaded", "In AEM"]];
   let filter = "all", touched = false, q = "";
   const fb = /* @__PURE__ */ new Map();
   for (const [k, t] of FIL) {
@@ -4145,8 +4146,8 @@ function showLanding() {
     apply();
   });
   const sel = h("select", "ws-status");
-  sel.setAttribute("aria-label", "Filter by status");
-  sel.add(new Option("Status", "all"));
+  sel.setAttribute("aria-label", "Filter by who has it");
+  sel.add(new Option("Assigned to", "all"));
   for (const [k, t] of STAGES) sel.add(new Option(t, "st:" + k));
   sel.addEventListener("change", () => {
     filter = sel.value;
@@ -4221,6 +4222,11 @@ function showLanding() {
     fb.get("wip").textContent = `In progress \xB7 ${n.wip}`;
     fb.get("pub").textContent = `Published \xB7 ${n.pub}`;
     fb.get("all").textContent = "All";
+    for (const [k, t] of CHIPST) {
+      const c = fb.get("st:" + k);
+      c.textContent = `${t} \xB7 ${sc[k] ?? 0}`;
+      c.classList.toggle("on", filter === "st:" + k);
+    }
     STAGES.forEach(([k, t], i) => {
       sel.options[i + 1].text = `${t} \xB7 ${sc[k] ?? 0}`;
     });
