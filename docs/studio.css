@@ -824,3 +824,8 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* Delete (editor only) */
 .workbar button.delete { display: inline-flex; align-items: center; gap: 6px; color: #b00; }
 .workbar button.delete:hover { background: #fde0e0; border-color: #d20a0a; color: #8a0000; }
+
+/* Message box: as wide as its text, no border, no resize handle */
+.toast, .toast.busy, .toast.ok, .toast.err { border: 0; resize: none !important; width: auto; min-width: 0; max-width: min(640px, calc(100vw - 32px)); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.toast .toast-msg { flex: 0 1 auto; min-width: 0; }
+.toast .toast-x { flex: none; }
