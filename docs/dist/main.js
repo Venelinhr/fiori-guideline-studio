@@ -3765,7 +3765,7 @@ async function openVersionMenu(anchor, dir) {
   m.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 260))}px`;
   m.style.top = dir === "down" ? `${r.bottom + 6}px` : "auto";
   m.style.bottom = dir === "up" ? `${window.innerHeight - r.top + 6}px` : "auto";
-  m.replaceChildren(h("div", "mhead", title()), h("div", "mhead muted", "Loading versions\u2026"));
+  m.replaceChildren(h("div", "mhead muted", "Loading versions\u2026"));
   m.hidden = false;
   const [pub, list] = await Promise.all([publishedOf(slug2), versionsOf(slug2)]);
   const item = (text, hash, on) => {
@@ -3778,7 +3778,7 @@ async function openVersionMenu(anchor, dir) {
     });
     return b;
   };
-  m.replaceChildren(h("div", "mhead", title()));
+  m.replaceChildren();
   const rows = [];
   if (pub) rows.push({ v: toBranchVersion(pub), label: "published", hash: `#/${slug2}`, on: !version });
   for (const v of list) rows.push({ v, label: "update", hash: `#/${v}/${slug2}`, on: v === version });

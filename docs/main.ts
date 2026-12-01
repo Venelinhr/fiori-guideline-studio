@@ -1481,10 +1481,10 @@ async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
   m.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 260))}px`;
   m.style.top = dir === "down" ? `${r.bottom + 6}px` : "auto";
   m.style.bottom = dir === "up" ? `${window.innerHeight - r.top + 6}px` : "auto";
-  m.replaceChildren(h("div", "mhead", title()), h("div", "mhead muted", "Loading versions…")); m.hidden = false;
+  m.replaceChildren(h("div", "mhead muted", "Loading versions…")); m.hidden = false;
   const [pub, list] = await Promise.all([publishedOf(slug), versionsOf(slug)]);
   const item = (text: string, hash: string, on: boolean) => { const b = h("button", "", text) as HTMLButtonElement; b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on)); b.addEventListener("click", () => { closeVersionMenu(); location.hash = hash; }); return b; };
-  m.replaceChildren(h("div", "mhead", title()));
+  m.replaceChildren();
   // Every version, the highest number first. The highest one is marked "latest".
   const rows: { v: string; label: string; hash: string; on: boolean }[] = [];
   if (pub) rows.push({ v: toBranchVersion(pub), label: "published", hash: `#/${slug}`, on: !version });

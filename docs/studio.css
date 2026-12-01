@@ -856,3 +856,6 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* Status in the bottom bar: no dot. Assign sits before it. */
 .workbar #status::before { content: none !important; display: none !important; }
 .workbar #assignbtn { margin-right: 4px; }
+
+/* Version and guideline menus: no check icon (the current item is blue) */
+#vermenu button[aria-checked="true"]::after { content: none !important; display: none !important; }
