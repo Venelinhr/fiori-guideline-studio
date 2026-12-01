@@ -14,7 +14,7 @@
           {
             "type": "message-strip",
             "style": "information",
-            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. Learn more.</p>"
+            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines\">Learn more.</a></p>"
           },
           {
             "type": "text",
@@ -1179,11 +1179,21 @@
             "columns": [
               [
                 {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Guidelines"
+                },
+                {
                   "type": "text",
                   "html": "<p><strong>Components</strong></p>\n<p>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;</p>"
                 }
               ],
               [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Implementation"
+                },
                 {
                   "type": "text",
                   "html": "<p><strong>SAPUI5</strong>&lt;Link to SAPUI5 Sample&gt; (samples)<br>&lt;Link to SAPUI5 API&gt; (API reference)</p>\n<p><strong>SAP Web Components</strong><br>&lt;Link to Web Component Documentation&gt;<br>&lt;Link to Web Component Documentation&gt;</p>"
@@ -1191,8 +1201,18 @@
               ],
               [
                 {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Specifications"
+                },
+                {
                   "type": "text",
                   "html": "<p>&lt;Link to visual design spec&gt;<br>(visual design)</p>"
+                },
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "SAP Web UI Kit"
                 },
                 {
                   "type": "text",
@@ -1215,17 +1235,32 @@
             "columns": [
               [
                 {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Guidelines"
+                },
+                {
                   "type": "text",
                   "html": "<p><strong>Components</strong></p>\n<p>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;</p>"
                 }
               ],
               [
                 {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Implementation"
+                },
+                {
                   "type": "text",
                   "html": "<p><strong>SAPUI5</strong>&lt;Link to SAPUI5 Sample&gt; (samples)<br>&lt;Link to SAPUI5 API&gt; (API reference)</p>\n<p><strong>SAP Web Components</strong><br>&lt;Link to Web Component Documentation&gt;<br>&lt;Link to Web Component Documentation&gt;</p>"
                 }
               ],
               [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "UI Kit (Figma)"
+                },
                 {
                   "type": "text",
                   "html": "<p><a href=\"https://www.figma.com/community/file/1494295794601744471\">SAP Fiori for Web UI Kit</a> / &lt;Component&gt;</p>"
