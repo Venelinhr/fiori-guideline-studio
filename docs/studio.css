@@ -829,3 +829,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .toast, .toast.busy, .toast.ok, .toast.err { border: 0; resize: none !important; width: auto; min-width: 0; max-width: min(640px, calc(100vw - 32px)); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 .toast .toast-msg { flex: 0 1 auto; min-width: 0; }
 .toast .toast-x { flex: none; }
+
+/* Guidelines list: tighter columns (version · state · who) */
+.ws .ws-vrow { grid-template-columns: 130px 105px 1fr; gap: 10px; }
+@media (max-width: 900px) { .ws .ws-vrow { grid-template-columns: 1fr; gap: 2px; } }
