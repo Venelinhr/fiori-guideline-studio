@@ -781,4 +781,11 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .hero .hero-info a:hover { text-decoration-thickness: 2px; }
 .ws .ws-h { margin-top: 72px; }
 .ws .ws-cont + .ws-h { margin-top: 40px; }
+
+/* Start screen v2.6: smaller help link, tighter gaps */
 .hero .hero-info, .hero .hero-info a { font-size: 14px; line-height: 20px; font-weight: 400; }
+.ws { gap: 14px; }
+.ws-cont { margin-bottom: 8px; }
+.ws .ws-h { margin-top: 32px; margin-bottom: 0; }
+.ws .ws-cont + .ws-h { margin-top: 20px; }
+.ws-list { padding-bottom: 32px; }
