@@ -1609,7 +1609,11 @@ function showLanding() {
   const uG = selectOf(guidelineOptions(), "l-edit-guide"); uG.value = first;
   const uFrom = h("select") as HTMLSelectElement; uFrom.id = "l-new-from";
   const uV = h("input") as HTMLInputElement; uV.type = "text"; uV.id = "l-new-version"; uV.placeholder = "for example 1.158"; uV.setAttribute("list", "l-versions");
-  const dl = h("datalist") as HTMLDataListElement; dl.id = "l-versions"; void allVersions().then((vs) => vs.forEach((v) => dl.append(new Option(toDisplayVersion(v)))));
+  const dl = h("datalist") as HTMLDataListElement; dl.id = "l-versions"; void allVersions().then((vs) => {
+    vs.forEach((v) => dl.append(new Option(toDisplayVersion(v))));
+    // The suggestion list (and its arrow) shows only when there are other versions to pick.
+    for (const id of ["#l-new-version", "#l-g-version", "#l-i-version"]) { const el = document.querySelector<HTMLInputElement>(id); if (!el) continue; if (vs.length >= 2) el.classList.add("vlist"); else el.removeAttribute("list"); }
+  });
   const setU = () => { void fillVersions(uFrom, uG.value); uV.value = ""; void suggestVersion(uG.value).then((v) => { if (!uV.value) uV.value = v; }); };
   uG.addEventListener("change", setU); setU();
   const uGo = btn("Start update", async () => {

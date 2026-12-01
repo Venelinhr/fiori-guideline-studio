@@ -3963,7 +3963,15 @@ function showLanding() {
   uV.setAttribute("list", "l-versions");
   const dl = h("datalist");
   dl.id = "l-versions";
-  void allVersions().then((vs) => vs.forEach((v) => dl.append(new Option(toDisplayVersion(v)))));
+  void allVersions().then((vs) => {
+    vs.forEach((v) => dl.append(new Option(toDisplayVersion(v))));
+    for (const id of ["#l-new-version", "#l-g-version", "#l-i-version"]) {
+      const el = document.querySelector(id);
+      if (!el) continue;
+      if (vs.length >= 2) el.classList.add("vlist");
+      else el.removeAttribute("list");
+    }
+  });
   const setU = () => {
     void fillVersions(uFrom, uG.value);
     uV.value = "";
