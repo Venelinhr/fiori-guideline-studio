@@ -4,7 +4,7 @@
     "writer": "",
     "editor": ""
   },
-  "status": "designer",
+  "status": "writer",
   "aiDone": [],
   "signoffs": [
     {
@@ -12,6 +12,12 @@
       "name": "Krisi",
       "action": "assign-designer",
       "time": "2026-12-01T19:16:11.055Z"
+    },
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "assign-writer",
+      "time": "2026-12-01T19:28:00.771Z"
     }
   ]
 }
