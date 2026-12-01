@@ -222,7 +222,16 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
   el.classList.toggle("empty", !f.get().trim());
   return el;
 }
-const imgSrc = (b: ImageBlock) => { const p = `content/${slug}/${imageFile(b)}`; return pending.get(p)?.url ?? `${gh.rawBase(branch)}/${p}?t=${imgBust}`; };
+// Pictures saved in this session are shown from this browser until the raw cache has them.
+const recent = new Map<string, string>();
+const imgSrc = (b: ImageBlock) => { const p = `content/${slug}/${imageFile(b)}`; return pending.get(p)?.url ?? recent.get(p) ?? `${gh.rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`; };
+// A picture that the raw cache does not have yet (just saved): read it through the GitHub API once.
+document.addEventListener("error", (e) => {
+  const img = e.target as HTMLImageElement; if (!(img instanceof HTMLImageElement) || img.dataset.fresh) return;
+  const base = gh.rawBase(branch) + "/"; if (!img.src.startsWith(base)) return;
+  img.dataset.fresh = "1"; const path = decodeURIComponent(img.src.slice(base.length).split("?")[0]);
+  void gh.readBinaryFresh(path, branch).then((blob) => { if (blob) { const u = URL.createObjectURL(blob); recent.set(path, u); img.src = u; } });
+}, true);
 // Template parts follow the approved AEM template (design-system-portal_* blocks) and the Figma "Guideline Template" frame.
 const icon = (name: string, w: number, hgt: number, cls = "") => { const i = h("img", cls) as HTMLImageElement; i.src = `./assets/${name}.svg`; i.width = w; i.height = hgt; i.alt = ""; return i; };
 const INFO_TITLE: Record<string, string> = { toptip: "Top Tips", information: "Information", warning: "Warning", guideline: "Guideline", hint: "Hint", changes: "Changes" };
@@ -450,7 +459,7 @@ async function doCommit(message: string): Promise<void> {
   // A new guideline is added to the list of guidelines. It reaches main with the editor's Approve.
   if (mainIndex.length && !mainIndex.some((g) => g.slug === slug)) files.push({ path: "content/index.json", content: JSON.stringify([...mainIndex, { slug, title: title() }], null, 2) + "\n" });
   const r = await gh.commitFiles(target, files, message, baseRef);
-  branch = r.branch; baseRef = gh.MAIN; pending.clear(); dirty = false; store.set(draftKey(), "");
+  branch = r.branch; baseRef = gh.MAIN; for (const [p2, v] of pending) recent.set(p2, v.url); pending.clear(); dirty = false; store.set(draftKey(), "");
   if (newDraft?.slug === slug) newDraft = null;
   const g = guidelines.find((x) => x.slug === slug); if (g) g.draft = false;
   imgBust = Date.now(); logAct("saved");

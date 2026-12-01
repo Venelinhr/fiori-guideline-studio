@@ -172,3 +172,12 @@ export async function taskIssue(title: string, body: string): Promise<{ number: 
 export async function commentIssue(n: number, body: string): Promise<string> {
   const j = await api<any>(`/issues/${n}/comments`, { method: "POST", json: { body } }, true); return j.html_url;
 }
+
+// A file read through the GitHub API (not the raw cache): right after a save, raw.githubusercontent.com can still
+// answer 404 for a few minutes. Used as a fallback for pictures.
+export async function readBinaryFresh(path: string, ref: string): Promise<Blob | undefined> {
+  const tok = getToken(); const headers: Record<string, string> = { accept: "application/vnd.github.raw" };
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  const r = await fetch(`${API}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`, { headers });
+  return r.ok ? r.blob() : undefined;
+}

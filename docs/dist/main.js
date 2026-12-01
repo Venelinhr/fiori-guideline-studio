@@ -764,6 +764,13 @@ async function commentIssue(n, body) {
   const j = await api(`/issues/${n}/comments`, { method: "POST", json: { body } }, true);
   return j.html_url;
 }
+async function readBinaryFresh(path, ref) {
+  const tok = getToken();
+  const headers = { accept: "application/vnd.github.raw" };
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  const r = await fetch(`${API}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`, { headers });
+  return r.ok ? r.blob() : void 0;
+}
 
 // docs/blocks.ts
 var uid = () => Math.random().toString(36).slice(2, 10);
@@ -1447,10 +1454,26 @@ function fieldEl(key, tag, ph = "") {
   el.classList.toggle("empty", !f.get().trim());
   return el;
 }
+var recent = /* @__PURE__ */ new Map();
 var imgSrc = (b) => {
   const p = `content/${slug2}/${imageFile(b)}`;
-  return pending.get(p)?.url ?? `${rawBase(branch)}/${p}?t=${imgBust}`;
+  return pending.get(p)?.url ?? recent.get(p) ?? `${rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`;
 };
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.fresh) return;
+  const base = rawBase(branch) + "/";
+  if (!img.src.startsWith(base)) return;
+  img.dataset.fresh = "1";
+  const path = decodeURIComponent(img.src.slice(base.length).split("?")[0]);
+  void readBinaryFresh(path, branch).then((blob) => {
+    if (blob) {
+      const u = URL.createObjectURL(blob);
+      recent.set(path, u);
+      img.src = u;
+    }
+  });
+}, true);
 var icon = (name, w, hgt, cls = "") => {
   const i = h("img", cls);
   i.src = `./assets/${name}.svg`;
@@ -1891,6 +1914,7 @@ async function doCommit(message) {
   const r = await commitFiles(target, files, message, baseRef);
   branch = r.branch;
   baseRef = MAIN;
+  for (const [p2, v] of pending) recent.set(p2, v.url);
   pending.clear();
   dirty = false;
   store.set(draftKey(), "");
