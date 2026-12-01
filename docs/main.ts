@@ -1388,7 +1388,7 @@ function syncVerChip() {
 }
 function closeVersionMenu() { const m = $("#vermenu"); if (m) m.hidden = true; }
 async function openVersionMenu(anchor: HTMLElement, dir: "up" | "down") {
-  const m = $("#vermenu");
+  const m = $("#vermenu"); m.classList.remove("gmenu");
   if (!m.hidden) { closeVersionMenu(); return; }
   closeRoleMenu();
   const r = anchor.getBoundingClientRect();
@@ -1483,7 +1483,7 @@ function openGuidelinesMenu(anchor: HTMLElement) {
   closeRoleMenu();
   const r = anchor.getBoundingClientRect();
   m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + "px"; m.style.top = r.bottom + 6 + "px"; m.style.bottom = "auto";
-  m.replaceChildren(h("div", "mhead", "All guidelines"));
+  m.replaceChildren(); m.classList.add("gmenu");
   for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
     const b = h("button", "", g.title + (g.draft ? " (new)" : "")) as HTMLButtonElement;
     b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(!onLanding && g.slug === slug));
@@ -1575,7 +1575,7 @@ function showLanding() {
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
-  const info = h("p", "hero-info"); const hl = h("a", "", "Help and manual") as HTMLAnchorElement; hl.href = "./help.html"; hl.target = "_blank"; hl.rel = "noopener"; hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)"; info.append(hl); hero.append(info);
+  const info = h("p", "hero-info"); const hl = h("a") as HTMLAnchorElement; hl.href = "./help.html"; hl.target = "_blank"; hl.rel = "noopener"; hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)"; hl.append(document.createTextNode("Help and manual")); hl.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14)); info.append(hl); hero.append(info);
   $("#onpage-list").replaceChildren();
   const box = $("#content"); box.replaceChildren();
   const ws = h("div", "ws"); box.append(ws);

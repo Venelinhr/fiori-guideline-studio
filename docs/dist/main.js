@@ -3585,6 +3585,7 @@ function closeVersionMenu() {
 }
 async function openVersionMenu(anchor, dir) {
   const m = $("#vermenu");
+  m.classList.remove("gmenu");
   if (!m.hidden) {
     closeVersionMenu();
     return;
@@ -3718,7 +3719,8 @@ function openGuidelinesMenu(anchor) {
   m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + "px";
   m.style.top = r.bottom + 6 + "px";
   m.style.bottom = "auto";
-  m.replaceChildren(h("div", "mhead", "All guidelines"));
+  m.replaceChildren();
+  m.classList.add("gmenu");
   for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
     const b = h("button", "", g.title + (g.draft ? " (new)" : ""));
     b.setAttribute("role", "menuitemradio");
@@ -3870,11 +3872,13 @@ function showLanding() {
   hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
   const info = h("p", "hero-info");
-  const hl = h("a", "", "Help and manual");
+  const hl = h("a");
   hl.href = "./help.html";
   hl.target = "_blank";
   hl.rel = "noopener";
   hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)";
+  hl.append(document.createTextNode("Help and manual"));
+  hl.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14));
   info.append(hl);
   hero.append(info);
   $("#onpage-list").replaceChildren();

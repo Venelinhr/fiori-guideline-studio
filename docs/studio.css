@@ -789,3 +789,12 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws .ws-h { margin-top: 32px; margin-bottom: 0; }
 .ws .ws-cont + .ws-h { margin-top: 20px; }
 .ws-list { padding-bottom: 32px; }
+
+/* v2.7: help link with hover arrow, smaller guideline menu */
+.hero .hero-info a { text-decoration: none; display: inline-flex; align-items: center; gap: 3px; font-weight: 400; }
+.hero .hero-info a svg { opacity: 0; transition: opacity .12s; }
+.hero .hero-info a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.hero .hero-info a:hover svg, .hero .hero-info a:focus-visible svg { opacity: 1; }
+#vermenu.gmenu { min-width: 190px; padding: 4px; }
+#vermenu.gmenu button { padding: 5px 10px; font: 400 14px/20px var(--font); }
+#vermenu.gmenu button[aria-checked="true"] { font-weight: 600; }
