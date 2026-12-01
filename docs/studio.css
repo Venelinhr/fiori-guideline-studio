@@ -694,3 +694,22 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws a.ws-go { color: #fff; }
 .ws a.ws-open { color: var(--link); }
 .ws a.ws-go:hover { background: #0057d2; }
+
+/* Start screen v2.1: full width, plain version and status, arrow link */
+.ws { width: calc(100vw - 168px); max-width: none; }
+.ws-vrow { grid-template-columns: 180px 200px 1fr auto; }
+.ws-ver { font: 600 14px var(--font); color: var(--grey9); }
+.ws-stat { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--grey8); }
+.ws-stat b { font-weight: 600; }
+.ws-stat.now b { color: var(--amber); }
+.ws-stat.pub b { font-weight: 400; color: var(--grey8); }
+.ws-stat.done { color: var(--do); }
+.ws-stat.done b { font-weight: 700; color: var(--do); }
+.ws a.ws-open { border: 0; background: none; padding: 4px; border-radius: 6px; color: var(--link); display: inline-flex; }
+.ws a.ws-open:hover { background: #eaf3fb; }
+@media (max-width: 900px) { .ws { width: calc(100vw - 48px); } .ws-vrow { grid-template-columns: 1fr auto; } }
+.ws ul.ws-list, .ws ul.ws-v { padding: 0; margin: 0; list-style: none; }
+.ws ul.ws-list > li, .ws ul.ws-v > li { margin: 0; padding-left: 0; }
+.ws ul.ws-list > li.ws-g { padding: 12px 16px; }
+.ws, .ws-list, .ws-g { box-sizing: border-box; }
+.ws-list { width: 100%; }

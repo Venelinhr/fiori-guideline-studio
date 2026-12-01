@@ -1057,6 +1057,7 @@ var P = {
   alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
   userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
   minus: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  arrowUpRight: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
   newfile: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>',
   import: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
@@ -3814,16 +3815,8 @@ var stageOf = (st) => {
   const raw = st.status ?? "draft";
   return LEGACY[raw] ?? raw;
 };
-var STEPS = ["Design", "Writer", "Editor", "AEM"];
-var stepAt = (st) => ({ draft: 0, designer: 0, writer: 1, editor: 2, approved: 3, uploaded: 4 })[st] ?? 0;
 var roleOfStage = (st) => st === "writer" ? "writer" : st === "editor" || st === "approved" ? "editor" : st === "uploaded" ? "" : "designer";
 var nameOfRole = (st, role) => st.team?.[role] || "";
-function tracker(st) {
-  const t = h("span", "ws-track"), at = st === "published" ? 5 : stepAt(st);
-  STEPS.forEach((n, i) => t.append(h("span", "ws-step " + (i < at ? "done" : i === at ? "now" : "todo"), n)));
-  t.title = st === "published" ? "Published on the portal" : `Now: ${STATUS[st] ?? st}`;
-  return t;
-}
 async function pool(items, n, fn) {
   const q = [...items];
   await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => {
@@ -4189,10 +4182,16 @@ function showLanding() {
     const r = h("li", "ws-vrow");
     r.dataset.kind = o.kind;
     r.dataset.mine = o.mine ? "1" : "";
-    const tag = h("span", "vpill " + (o.kind === "pub" ? "pub" : "upd"), o.label), who = h("span", "ws-who muted", o.who);
-    const go = h("a", "ws-open", o.kind === "pub" ? "Open" : o.mine ? "Continue" : "Open");
+    const done = o.stage === "approved" || o.stage === "uploaded";
+    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"));
+    stat.innerHTML = done ? `${svg("checkCircle", 18)}<b>${o.stage === "uploaded" ? "In AEM" : "Approved"}</b>` : `<b>${o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage}</b>`;
+    const who = h("span", "ws-who muted", o.who);
+    const go = h("a", "ws-open");
     go.href = o.href;
-    r.append(tag, tracker(o.stage), who, go);
+    go.innerHTML = svg("arrowUpRight", 20);
+    go.title = o.mine ? "Continue" : "Open";
+    go.setAttribute("aria-label", `${o.mine ? "Continue" : "Open"} ${o.label}`);
+    r.append(h("span", "ws-ver", o.label), stat, who, go);
     li.querySelector(".ws-v").append(r);
   };
   const apply = () => {
@@ -4231,13 +4230,13 @@ function showLanding() {
       li.querySelector(".ws-v").replaceChildren();
       vs.forEach((v, i) => {
         const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
-        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: st === "uploaded" ? "in AEM" : `${STATUS[st] ?? st}${nameOfRole(sts[i], r) ? " \xB7 " + nameOfRole(sts[i], r) : ""}`, mine });
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: nameOfRole(sts[i], r), mine });
         if (mine && cont.dataset.mine !== "1") {
           cont.dataset.mine = "1";
           showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` });
         }
       });
-      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "on the portal", mine: false });
+      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "", mine: false });
       if (!li.querySelector(".ws-vrow")) li.querySelector(".ws-v").append(h("li", "ws-load muted", "No version yet"));
       li.dataset.loaded = "1";
       apply();

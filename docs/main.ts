@@ -1699,9 +1699,12 @@ function showLanding() {
   }
   const addRow = (li: HTMLElement, o: { kind: "pub" | "wip"; label: string; href: string; stage: Stage | "published"; who: string; mine: boolean }) => {
     const r = h("li", "ws-vrow"); r.dataset.kind = o.kind; r.dataset.mine = o.mine ? "1" : "";
-    const tag = h("span", "vpill " + (o.kind === "pub" ? "pub" : "upd"), o.label), who = h("span", "ws-who muted", o.who);
-    const go = h("a", "ws-open", o.kind === "pub" ? "Open" : o.mine ? "Continue" : "Open") as HTMLAnchorElement; go.href = o.href;
-    r.append(tag, tracker(o.stage), who, go); li.querySelector(".ws-v")!.append(r);
+    const done = o.stage === "approved" || o.stage === "uploaded";
+    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"));
+    stat.innerHTML = done ? `${svg("checkCircle", 18)}<b>${o.stage === "uploaded" ? "In AEM" : "Approved"}</b>` : `<b>${o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage}</b>`;
+    const who = h("span", "ws-who muted", o.who);
+    const go = h("a", "ws-open") as HTMLAnchorElement; go.href = o.href; go.innerHTML = svg("arrowUpRight", 20); go.title = o.mine ? "Continue" : "Open"; go.setAttribute("aria-label", `${o.mine ? "Continue" : "Open"} ${o.label}`);
+    r.append(h("span", "ws-ver", o.label), stat, who, go); li.querySelector(".ws-v")!.append(r);
   };
   const apply = () => {
     fb.forEach((c, k) => c.classList.toggle("on", k === filter));
@@ -1726,10 +1729,10 @@ function showLanding() {
       li.querySelector(".ws-v")!.replaceChildren();
       vs.forEach((v, i) => {
         const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
-        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: st === "uploaded" ? "in AEM" : `${STATUS[st] ?? st}${nameOfRole(sts[i], r) ? " · " + nameOfRole(sts[i], r) : ""}`, mine });
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: nameOfRole(sts[i], r), mine });
         if (mine && cont.dataset.mine !== "1") { cont.dataset.mine = "1"; showCont({ title: `${g.title} · ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} · ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` }); }
       });
-      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "on the portal", mine: false });
+      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "", mine: false });
       if (!li.querySelector(".ws-vrow")) li.querySelector(".ws-v")!.append(h("li", "ws-load muted", "No version yet"));
       li.dataset.loaded = "1"; apply();
     });
