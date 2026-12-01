@@ -2703,6 +2703,16 @@ $("#checkbadge").addEventListener("click", () => {
 });
 $("#drawerBtn").addEventListener("click", () => document.body.classList.toggle("drawer-open"));
 $("#drawerClose").addEventListener("click", () => document.body.classList.remove("drawer-open"));
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() !== "p" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest?.("[contenteditable=true], input, textarea, select, dialog")) return;
+  if (onLanding) return;
+  e.preventDefault();
+  document.body.classList.toggle("drawer-open");
+  if (document.body.classList.contains("drawer-open")) renderSide();
+  schedulePlace();
+});
 $("#hints").addEventListener("change", (e) => document.body.classList.toggle("no-hints", !e.target.checked));
 $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]");
