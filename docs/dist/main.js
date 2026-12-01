@@ -3816,7 +3816,6 @@ var stageOf = (st) => {
   return LEGACY[raw] ?? raw;
 };
 var roleOfStage = (st) => st === "writer" ? "writer" : st === "editor" || st === "approved" ? "editor" : st === "uploaded" ? "" : "designer";
-var nameOfRole = (st, role) => st.team?.[role] || "";
 async function pool(items, n, fn) {
   const q = [...items];
   await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => {
@@ -3992,19 +3991,24 @@ function showLanding() {
     if (!gV.value) gV.value = v;
   });
   let mode = "blank";
-  const chips = h("div", "ws-chips");
+  const opts = h("div", "ws-opts");
   const copyBox = h("div", "ws-sub");
   copyBox.hidden = true;
-  [["blank", "Guideline template"], ["copy", "Copy another guideline"]].forEach(([val, text], i) => {
-    const c = h("button", "ws-chip" + (i ? "" : " on"), text);
-    c.type = "button";
-    c.dataset.mode = val;
-    c.addEventListener("click", () => {
+  [["blank", "Guideline template", "The sections every guideline needs, empty."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]].forEach(([val, text, hint], i) => {
+    const l = h("label", "ws-opt");
+    const r = h("input");
+    r.type = "radio";
+    r.name = "l-g-mode";
+    r.value = val;
+    r.checked = i === 0;
+    r.addEventListener("change", () => {
       mode = val;
-      chips.querySelectorAll(".ws-chip").forEach((x) => x.classList.toggle("on", x === c));
       copyBox.hidden = val !== "copy";
     });
-    chips.append(c);
+    const t = h("span", "ws-opt-t");
+    t.append(h("b", "", text), h("span", "muted", hint));
+    l.append(r, t);
+    opts.append(l);
   });
   const cG = selectOf(guidelineOptions(), "l-copy-guide");
   cG.value = first;
@@ -4023,7 +4027,7 @@ function showLanding() {
   }, "go");
   const nRow = h("div", "ws-row");
   nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
-  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), chips, copyBox, nGo);
+  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
   const pi = panel("import");
   const files = [];
   const list = h("ul", "filelist"), check = h("ul", "ws-check");
@@ -4163,15 +4167,11 @@ function showLanding() {
     r.dataset.kind = o.kind;
     r.dataset.mine = o.mine ? "1" : "";
     const done = o.stage === "approved" || o.stage === "uploaded";
-    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"));
-    stat.innerHTML = done ? `${svg("checkCircle", 18)}<b>${o.stage === "uploaded" ? "In AEM" : "Approved"}</b>` : `<b>${o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage}</b>`;
-    const who = h("span", "ws-who muted", o.who);
-    const go = h("a", "ws-open");
-    go.href = o.href;
-    go.innerHTML = svg("arrowUpRight", 20);
-    go.title = o.mine ? "Continue" : "Open";
-    go.setAttribute("aria-label", `${o.mine ? "Continue" : "Open"} ${o.label}`);
-    r.append(h("span", "ws-ver", o.label), stat, who, go);
+    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
+    const ver = h("a", "ws-ver", o.label);
+    ver.href = o.href;
+    ver.title = o.mine ? "Continue" : "Open";
+    r.append(ver, stat, h("span", "ws-who muted", o.who));
     li.querySelector(".ws-v").append(r);
   };
   const apply = () => {
@@ -4210,7 +4210,7 @@ function showLanding() {
       li.querySelector(".ws-v").replaceChildren();
       vs.forEach((v, i) => {
         const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
-        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: nameOfRole(sts[i], r), mine });
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: ((l) => l ? `${st === "approved" || st === "uploaded" ? "by" : "sent by"} ${l.name}` : "")((sts[i].signoffs ?? []).slice(-1)[0]), mine });
         if (mine && cont.dataset.mine !== "1") {
           cont.dataset.mine = "1";
           showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` });

@@ -1625,10 +1625,11 @@ function showLanding() {
   const gSlug = h("input") as HTMLInputElement; gSlug.type = "text"; gSlug.id = "l-g-slug"; gSlug.placeholder = "rating-indicator"; let slugTouched = false;
   gName.addEventListener("input", () => { if (!slugTouched) gSlug.value = slugOf(gName.value); }); gSlug.addEventListener("input", () => { slugTouched = true; });
   const gV = h("input") as HTMLInputElement; gV.type = "text"; gV.id = "l-g-version"; gV.placeholder = "for example 1.158"; gV.setAttribute("list", "l-versions"); void suggestVersion("").then((v) => { if (!gV.value) gV.value = v; });
-  let mode: "blank" | "copy" = "blank"; const chips = h("div", "ws-chips"); const copyBox = h("div", "ws-sub"); copyBox.hidden = true;
-  ([["blank", "Guideline template"], ["copy", "Copy another guideline"]] as const).forEach(([val, text], i) => {
-    const c = h("button", "ws-chip" + (i ? "" : " on"), text) as HTMLButtonElement; c.type = "button"; c.dataset.mode = val;
-    c.addEventListener("click", () => { mode = val; chips.querySelectorAll(".ws-chip").forEach((x) => x.classList.toggle("on", x === c)); copyBox.hidden = val !== "copy"; }); chips.append(c);
+  let mode: "blank" | "copy" = "blank"; const opts = h("div", "ws-opts"); const copyBox = h("div", "ws-sub"); copyBox.hidden = true;
+  ([["blank", "Guideline template", "The sections every guideline needs, empty."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]] as const).forEach(([val, text, hint], i) => {
+    const l = h("label", "ws-opt"); const r = h("input") as HTMLInputElement; r.type = "radio"; r.name = "l-g-mode"; r.value = val; r.checked = i === 0;
+    r.addEventListener("change", () => { mode = val; copyBox.hidden = val !== "copy"; });
+    const t = h("span", "ws-opt-t"); t.append(h("b", "", text), h("span", "muted", hint)); l.append(r, t); opts.append(l);
   });
   const cG = selectOf(guidelineOptions(), "l-copy-guide"); cG.value = first; const cV = h("select") as HTMLSelectElement; cV.id = "l-copy-version";
   cG.addEventListener("change", () => fillVersions(cV, cG.value)); void fillVersions(cV, first); copyBox.append(labelled("Copy this guideline", cG), labelled("Version", cV));
@@ -1639,7 +1640,7 @@ function showLanding() {
     } catch (e) { toast((e as Error).message, "err"); }
   }, "go");
   const nRow = h("div", "ws-row"); nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
-  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), chips, copyBox, nGo);
+  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
 
   // 3. Import: one drop zone, a short check, then open.
   const pi = panel("import");
@@ -1690,11 +1691,9 @@ function showLanding() {
   const addRow = (li: HTMLElement, o: { kind: "pub" | "wip"; label: string; href: string; stage: Stage | "published"; who: string; mine: boolean }) => {
     const r = h("li", "ws-vrow"); r.dataset.kind = o.kind; r.dataset.mine = o.mine ? "1" : "";
     const done = o.stage === "approved" || o.stage === "uploaded";
-    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"));
-    stat.innerHTML = done ? `${svg("checkCircle", 18)}<b>${o.stage === "uploaded" ? "In AEM" : "Approved"}</b>` : `<b>${o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage}</b>`;
-    const who = h("span", "ws-who muted", o.who);
-    const go = h("a", "ws-open") as HTMLAnchorElement; go.href = o.href; go.innerHTML = svg("arrowUpRight", 20); go.title = o.mine ? "Continue" : "Open"; go.setAttribute("aria-label", `${o.mine ? "Continue" : "Open"} ${o.label}`);
-    r.append(h("span", "ws-ver", o.label), stat, who, go); li.querySelector(".ws-v")!.append(r);
+    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
+    const ver = h("a", "ws-ver", o.label) as HTMLAnchorElement; ver.href = o.href; ver.title = o.mine ? "Continue" : "Open";
+    r.append(ver, stat, h("span", "ws-who muted", o.who)); li.querySelector(".ws-v")!.append(r);
   };
   const apply = () => {
     fb.forEach((c, k) => c.classList.toggle("on", k === filter));
@@ -1719,7 +1718,7 @@ function showLanding() {
       li.querySelector(".ws-v")!.replaceChildren();
       vs.forEach((v, i) => {
         const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
-        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: nameOfRole(sts[i], r), mine });
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: ((l) => (l ? `${st === "approved" || st === "uploaded" ? "by" : "sent by"} ${l.name}` : ""))((sts[i].signoffs ?? []).slice(-1)[0]), mine });
         if (mine && cont.dataset.mine !== "1") { cont.dataset.mine = "1"; showCont({ title: `${g.title} · ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} · ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` }); }
       });
       if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "", mine: false });
