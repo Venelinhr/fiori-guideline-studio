@@ -1804,7 +1804,7 @@ function showLanding() {
     ul.querySelectorAll<HTMLElement>(":scope > li").forEach((li) => {
       const hit = !q || (li.dataset.name ?? "").includes(q); let shown = 0;
       li.querySelectorAll<HTMLElement>(".ws-vrow").forEach((r) => {
-        const k = r.dataset.kind!, mine = !!r.dataset.mine; if (hit) { const sg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage!; sc[sg] = (sc[sg] ?? 0) + 1; if (mine) n.mine++; if (k === "wip") n.wip++; if (k === "pub") n.pub++; }
+        const k0 = r.dataset.kind!, mine = !!r.dataset.mine; const finished = r.dataset.stage === "approved" || r.dataset.stage === "uploaded"; const k = k0 === "wip" && finished ? "done" : k0; /* In progress: work that is not approved yet */ if (hit) { const sg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage!; sc[sg] = (sc[sg] ?? 0) + 1; if (mine) n.mine++; if (k === "wip") n.wip++; if (k === "pub") n.pub++; }
         const stg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage; const on = filter === "all" || (filter === "mine" && mine) || (filter === "wip" && k === "wip") || (filter === "pub" && k === "pub") || (filter === "st:" + stg); r.hidden = !on; if (on) shown++;
       });
       const vis = [...li.querySelectorAll<HTMLElement>(".ws-vrow")].filter((r) => !r.hidden); li.querySelectorAll(".ws-vrow").forEach((r) => r.classList.remove("last")); vis[vis.length - 1]?.classList.add("last");

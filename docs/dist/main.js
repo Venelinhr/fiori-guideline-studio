@@ -4396,7 +4396,9 @@ function showLanding() {
       const hit = !q || (li.dataset.name ?? "").includes(q);
       let shown = 0;
       li.querySelectorAll(".ws-vrow").forEach((r) => {
-        const k = r.dataset.kind, mine = !!r.dataset.mine;
+        const k0 = r.dataset.kind, mine = !!r.dataset.mine;
+        const finished = r.dataset.stage === "approved" || r.dataset.stage === "uploaded";
+        const k = k0 === "wip" && finished ? "done" : k0;
         if (hit) {
           const sg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage;
           sc[sg] = (sc[sg] ?? 0) + 1;
