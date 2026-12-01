@@ -3703,7 +3703,15 @@ function renderImagePanel(p) {
   open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
-  p.append(altL, alt, cnt, capL, cap, acts);
+  const folder = h("a", "ifolder");
+  folder.href = `https://github.com/${REPO}/tree/${encodeURI(branch)}/content/${slug2}/images`;
+  folder.target = "_blank";
+  folder.rel = "noopener";
+  folder.innerHTML = `<span>Images folder on GitHub</span>${svg("external", 14)}`;
+  folder.title = `content/${slug2}/images on ${branch}`;
+  const where = h("p", "iwhere");
+  where.append(folder, h("span", "muted", ` \xB7 ${branch === MAIN ? "published" : toDisplayVersion(version)} \xB7 content/${slug2}/images`));
+  p.append(altL, alt, cnt, capL, cap, acts, where);
 }
 var DEFAULT_NAMES = { designer: "Veni", writer: "Alex", editor: "Krisi" };
 var namesByRole = () => {

@@ -867,3 +867,9 @@ button.dangerfill:hover { background: #8f0000 !important; }
 @media (prefers-reduced-motion: reduce) { .blkchip.appear, .blkbar.appear { animation: none; } .blkchip.glide, .blkbar.glide { transition: none; } }
 /* Guideline title in the header: regular weight */
 .hero h1[data-key] { font-weight: 400; }
+
+/* Image panel: link to the guideline's images folder on GitHub */
+.iwhere { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; }
+.iwhere a.ifolder { display: inline-flex; align-items: center; gap: 4px; color: var(--link); font-weight: 600; text-decoration: none; }
+.iwhere a.ifolder:hover { text-decoration: underline; }
+.iwhere .muted { color: var(--grey8); overflow-wrap: anywhere; }

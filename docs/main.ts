@@ -1437,7 +1437,11 @@ function renderImagePanel(p: HTMLElement) {
   const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
-  p.append(altL, alt, cnt, capL, cap, acts); void size; // no size choice: the picture keeps the template's size
+  // All pictures of this guideline and version, in their folder on GitHub.
+  const folder = h("a", "ifolder") as HTMLAnchorElement; folder.href = `https://github.com/${gh.REPO}/tree/${encodeURI(branch)}/content/${slug}/images`; folder.target = "_blank"; folder.rel = "noopener";
+  folder.innerHTML = `<span>Images folder on GitHub</span>${svg("external", 14)}`; folder.title = `content/${slug}/images on ${branch}`;
+  const where = h("p", "iwhere"); where.append(folder, h("span", "muted", ` · ${branch === gh.MAIN ? "published" : toDisplayVersion(version)} · content/${slug}/images`));
+  p.append(altL, alt, cnt, capL, cap, acts, where); void size; // no size choice: the picture keeps the template's size
 }
 // One name per role. The box shows the name of the role you are in.
 const DEFAULT_NAMES: Record<string, string> = { designer: "Veni", writer: "Alex", editor: "Krisi" };
