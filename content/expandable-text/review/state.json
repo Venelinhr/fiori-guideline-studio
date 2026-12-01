@@ -4,6 +4,14 @@
     "writer": "",
     "editor": ""
   },
-  "status": "draft",
-  "aiDone": []
+  "status": "designer",
+  "aiDone": [],
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-designer",
+      "time": "2026-12-01T19:16:11.055Z"
+    }
+  ]
 }
