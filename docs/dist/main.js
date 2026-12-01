@@ -1983,7 +1983,7 @@ var btn = (text, fn, cls = "small") => {
 function renderSide() {
   flag();
   const ch = changesVsBaseline();
-  const counts = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [approvedAt() ? review.history.filter((x) => x.time > approvedAt()).length : ch.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
+  const counts = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll("#tabs button").forEach((b) => {
     const id = b.dataset.tab;
     b.classList.toggle("on", id === tab);
@@ -2044,31 +2044,47 @@ function renderSide() {
   }
   if (tab === "changes") {
     const at = approvedAt();
-    if (at) {
-      const after = review.history.filter((x) => x.time > at).slice().reverse();
-      const s = h("div", "sum");
-      s.append(h("strong", "", `${after.length} change${after.length === 1 ? "" : "s"} after approval`), h("span", "muted", `approved ${when(at)}`));
-      p.append(s);
-      if (!after.length) p.append(h("p", "muted", "No changes since the approval."));
-      for (const x of after) {
-        const f = F.get(x.key);
-        const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
-        const c = card([h("strong", "", x.label), `changed by ${x.author}`, `\xB7 ${when(x.time)}`], body, x.key);
-        c.append(h("p", "muted", "Old text: " + (x.kind === "image" ? "(picture)" : toText(x.old, f?.kind ?? "plain") || "(empty)")));
-        p.append(c);
+    const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
+    const s = h("div", "sum");
+    s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} \xB7 ${F.get(selKey)?.section ?? ""}` : `${list.length} change${list.length === 1 ? "" : "s"}`));
+    if (selKey) s.append(btn("Show all", () => {
+      selKey = "";
+      flag();
+      renderSide();
+    }));
+    else if (at) s.append(h("span", "muted", `approved ${when(at)}`));
+    p.append(s);
+    if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
+    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
+    for (const x of list) {
+      const f = F.get(x.key);
+      const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+      const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`, at && x.time > at ? "\xB7 after approval" : ""], body, x.key);
+      if (x.kind === "image" && x.old) {
+        const a = h("a", "", "See the old picture");
+        a.href = x.old;
+        a.target = "_blank";
+        c.append(a);
+      } else if (f && x.kind !== "image" && x.kind !== "structure" && f.get() !== x.old && !locked()) {
+        const r = h("div", "row");
+        r.append(btn("Bring this old wording back", () => {
+          const cur = f.get();
+          f.set(x.old);
+          log(f, cur, x.old, "restore");
+          changed(f.key);
+        }));
+        c.append(r);
       }
-    } else {
-      const s = h("div", "sum");
-      s.append(h("strong", "", `${ch.length} changed`), h("span", "muted", "compared with the last published version in git. Suggestions wait in the Suggestions tab until the text is approved."));
-      p.append(s);
-      if (!baseline) p.append(h("p", "muted", "No earlier version to compare with."));
-      if (ch.length) p.append(h("h5", "", "Changed in the article"));
+      p.append(c);
+    }
+    if (!selKey && ch.length) {
+      p.append(h("h5", "", "Different from the published version"));
       for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
     }
   }
   if (tab === "history") {
     const s0 = h("div", "sum");
-    s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Waiting for the designer. Changes go to the Changes tab after approval."));
+    s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Wording proposed by the UX writer. The designer accepts or rejects it."));
     p.append(s0);
     for (const sg of opens()) {
       const f = F.get(sg.key);
@@ -2082,37 +2098,11 @@ function renderSide() {
     }
     if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
     p.append(h("h5", "", "Decided"));
-    const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
-    const s = h("div", "sum");
-    s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} \xB7 ${F.get(selKey)?.section ?? ""}` : "All changes"));
-    if (selKey) s.append(btn("Show all", () => {
-      selKey = "";
-      flag();
-      renderSide();
-    }));
-    p.append(s);
-    if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
-    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
-    for (const x of list) {
-      const f = F.get(x.key);
-      const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
-      const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`], body, x.key);
-      if (x.kind === "image" && x.old) {
-        const a = h("a", "", "See the old picture");
-        a.href = x.old;
-        a.target = "_blank";
-        c.append(a);
-      } else if (f && x.kind !== "image" && f.get() !== x.old && !locked()) {
-        const r = h("div", "row");
-        r.append(btn("Bring this old wording back", () => {
-          const cur = f.get();
-          f.set(x.old);
-          log(f, cur, x.old, "restore");
-          changed(f.key);
-        }));
-        c.append(r);
-      }
-      p.append(c);
+    const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
+    if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
+    for (const sg of dec) {
+      const f = F.get(sg.key);
+      p.append(card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.status} by ${sg.by ?? "?"}`, `\xB7 ${when(sg.byTime ?? sg.time)}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key));
     }
   }
   if (tab === "aem") renderAem(p);
@@ -2358,10 +2348,10 @@ function renderBar() {
   const cl = $("#commitlink");
   if (!cl.querySelector("svg")) {
     cl.innerHTML = svg("history", 20);
-    cl.setAttribute("aria-label", "History: all commits on GitHub");
+    cl.setAttribute("aria-label", "Saved versions (commits) on GitHub");
   }
   cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
-  cl.title = `History: all saved changes (commits) on ${branch}`;
+  cl.title = `Saved versions (commits) on ${branch}`;
   const TN = { designer: "designer", writer: "UX writer", editor: "editor" };
   const nm = (r) => {
     const n2 = review.state.team?.[r];
@@ -2426,7 +2416,7 @@ page.addEventListener("focusin", (e) => {
   selKey = el.dataset.key;
   typingOrig.delete(selKey);
   flag();
-  if (tab === "history") renderSide();
+  if (tab === "changes") renderSide();
 });
 page.addEventListener("focusout", (e) => {
   const el = e.target.closest("[data-key][contenteditable=true]");
