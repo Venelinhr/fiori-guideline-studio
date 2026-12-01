@@ -798,3 +798,5 @@ button.dangerfill:hover { background: #8f0000 !important; }
 #vermenu.gmenu { min-width: 190px; padding: 4px; }
 #vermenu.gmenu button { padding: 5px 10px; font: 400 14px/20px var(--font); }
 #vermenu.gmenu button[aria-checked="true"] { font-weight: 600; }
+.aem-line a { text-decoration: none; }
+.aem-line a:hover { text-decoration: underline; }

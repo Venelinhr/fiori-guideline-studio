@@ -582,30 +582,15 @@ function renderSide() {
     p.append(h("p", "muted", "Preview only. Jira is not connected yet. The GitHub pull request is the record for now."));
   }
 }
-// Final check: rules and writing patterns, run by GitHub after the editor approves. Upload to AEM waits for it.
-function renderFinalCheck(p: HTMLElement, ready: boolean) {
-  p.append(h("h5", "", "Final check before AEM"));
-  if (!ready) { p.append(h("p", "muted", "Runs by itself after the editor clicks Approve. It checks the rules, wording, full stops, commas, alt text and links.")); return; }
-  const fc = finalCheck, wrap = h("div", "fc");
-  const say = (icon: string, text: string) => wrap.append(h("p", "", `${icon} ${text}`));
-  if (!fc || fc.state === "none" || fc.state === "pending") say("⏳", "Running. This takes about a minute.");
-  else if (fc.state === "success") say("✅", `Passed. ${fc.description}`);
-  else if (fc.state === "failure") say("❌", `Not passed. ${fc.description}`);
-  else say("⚠️", `Could not read the result. ${fc.description}`);
-  if (fc?.url) { const a = h("a", "", "Open the full report ↗") as HTMLAnchorElement; a.href = fc.url; a.target = "_blank"; a.rel = "noopener"; wrap.append(a); }
-  const again = h("button", "small", "Refresh"); again.addEventListener("click", () => { finalCheck = null; renderSide(); refreshFinalCheck(); }); wrap.append(again);
-  if (fc?.state === "failure") wrap.append(h("p", "muted", "Fix the problems yourself, or click Send back to designer. You can also skip the check if you checked the article by hand: you are asked before the upload."));
-  p.append(wrap);
-}
 // The AEM tab: where the approved article goes, and the approved files to take there.
 function renderAem(p: HTMLElement) {
   const stage = ((review.state.status as Stage | undefined) ?? "draft");
   const ready = stage === "approved" || stage === "uploaded";
-  const base = store.get("aem:base"), section = store.get("aem:section") || "ui-elements";
   const link = (text: string, href: string) => { const a = h("a", "", text) as HTMLAnchorElement; a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
   const line = (...n: Node[]) => { const d = h("div", "aem-line"); d.append(...n); return d; };
-  p.append(h("h5", "", "Status"), h("p", "", ready ? "✅ Approved in GitHub. Ready for AEM." : `Not ready yet. The article is "${STATUS[stage]}". The editor approves first.`));
-  renderFinalCheck(p, ready);
+  p.append(h("h5", "", "Status"), h("p", "", ready ? "Approved in GitHub. Ready for AEM." : `Not ready yet. The article is "${STATUS[stage]}". The editor approves first.`));
+  // The final check runs by itself after Approve. One line is enough here.
+  if (ready) { const fc = finalCheck; const t = !fc || fc.state === "none" || fc.state === "pending" ? "Final check is running." : fc.state === "success" ? "Final check passed." : fc.state === "failure" ? `Final check did not pass. ${fc.description}` : "Final check: no result."; const q = h("p", "muted", t); if (fc?.url && fc.state === "failure") { q.append(" "); q.append(link("Report", fc.url)); } p.append(q); }
   // The push: two links to copy into the AEM connector (Chrome extension), then Compare and Apply there.
   p.append(h("h5", "", "Send to AEM (the editor)"));
   const rawMain = `https://raw.githubusercontent.com/${gh.REPO}/${gh.MAIN}/content/${slug}/guideline.json`;
@@ -617,28 +602,12 @@ function renderAem(p: HTMLElement) {
   };
   const targetIn = h("input", "jirakey") as HTMLInputElement; targetIn.placeholder = "AEM page to overwrite: paste its link once"; targetIn.value = target;
   targetIn.addEventListener("change", () => { store.set("aem:target", targetIn.value.trim()); renderSide(); });
-  p.append(h("p", "muted", ready ? "Open the AEM connector in Chrome. Paste these two links. Click Compare with Dry run on. Check the plan. Then turn Dry run off and click Apply." : "Approve first. The link below reads main. Until the editor approves, main still has the old text."),
+  p.append(h("p", "muted", ready ? "Paste both links in the AEM connector (Chrome extension), then click Compare and Apply." : "Approve first. The editor sends it to AEM after that."),
     copyRow("1. Source: the approved article in GitHub", rawMain, false), copyRow("2. Target: the AEM page that will be overwritten", target, !/^https:\/\//.test(target)), targetIn);
-  p.append(h("p", "muted", "The AEM connector saves a backup of the target page before any real write. The source stays read-only."));
-  p.append(h("h5", "", "Where it goes in AEM (new page path)"));
-  const baseIn = h("input", "jirakey") as HTMLInputElement; baseIn.placeholder = "AEM folder link of the guidelines (paste once)"; baseIn.value = base;
-  baseIn.addEventListener("change", () => { store.set("aem:base", baseIn.value.trim()); renderSide(); });
-  const secIn = h("input", "jirakey") as HTMLInputElement; secIn.placeholder = "Section folder, for example ui-elements"; secIn.value = section;
-  secIn.addEventListener("change", () => { store.set("aem:section", secIn.value.trim() || "ui-elements"); renderSide(); });
-  p.append(baseIn, secIn);
-  if (!version) p.append(h("p", "muted", "Set the version in the bar first, for example v1-157."));
-  else {
-    const path = `${version}/${section}/${slug}`;
-    p.append(h("p", "", `AEM page: ${path}`));
-    if (/^https:\/\//.test(base)) p.append(link("Open this place in AEM ↗", `${base.replace(/\/+$/, "")}/${path}`));
-    else p.append(h("p", "muted", "Paste the AEM folder link above to get a link to this place."));
-  }
   p.append(h("h5", "", "Approved content in GitHub (main)"));
   const rawBase = `https://raw.githubusercontent.com/${gh.REPO}/${gh.MAIN}/content/${slug}`;
-  p.append(line(link("Content (guideline.json) ↗", `${rawBase}/guideline.json`)), line(link("Text (guideline.md) ↗", `${rawBase}/guideline.md`)),
-    line(link("Images folder ↗", `https://github.com/${gh.REPO}/tree/${gh.MAIN}/content/${slug}/images`)));
-  p.append(h("h5", "", "Upload to AEM"));
-  p.append(h("p", "muted", "When the page is in AEM, click Mark uploaded to AEM in the bar."));
+  p.append(line(link("Content (guideline.json)", `${rawBase}/guideline.json`)), line(link("Text (guideline.md)", `${rawBase}/guideline.md`)),
+    line(link("Images folder", `https://github.com/${gh.REPO}/tree/${gh.MAIN}/content/${slug}/images`)));
 }
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 function report(): string {
