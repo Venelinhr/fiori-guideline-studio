@@ -1450,7 +1450,7 @@ var icon = (name, w, hgt, cls = "") => {
 };
 var INFO_TITLE = { toptip: "Top Tips", information: "Information", warning: "Warning", guideline: "Guideline", hint: "Hint", changes: "Changes" };
 function badgeEl(raw) {
-  const m = raw.replace(/<[^>]+>/g, "").trim().match(/^:badge,([^:]*):$/);
+  const m = raw.replace(/<[^>]+>/g, "").replace(/&nbsp;|\u00a0/gi, " ").trim().match(/^:badge,([^:]*):$/);
   if (!m) return null;
   const parts = m[1].split(",").map((x) => x.trim());
   const label = parts[parts.length - 1];

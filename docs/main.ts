@@ -228,7 +228,7 @@ const icon = (name: string, w: number, hgt: number, cls = "") => { const i = h("
 const INFO_TITLE: Record<string, string> = { toptip: "Top Tips", information: "Information", warning: "Warning", guideline: "Guideline", hint: "Hint", changes: "Changes" };
 // AEM table badge token, for example ":badge, info, large, _, SAPUI5:". Shown as the template's Tag, not as text.
 function badgeEl(raw: string): HTMLElement | null {
-  const m = raw.replace(/<[^>]+>/g, "").trim().match(/^:badge,([^:]*):$/); if (!m) return null;
+  const m = raw.replace(/<[^>]+>/g, "").replace(/&nbsp;|\u00a0/gi, " ").trim().match(/^:badge,([^:]*):$/); if (!m) return null;
   const parts = m[1].split(",").map((x) => x.trim()); const label = parts[parts.length - 1];
   const kind = /sapui5/i.test(label) ? "blue" : /figma/i.test(label) ? "white" : "grey";
   const t = h("span", `tag ${kind}`, label); t.title = "Library tag (fixed by the template)"; return t;
