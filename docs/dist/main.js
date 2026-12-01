@@ -2055,10 +2055,10 @@ function renderSide() {
     else if (at) s.append(h("span", "muted", `approved ${when(at)}`));
     p.append(s);
     if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
-    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
+    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by", assign: "assigned by" };
     for (const x of list) {
       const f = F.get(x.key);
-      const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+      const body = x.kind === "assign" ? document.createTextNode(`${x.old} \u2192 ${x.new}`) : x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
       const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`, at && x.time > at ? "\xB7 after approval" : ""], body, x.key);
       if (x.kind === "image" && x.old) {
         const a = h("a", "", "See the old picture");
@@ -2267,7 +2267,7 @@ async function sign(action, status) {
   try {
     (review.state.signoffs ??= []).push({ role: $("#role").value, name: who, action, time: now() });
     review.state.status = status;
-    const said = { sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+    const said = { "assign-designer": "assigned to designer", "assign-writer": "assigned to UX writer", "assign-editor": "assigned to editor", "assign-back": "taken back", sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
     await commitVersion(`${title()}: ${said[action] ?? action} by ${who}`);
     if (action === "approved") {
       const lc = review.state.lastCheck;
@@ -2299,7 +2299,7 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
     finalCheck2 = null;
     pollFinalCheck();
   }
-  const handoff = status === "editor" || status === "approved" || status === "uploaded";
+  const handoff = (status === "editor" || status === "approved" || status === "uploaded") && action !== "assign-back";
   if (handoff) {
     tab = status === "approved" ? "aem" : "jira";
     document.body.classList.add("drawer-open");
@@ -2307,10 +2307,72 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
   renderPage();
   renderSide();
   renderBar();
-  if (status === "editor" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
+  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
     tab = "jira";
     renderSide();
   }).catch(() => void 0);
+}
+var STAGE_OF_ROLE = { designer: "designer", writer: "writer", editor: "editor" };
+var amenu = h("div", "rolemenu amenu");
+amenu.hidden = true;
+amenu.setAttribute("role", "menu");
+document.body.append(amenu);
+document.addEventListener("click", (e) => {
+  if (!amenu.hidden && !e.target.closest(".amenu, .assign")) amenu.hidden = true;
+});
+function openAssignMenu(anchor) {
+  if (!amenu.hidden) {
+    amenu.hidden = true;
+    return;
+  }
+  const mine = $("#role").value;
+  amenu.replaceChildren(h("div", "mhead", "Assign to"));
+  for (const r2 of ["designer", "writer", "editor"].filter((x) => x !== mine)) {
+    const b = h("button", "", ROLE_NAMES[r2]);
+    b.setAttribute("role", "menuitem");
+    b.addEventListener("click", () => {
+      amenu.hidden = true;
+      void assignTo(r2, false);
+    });
+    amenu.append(b);
+  }
+  amenu.append(h("hr"));
+  const back = h("button", "", "Back to me");
+  back.setAttribute("role", "menuitem");
+  back.title = `The task comes back to you (${ROLE_NAMES[mine]})`;
+  back.addEventListener("click", () => {
+    amenu.hidden = true;
+    void assignTo(mine, true);
+  });
+  amenu.append(back);
+  const r = anchor.getBoundingClientRect();
+  amenu.style.position = "fixed";
+  amenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px";
+  amenu.style.bottom = innerHeight - r.top + 6 + "px";
+  amenu.style.right = "auto";
+  amenu.style.top = "auto";
+  amenu.hidden = false;
+  amenu.querySelector("button")?.focus();
+}
+async function assignTo(role, back) {
+  const to = STAGE_OF_ROLE[role];
+  const prev = review.state.status ?? "draft";
+  if (prev === to || (LEGACY[prev] ?? prev) === to) {
+    toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok");
+    return;
+  }
+  if (role === "editor" && !back && opens().length) {
+    toast("Open suggestions wait for the designer. Decide them first, then assign to the editor.", "err");
+    return;
+  }
+  const entry = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
+  review.history.push(entry);
+  await sign(back ? "assign-back" : `assign-${role}`, to);
+  if (review.state.status !== to) {
+    review.history = review.history.filter((x) => x !== entry);
+    return;
+  }
+  toast(back ? `Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.` : `Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub.`, "ok");
 }
 function renderBar() {
   syncVerChip();
@@ -2390,6 +2452,12 @@ function renderBar() {
     add("Mark uploaded to AEM", async () => {
       if (await gateOk()) sign("uploaded", "uploaded");
     }, "primary");
+  }
+  if (version && !locked()) {
+    const asg = btn("Assign \u25BE", () => openAssignMenu(asg), "assign");
+    asg.title = "Assign this version to a role, or take it back";
+    asg.setAttribute("aria-haspopup", "true");
+    a.append(asg);
   }
   if (role === "editor" && version) {
     const del = btn("Delete", async () => {

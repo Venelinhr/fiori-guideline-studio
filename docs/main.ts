@@ -14,7 +14,7 @@ import { patternFindings } from "../checks/rules";
 type Kind = "html" | "inline" | "plain";
 interface Field { key: string; kind: Kind; label: string; section: string; where: string; get(): string; set(v: string): void }
 interface Sug { id: string; key: string; label: string; section: string; old: string; new: string; author: string; time: string; status: "open" | "accepted" | "rejected"; by?: string; byTime?: string }
-interface Hist { key: string; label: string; section: string; old: string; new: string; author: string; time: string; kind: "edit" | "suggestion" | "fix" | "restore" | "image" | "structure"; acceptedBy?: string }
+interface Hist { key: string; label: string; section: string; old: string; new: string; author: string; time: string; kind: "edit" | "suggestion" | "fix" | "restore" | "image" | "structure" | "assign"; acceptedBy?: string }
 interface Sign { role: string; name: string; action: string; time: string }
 type Stage = "draft" | "writer" | "designer" | "editor" | "approved" | "uploaded";
 interface State { dismissed?: { by: string; role: string; time: string }; aiDone?: string[]; status?: Stage; lastCheck?: { by: string; role: string; time: string; errors: number; hints: number; fixes: number; copilot: string; skipped?: boolean; ai?: { errors: number; hints: number; model: string; time: string } }; jira?: string; signoffs?: Sign[]; pr?: { number: number; url: string }; team?: { designer: string; writer: string; editor: string } }
@@ -553,9 +553,9 @@ function renderSide() {
     const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
     const s = h("div", "sum"); s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} · ${F.get(selKey)?.section ?? ""}` : `${list.length} change${list.length === 1 ? "" : "s"}`)); if (selKey) s.append(btn("Show all", () => { selKey = ""; flag(); renderSide(); })); else if (at) s.append(h("span", "muted", `approved ${when(at)}`)); p.append(s);
     if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
-    const W: Record<string, string> = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by" };
+    const W: Record<string, string> = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by", assign: "assigned by" };
     for (const x of list) {
-      const f = F.get(x.key); const body = x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+      const f = F.get(x.key); const body = x.kind === "assign" ? document.createTextNode(`${x.old} → ${x.new}`) : x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
       const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `· accepted by ${x.acceptedBy}` : "", `· ${when(x.time)}`, at && x.time > at ? "· after approval" : ""], body, x.key);
       if (x.kind === "image" && x.old) { const a = h("a", "", "See the old picture") as HTMLAnchorElement; a.href = x.old; a.target = "_blank"; c.append(a); }
       else if (f && x.kind !== "image" && x.kind !== "structure" && f.get() !== x.old && !locked()) { const r = h("div", "row"); r.append(btn("Bring this old wording back", () => { const cur = f.get(); f.set(x.old); log(f, cur, x.old, "restore"); changed(f.key); })); c.append(r); }
@@ -679,7 +679,7 @@ async function sign(action: string, status: Stage) {
     (review.state.signoffs ??= []).push({ role: $<HTMLSelectElement>("#role").value, name: who, action, time: now() });
     review.state.status = status;
     // Before the editor approves, every send is a commit on the version branch. Nothing else.
-    const said: Record<string, string> = { sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+    const said: Record<string, string> = { "assign-designer": "assigned to designer", "assign-writer": "assigned to UX writer", "assign-editor": "assigned to editor", "assign-back": "taken back", sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
     await commitVersion(`${title()}: ${said[action] ?? action} by ${who}`);
     // The editor's Approve is the decision. It opens the pull request (if there is none) and merges it to main.
     if (action === "approved") {
@@ -701,12 +701,39 @@ async function sign(action: string, status: Stage) {
   if (status === "approved") { finalCheck = null; pollFinalCheck(); }
   // Back and forth between the designer and the UX writer needs no Jira comment: only a short confirmation.
   // The Jira text and the AEM block open only at the real hand-offs: to the editor, approved, uploaded.
-  const handoff = status === "editor" || status === "approved" || status === "uploaded";
+  const handoff = (status === "editor" || status === "approved" || status === "uploaded") && action !== "assign-back";
   if (handoff) { tab = status === "approved" ? "aem" : "jira"; document.body.classList.add("drawer-open"); }
   else toast(`${status === "writer" ? "Sent to the UX writer" : "Sent to the designer"}. Saved to GitHub. No Jira comment needed yet.`, "ok");
   renderPage(); renderSide(); renderBar();
   // Sent to the editor: the check runs by itself when none ran after the last change.
-  if (status === "editor" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => { tab = "jira"; renderSide(); }).catch(() => undefined);
+  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => { tab = "jira"; renderSide(); }).catch(() => undefined);
+}
+// ---------- assign ----------
+const STAGE_OF_ROLE: Record<string, Stage> = { designer: "designer", writer: "writer", editor: "editor" };
+const amenu = h("div", "rolemenu amenu"); amenu.hidden = true; amenu.setAttribute("role", "menu"); document.body.append(amenu);
+document.addEventListener("click", (e) => { if (!amenu.hidden && !(e.target as HTMLElement).closest(".amenu, .assign")) amenu.hidden = true; });
+function openAssignMenu(anchor: HTMLElement) {
+  if (!amenu.hidden) { amenu.hidden = true; return; }
+  const mine = $<HTMLSelectElement>("#role").value;
+  amenu.replaceChildren(h("div", "mhead", "Assign to"));
+  for (const r of ["designer", "writer", "editor"].filter((x) => x !== mine)) {
+    const b = h("button", "", ROLE_NAMES[r]) as HTMLButtonElement; b.setAttribute("role", "menuitem"); b.addEventListener("click", () => { amenu.hidden = true; void assignTo(r, false); }); amenu.append(b);
+  }
+  amenu.append(h("hr"));
+  const back = h("button", "", "Back to me") as HTMLButtonElement; back.setAttribute("role", "menuitem"); back.title = `The task comes back to you (${ROLE_NAMES[mine]})`;
+  back.addEventListener("click", () => { amenu.hidden = true; void assignTo(mine, true); }); amenu.append(back);
+  const r = anchor.getBoundingClientRect(); amenu.style.position = "fixed"; amenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px"; amenu.style.bottom = innerHeight - r.top + 6 + "px"; amenu.style.right = "auto"; amenu.style.top = "auto";
+  amenu.hidden = false; (amenu.querySelector("button") as HTMLButtonElement | null)?.focus();
+}
+async function assignTo(role: string, back: boolean) {
+  const to = STAGE_OF_ROLE[role]; const prev = (review.state.status ?? "draft") as Stage;
+  if (prev === to || (LEGACY[prev] ?? prev) === to) { toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok"); return; }
+  if (role === "editor" && !back && opens().length) { toast("Open suggestions wait for the designer. Decide them first, then assign to the editor.", "err"); return; }
+  const entry: Hist = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
+  review.history.push(entry);
+  await sign(back ? "assign-back" : `assign-${role}`, to);
+  if (review.state.status !== to) { review.history = review.history.filter((x) => x !== entry); return; } // the save failed: no History entry
+  toast(back ? `Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.` : `Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub.`, "ok");
 }
 function renderBar() {
   syncVerChip();
@@ -754,6 +781,10 @@ function renderBar() {
     const fc = finalCheck?.state;
     if (fc === "failure") add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Mark uploaded to AEM", async () => { if (await gateOk()) sign("uploaded", "uploaded"); }, "primary");
+  }
+  // Assign: hand the version to another role, or take it back. Each step is a commit and a History entry.
+  if (version && !locked()) {
+    const asg = btn("Assign ▾", () => openAssignMenu(asg), "assign"); asg.title = "Assign this version to a role, or take it back"; asg.setAttribute("aria-haspopup", "true"); a.append(asg);
   }
   // Editor only: a version is deleted on GitHub (delete its branch). Ask first, then open the branches page.
   if (role === "editor" && version) {

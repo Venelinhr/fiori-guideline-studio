@@ -841,3 +841,8 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* Message boxes: regular weight, one step smaller (14px), for all messages */
 .toast, .toast .toast-msg, .toast a, .toast .toast-x { font-weight: 400 !important; font-size: 14px !important; line-height: 20px; }
 .toast a { font-weight: 400 !important; }
+
+/* Assign menu (bottom bar) */
+.amenu { min-width: 170px; }
+.amenu .mhead { font: 700 12px var(--font); color: var(--grey8); padding: 4px 12px; }
+.amenu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
