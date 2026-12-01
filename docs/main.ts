@@ -793,6 +793,7 @@ function renderBar() {
   const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
   const TN: Record<string, string> = { designer: "designer", writer: "UX writer", editor: "editor" };
   const nm = (r: string) => { const n = (review.state.team as any)?.[r]; return n ? `${n} (${TN[r]})` : TN[r]; };
+  document.querySelector("#assignbtn")?.remove();
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
   // Flow: designer <-> UX writer as often as needed -> either sends to the editor -> the editor reviews, fixes it or sends it back -> Approve -> upload to AEM.
@@ -819,7 +820,7 @@ function renderBar() {
   }
   // Assign: hand the version to another role, or take it back. Each step is a commit and a History entry.
   if (version && !locked()) {
-    const asg = btn("Assign ▾", () => openAssignMenu(asg), "assign"); asg.title = "Assign this version to a role, or take it back"; asg.setAttribute("aria-haspopup", "true"); a.append(asg);
+    const asg = btn("Assign ▾", () => openAssignMenu(asg), "assign"); asg.id = "assignbtn"; asg.title = "Assign this version to a role, or take it back"; asg.setAttribute("aria-haspopup", "true"); $("#status").before(asg);
   }
   // Editor only: a version is deleted on GitHub (delete its branch). Ask first, then open the branches page.
   if (role === "editor" && version) {

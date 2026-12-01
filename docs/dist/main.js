@@ -2463,6 +2463,7 @@ function renderBar() {
     const n2 = review.state.team?.[r];
     return n2 ? `${n2} (${TN[r]})` : TN[r];
   };
+  document.querySelector("#assignbtn")?.remove();
   const a = $("#actions");
   a.replaceChildren();
   const add = (text, fn, cls, off = "") => {
@@ -2499,9 +2500,10 @@ function renderBar() {
   }
   if (version && !locked()) {
     const asg = btn("Assign \u25BE", () => openAssignMenu(asg), "assign");
+    asg.id = "assignbtn";
     asg.title = "Assign this version to a role, or take it back";
     asg.setAttribute("aria-haspopup", "true");
-    a.append(asg);
+    $("#status").before(asg);
   }
   if (role === "editor" && version) {
     const del = btn("Delete", async () => {

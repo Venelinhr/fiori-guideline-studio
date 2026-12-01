@@ -852,3 +852,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .amenu button { border: 0 !important; border-radius: 6px; background: none !important; padding: 8px 12px; font: 500 15px/20px var(--font); color: var(--text); text-align: left; box-shadow: none; }
 .amenu button:hover, .amenu button:focus-visible { background: #eaecee !important; outline: none; }
 .amenu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }
+
+/* Status in the bottom bar: no dot. Assign sits before it. */
+.workbar #status::before { content: none !important; display: none !important; }
+.workbar #assignbtn { margin-right: 4px; }
