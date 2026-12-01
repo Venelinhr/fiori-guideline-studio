@@ -1219,6 +1219,7 @@ var model;
 var baseline = null;
 var rules2;
 var review = { suggestions: [], history: [], state: {} };
+var checkFilter = "";
 var F = /* @__PURE__ */ new Map();
 var findings = [];
 var tab = store.get("tab") || "checks";
@@ -1994,7 +1995,21 @@ function renderSide() {
     const order = { error: 0, warning: 1, info: 2 };
     const lc = review.state.lastCheck;
     renderAi(p);
-    for (const f of [...findings].sort((a, b) => order[a.severity] - order[b.severity])) {
+    const kinds = [["error", "Fix"], ["warning", "Look"], ["info", "Note"]];
+    const pills = h("div", "fpills");
+    for (const [sev, t] of kinds) {
+      const n = findings.filter((f) => f.severity === sev).length;
+      const b = h("button", `fpill ${sev}${checkFilter === sev ? " on" : ""}`, `${t} \xB7 ${n}`);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(checkFilter === sev));
+      b.addEventListener("click", () => {
+        checkFilter = checkFilter === sev ? "" : sev;
+        renderSide();
+      });
+      pills.append(b);
+    }
+    p.append(pills);
+    for (const f of [...findings].filter((x) => !checkFilter || x.severity === checkFilter).sort((a, b) => order[a.severity] - order[b.severity])) {
       const keys = keysAt(f);
       const c = card([h("span", `sev ${f.severity}`, f.severity === "error" ? "Fix" : f.severity === "warning" ? "Look" : "Note"), f.where], document.createTextNode(f.message + (f.suggestion ? `
 \u2192 ${f.suggestion}` : "")), keys[0]);

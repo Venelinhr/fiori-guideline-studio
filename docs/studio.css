@@ -807,3 +807,16 @@ button.dangerfill:hover { background: #8f0000 !important; }
 
 .sug textarea.sug-edit { width: 100%; box-sizing: border-box; border: 1px solid #f0c36d; border-radius: 6px; background: #fff; padding: 6px 8px; font: inherit; line-height: inherit; color: var(--text); resize: none; overflow: hidden; display: block; }
 .sug textarea.sug-edit:focus { outline: 2px solid #0070f2; outline-offset: 0; }
+
+/* Checks: quick filter by type */
+.fpills { display: flex; gap: 6px; margin: 8px 0 12px; flex-wrap: wrap; }
+.fpill { border: 1px solid #bcc3ca; background: #fff; border-radius: 999px; padding: 2px 10px; font: 600 12px var(--font); color: var(--grey9); cursor: pointer; }
+.fpill:hover { border-color: #0070f2; }
+.fpill.on { background: #0070f2; border-color: #0070f2; color: #fff; }
+
+/* Suggestion buttons (Edit, Cancel, Save, Accept, Reject): hover and keyboard focus */
+.sug button { transition: background .12s, border-color .12s; }
+.sug button:hover { background: #eaf3fb; border-color: #0070f2; }
+.sug button:active { background: #d1efff; }
+.sug button.ok:hover { background: #0f6b2a; border-color: #0f6b2a; color: #fff; }
+.sug button:focus-visible { outline: 2px solid #0070f2; outline-offset: 2px; }

@@ -96,6 +96,7 @@ const JIRA_BASE = "https://jira.tools.sap/browse";
 const JIRA_KEY = /[A-Za-z][A-Za-z0-9]+-\d+/;
 let slug = "", model: GuidelineModel, baseline: GuidelineModel | null = null, rules: Rules;
 let review: { suggestions: Sug[]; history: Hist[]; state: State } = { suggestions: [], history: [], state: {} };
+let checkFilter = "";
 let F = new Map<string, Field>(), findings: Finding[] = [], tab = store.get("tab") || "checks", selKey = "", before = "", imgBust = Date.now();
 
 // Rules and writing checks. The same code runs in GitHub Actions as the final check.
@@ -524,7 +525,12 @@ function renderSide() {
     const order = { error: 0, warning: 1, info: 2 };
     const lc = review.state.lastCheck;
     renderAi(p);
-    for (const f of [...findings].sort((a, b) => order[a.severity] - order[b.severity])) {
+    // Quick filter by type: Fix, Look, Note. Click again to show all.
+    const kinds: [string, string][] = [["error", "Fix"], ["warning", "Look"], ["info", "Note"]];
+    const pills = h("div", "fpills");
+    for (const [sev, t] of kinds) { const n = findings.filter((f) => f.severity === sev).length; const b = h("button", `fpill ${sev}${checkFilter === sev ? " on" : ""}`, `${t} · ${n}`) as HTMLButtonElement; b.type = "button"; b.setAttribute("aria-pressed", String(checkFilter === sev)); b.addEventListener("click", () => { checkFilter = checkFilter === sev ? "" : sev; renderSide(); }); pills.append(b); }
+    p.append(pills);
+    for (const f of [...findings].filter((x) => !checkFilter || x.severity === checkFilter).sort((a, b) => order[a.severity] - order[b.severity])) {
       const keys = keysAt(f); const c = card([h("span", `sev ${f.severity}`, f.severity === "error" ? "Fix" : f.severity === "warning" ? "Look" : "Note"), f.where], document.createTextNode(f.message + (f.suggestion ? `\n→ ${f.suggestion}` : "")), keys[0]);
       if (fixOf(f) && keys.length && !locked()) { const r = h("div", "row"); r.append(btn(suggesting() ? "Suggest this fix" : "Fix", () => applyFix(f), "small primary")); c.append(r); }
       p.append(c);
