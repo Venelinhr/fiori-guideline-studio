@@ -4375,7 +4375,7 @@ async function createGuideline(o) {
   if (!name) throw new Error("Type the name of the guideline.");
   const s = slugOf(o.slug || name);
   if (!s) throw new Error("Type a short name with letters or numbers.");
-  if (guidelines.some((g) => g.slug === s)) throw new Error(`A guideline "${s}" exists already. Use "Prepare a new version" for it, or pick another name.`);
+  if (guidelines.some((g) => g.slug === s)) throw new Error(`A guideline "${s}" exists already. To make the next version of it, use "Update a guideline". For a separate new guideline, type another name and address.`);
   model2.component = s;
   model2.pageTitle = name;
   const notes = [];
