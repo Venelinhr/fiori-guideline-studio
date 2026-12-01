@@ -1,1 +1,52 @@
-[]
+[
+  {
+    "key": "s0b2:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "made an image small",
+    "author": "Veni",
+    "time": "2026-12-01T21:36:06.955Z",
+    "kind": "structure"
+  },
+  {
+    "key": "s0b2:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "made an image wide",
+    "author": "Veni",
+    "time": "2026-12-01T21:36:07.638Z",
+    "kind": "structure"
+  },
+  {
+    "key": "s0b2:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "made an image small",
+    "author": "Veni",
+    "time": "2026-12-01T21:36:08.626Z",
+    "kind": "structure"
+  },
+  {
+    "key": "s0b2:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "made an image wide",
+    "author": "Veni",
+    "time": "2026-12-01T21:36:09.229Z",
+    "kind": "structure"
+  },
+  {
+    "key": "s0b2:caption",
+    "label": "Image",
+    "section": "Intro",
+    "old": "https://raw.githubusercontent.com/Venelinhr/fiori-guideline-studio/v1-159/test/content/test/images/01-intro.png",
+    "new": "01-intro.png",
+    "author": "Veni",
+    "time": "2026-12-01T21:38:43.376Z",
+    "kind": "image"
+  }
+]
