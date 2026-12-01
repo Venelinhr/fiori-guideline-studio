@@ -5035,4 +5035,5 @@ async function load(s, v = "", allowStart = false, from = "") {
   $("#name").value = shownName(role);
   await addBranchGuidelines();
   route();
+  document.body.classList.add("loaded");
 })();

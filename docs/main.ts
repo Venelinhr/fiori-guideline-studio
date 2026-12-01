@@ -2202,4 +2202,6 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   await addBranchGuidelines(); // new guidelines that exist only on a version branch
   // The bare address opens the start screen. An address with a guideline opens it.
   route();
+  // Shown only now: the page and its "On this page" list are ready.
+  document.body.classList.add("loaded");
 })();

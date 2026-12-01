@@ -873,3 +873,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .iwhere a.ifolder { display: inline-flex; align-items: center; gap: 4px; color: var(--link); font-weight: 600; text-decoration: none; }
 .iwhere a.ifolder:hover { text-decoration: underline; }
 .iwhere .muted { color: var(--grey8); overflow-wrap: anywhere; }
+
+/* "On this page": hidden until the page is loaded, and when there is nothing in it (start screen) */
+body:not(.loaded) .onpage { visibility: hidden; }
+.onpage:has(#onpage-list:empty) { visibility: hidden; }
