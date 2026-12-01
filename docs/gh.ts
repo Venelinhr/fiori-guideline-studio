@@ -160,3 +160,15 @@ export function toBase64(buf: ArrayBuffer): string {
   let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
   return btoa(s);
 }
+
+// Task notices: one open issue per version. A comment that @mentions the receiver makes GitHub send them an email.
+export async function taskIssue(title: string, body: string): Promise<{ number: number; url: string }> {
+  const list = await api<any[]>(`/issues?state=open&per_page=100`, {}, true);
+  const hit = list.find((i) => i.title === title && !i.pull_request);
+  if (hit) return { number: hit.number, url: hit.html_url };
+  const j = await api<any>(`/issues`, { method: "POST", json: { title, body } }, true);
+  return { number: j.number, url: j.html_url };
+}
+export async function commentIssue(n: number, body: string): Promise<string> {
+  const j = await api<any>(`/issues/${n}/comments`, { method: "POST", json: { body } }, true); return j.html_url;
+}

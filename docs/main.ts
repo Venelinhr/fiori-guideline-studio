@@ -715,7 +715,7 @@ document.addEventListener("click", (e) => { if (!amenu.hidden && !(e.target as H
 function openAssignMenu(anchor: HTMLElement) {
   if (!amenu.hidden) { amenu.hidden = true; return; }
   const mine = $<HTMLSelectElement>("#role").value;
-  amenu.replaceChildren(h("div", "mhead", "Assign to"));
+  amenu.replaceChildren();
   for (const r of ["designer", "writer", "editor"].filter((x) => x !== mine)) {
     const b = h("button", "", ROLE_NAMES[r]) as HTMLButtonElement; b.setAttribute("role", "menuitem"); b.addEventListener("click", () => { amenu.hidden = true; void assignTo(r, false); }); amenu.append(b);
   }
@@ -728,12 +728,43 @@ function openAssignMenu(anchor: HTMLElement) {
 async function assignTo(role: string, back: boolean) {
   const to = STAGE_OF_ROLE[role]; const prev = (review.state.status ?? "draft") as Stage;
   if (prev === to || (LEGACY[prev] ?? prev) === to) { toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok"); return; }
-  if (role === "editor" && !back && opens().length) { toast("Open suggestions wait for the designer. Decide them first, then assign to the editor.", "err"); return; }
   const entry: Hist = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
   review.history.push(entry);
   await sign(back ? "assign-back" : `assign-${role}`, to);
   if (review.state.status !== to) { review.history = review.history.filter((x) => x !== entry); return; } // the save failed: no History entry
-  toast(back ? `Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.` : `Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub.`, "ok");
+  if (back) { toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok"); return; }
+  const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("Email") ? "ok" : "err");
+}
+// The email to the receiver: a comment on the version's task issue that @mentions them. GitHub sends the email.
+// Who gets it: content/team.json on main, for example { "writer": ["github-login"] }.
+async function notifyAssignee(role: string, from: string, toStatus: string): Promise<string> {
+  try {
+    const team = await fetch(`${gh.rawBase(gh.MAIN)}/content/team.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const logins: string[] = ((team as any)[role] ?? []).filter((x: string) => /^[A-Za-z0-9-]+$/.test(x));
+    if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
+    const link = `${location.origin}${location.pathname}#/${version}/${slug}`;
+    const issue = await gh.taskIssue(`${title()} ${toDisplayVersion(version)} · tasks`, `Hand-offs for **${title()}** version ${toDisplayVersion(version)}. Open it in Guideline Studio: ${link}`);
+    const lastEdit = [...review.history].reverse().find((x) => x.kind !== "assign");
+    const lc = review.state.lastCheck;
+    const body = [
+      `${logins.map((l) => "@" + l).join(" ")} **${title()} ${toDisplayVersion(version)}** is assigned to you as **${ROLE_NAMES[role]}**.`,
+      ``,
+      `- **From:** ${me()} (${ROLE_NAMES[$<HTMLSelectElement>("#role").value] ?? ""})`,
+      `- **What:** ${from} → ${toStatus}`,
+      `- **Open it:** ${link}`,
+      ``,
+      `**Summary**`,
+      `- Changes in this version: ${review.history.filter((x) => x.kind !== "assign").length}${lastEdit ? ` (last: ${lastEdit.label} in ${lastEdit.section || "the page"}, by ${lastEdit.author})` : ""}`,
+      `- Open suggestions: ${opens().length}`,
+      `- Check: ${lc ? `run by ${lc.by} on ${when(lc.time)}, ${lcErr(lc)} errors` : "not run yet"}`,
+    ].join("\n");
+    await gh.commentIssue(issue.number, body);
+    return `Email sent to ${logins.join(", ")} (GitHub notice).`;
+  } catch (e) {
+    const m = (e as Error).message; const hint = /not accessible|403|Resource/i.test(m) ? " Add Issues: Read and write to your GitHub token." : "";
+    return `No email: ${m}.${hint}`;
+  }
 }
 function renderBar() {
   syncVerChip();

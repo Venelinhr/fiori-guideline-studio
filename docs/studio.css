@@ -846,3 +846,9 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .amenu { min-width: 170px; }
 .amenu .mhead { font: 700 12px var(--font); color: var(--grey8); padding: 4px 12px; }
 .amenu hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
+
+/* Assign menu: same look as the version menu */
+.amenu { padding: 6px; min-width: 220px; gap: 0; }
+.amenu button { border: 0 !important; border-radius: 6px; background: none !important; padding: 8px 12px; font: 500 15px/20px var(--font); color: var(--text); text-align: left; box-shadow: none; }
+.amenu button:hover, .amenu button:focus-visible { background: #eaecee !important; outline: none; }
+.amenu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }

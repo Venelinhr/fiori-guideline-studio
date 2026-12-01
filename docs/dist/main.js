@@ -753,6 +753,17 @@ function toBase64(buf) {
   for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
   return btoa(s);
 }
+async function taskIssue(title2, body) {
+  const list = await api(`/issues?state=open&per_page=100`, {}, true);
+  const hit = list.find((i) => i.title === title2 && !i.pull_request);
+  if (hit) return { number: hit.number, url: hit.html_url };
+  const j = await api(`/issues`, { method: "POST", json: { title: title2, body } }, true);
+  return { number: j.number, url: j.html_url };
+}
+async function commentIssue(n, body) {
+  const j = await api(`/issues/${n}/comments`, { method: "POST", json: { body } }, true);
+  return j.html_url;
+}
 
 // docs/blocks.ts
 var uid = () => Math.random().toString(36).slice(2, 10);
@@ -2326,7 +2337,7 @@ function openAssignMenu(anchor) {
     return;
   }
   const mine = $("#role").value;
-  amenu.replaceChildren(h("div", "mhead", "Assign to"));
+  amenu.replaceChildren();
   for (const r2 of ["designer", "writer", "editor"].filter((x) => x !== mine)) {
     const b = h("button", "", ROLE_NAMES[r2]);
     b.setAttribute("role", "menuitem");
@@ -2361,10 +2372,6 @@ async function assignTo(role, back) {
     toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok");
     return;
   }
-  if (role === "editor" && !back && opens().length) {
-    toast("Open suggestions wait for the designer. Decide them first, then assign to the editor.", "err");
-    return;
-  }
   const entry = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
   review.history.push(entry);
   await sign(back ? "assign-back" : `assign-${role}`, to);
@@ -2372,7 +2379,41 @@ async function assignTo(role, back) {
     review.history = review.history.filter((x) => x !== entry);
     return;
   }
-  toast(back ? `Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.` : `Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub.`, "ok");
+  if (back) {
+    toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok");
+    return;
+  }
+  const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("Email") ? "ok" : "err");
+}
+async function notifyAssignee(role, from, toStatus) {
+  try {
+    const team = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+    const logins = (team[role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+    if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
+    const link = `${location.origin}${location.pathname}#/${version}/${slug2}`;
+    const issue = await taskIssue(`${title()} ${toDisplayVersion(version)} \xB7 tasks`, `Hand-offs for **${title()}** version ${toDisplayVersion(version)}. Open it in Guideline Studio: ${link}`);
+    const lastEdit2 = [...review.history].reverse().find((x) => x.kind !== "assign");
+    const lc = review.state.lastCheck;
+    const body = [
+      `${logins.map((l) => "@" + l).join(" ")} **${title()} ${toDisplayVersion(version)}** is assigned to you as **${ROLE_NAMES[role]}**.`,
+      ``,
+      `- **From:** ${me()} (${ROLE_NAMES[$("#role").value] ?? ""})`,
+      `- **What:** ${from} \u2192 ${toStatus}`,
+      `- **Open it:** ${link}`,
+      ``,
+      `**Summary**`,
+      `- Changes in this version: ${review.history.filter((x) => x.kind !== "assign").length}${lastEdit2 ? ` (last: ${lastEdit2.label} in ${lastEdit2.section || "the page"}, by ${lastEdit2.author})` : ""}`,
+      `- Open suggestions: ${opens().length}`,
+      `- Check: ${lc ? `run by ${lc.by} on ${when(lc.time)}, ${lcErr(lc)} errors` : "not run yet"}`
+    ].join("\n");
+    await commentIssue(issue.number, body);
+    return `Email sent to ${logins.join(", ")} (GitHub notice).`;
+  } catch (e) {
+    const m = e.message;
+    const hint = /not accessible|403|Resource/i.test(m) ? " Add Issues: Read and write to your GitHub token." : "";
+    return `No email: ${m}.${hint}`;
+  }
 }
 function renderBar() {
   syncVerChip();
