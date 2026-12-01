@@ -3707,7 +3707,7 @@ function renderImagePanel(p) {
   folder.href = `https://github.com/${REPO}/tree/${encodeURI(branch)}/content/${slug2}/images`;
   folder.target = "_blank";
   folder.rel = "noopener";
-  folder.innerHTML = `<span>Images folder on GitHub</span>${svg("external", 14)}`;
+  folder.innerHTML = `<span>Image asset</span>${svg("external", 14)}`;
   folder.title = `content/${slug2}/images on ${branch}`;
   const where = h("p", "iwhere");
   where.append(folder, h("span", "muted", ` \xB7 ${branch === MAIN ? "published" : toDisplayVersion(version)} \xB7 content/${slug2}/images`));
