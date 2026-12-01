@@ -29,7 +29,7 @@ ${"#".repeat(Number(n))} ${t.replace(/<[^>]+>/g, "").trim()}
   return decode(h2).split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 var cell = (s) => htmlToMd(s).replace(/\n+/g, " ").replace(/\|/g, "\\|");
-var imageFile = (b) => `images/${slug(b.figmaName ?? b.ref)}.png`;
+var imageFile = (b) => b.file ? `images/${b.file}` : `images/${slug(b.figmaName ?? b.ref)}.png`;
 function renderColumnBlock(b) {
   if (b.type !== "text") return renderBlock(b);
   return htmlToMd(b.html.replace(/<\/p>\s*<p[^>]*>/gi, "<br>"));
@@ -104,7 +104,7 @@ function pathKeys(sections) {
     return k;
   });
 }
-var isGuidelineImage = (b) => /^\d{2}_/.test(b.figmaName ?? "");
+var isGuidelineImage = (b) => !!b.file || /^\d{2}_/.test(b.figmaName ?? "");
 
 // src/export/reference.ts
 var CA = /^component availability$/i;
@@ -2621,9 +2621,17 @@ async function upload(id, file) {
     $("#saved").textContent = "Use a PNG file";
     return;
   }
-  const name = imageFile(b).split("/").pop();
+  const oldFile = imageFile(b);
+  const base = file.name.replace(/[\\/]/g, "-").replace(/\.png$/i, "").trim() || "picture";
+  const used = new Set(imagesOf(model).filter((x) => x !== b).map((x) => imageFile(x)));
+  let fname = `${base}.png`;
+  for (let i = 2; used.has(`images/${fname}`); i++) fname = `${base} ${i}.png`;
+  b.file = fname;
+  const name = fname;
   const path = `content/${slug2}/${imageFile(b)}`;
-  const oldUrl = pending.get(path) ? "" : `${rawBase(branch)}/${path}`;
+  const oldPath = `content/${slug2}/${oldFile}`;
+  const oldUrl = pending.get(oldPath) ? "" : `${rawBase(branch)}/${oldPath}`;
+  if (oldPath !== path) pending.delete(oldPath);
   pending.set(path, { b64: toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
   const f = F.get(`${id}:caption`);
   review.history.push({ key: `${id}:caption`, label: "Image", section: f.section, old: oldUrl, new: name, author: me(), time: now(), kind: "image" });
@@ -3671,7 +3679,7 @@ function renderImagePanel(p) {
   open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
-  p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);
+  p.append(altL, alt, cnt, capL, cap, acts);
 }
 var DEFAULT_NAMES = { designer: "Veni", writer: "Alex", editor: "Krisi" };
 var namesByRole = () => {

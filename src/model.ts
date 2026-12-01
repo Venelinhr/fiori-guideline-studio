@@ -16,7 +16,9 @@ export type ImageBlock = { type: "image"; ref: string; exportUrl?: string;
                            // loses that identity and collides when a section title
                            // repeats. Undefined only when the source node was
                            // genuinely unnamed.
-                           figmaName?: string };
+                           figmaName?: string;
+                           /** The uploaded picture's own file name (kept as it was), for example "Rating indicator states.png". */
+                           file?: string };
 // A real AEM data-grid table (Library/Technical Name/Identifier and
 // similar), NOT the generic Franklin "columns" 2-col layout block — a
 // distinct AEM component (core/franklin/components/block, filter

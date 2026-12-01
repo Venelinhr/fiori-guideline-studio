@@ -33,7 +33,7 @@ export function htmlToMd(html: string): string {
 }
 
 const cell = (s: string) => htmlToMd(s).replace(/\n+/g, " ").replace(/\|/g, "\\|");
-export const imageFile = (b: ImageBlock) => `images/${slug(b.figmaName ?? b.ref)}.png`;
+export const imageFile = (b: ImageBlock) => (b.file ? `images/${b.file}` : `images/${slug(b.figmaName ?? b.ref)}.png`);
 
 /** Text inside a column is one compact group: its paragraphs (group label, links, links with text) share one paragraph with
  *  line breaks, so the lines sit close together, as on the page. A heading or other block is written as before. */
@@ -136,4 +136,4 @@ export function stripDecorationImages(m: GuidelineModel): GuidelineModel {
 }
 
 // A real guideline image is named NN_Name_Section_vX.XXX. Page decoration (components.png, sep-line.png) is not.
-export const isGuidelineImage = (b: ImageBlock) => /^\d{2}_/.test(b.figmaName ?? "");
+export const isGuidelineImage = (b: ImageBlock) => !!b.file || /^\d{2}_/.test(b.figmaName ?? "");

@@ -868,9 +868,17 @@ const findImage = (id: string): ImageBlock | undefined => { let hit: any; const 
 async function upload(id: string, file: File | undefined) {
   const b = findImage(id); if (!b || !file) return;
   if (file.type !== "image/png") { $("#saved").textContent = "Use a PNG file"; return; }
-  const name = imageFile(b).split("/").pop()!; const path = `content/${slug}/${imageFile(b)}`;
+  // The picture keeps its own file name. Another picture of the article with the same name gets " 2", " 3" …
+  const oldFile = imageFile(b);
+  const base = file.name.replace(/[\\/]/g, "-").replace(/\.png$/i, "").trim() || "picture";
+  const used = new Set((imagesOf(model) as any[]).filter((x) => x !== b).map((x) => imageFile(x)));
+  let fname = `${base}.png`; for (let i = 2; used.has(`images/${fname}`); i++) fname = `${base} ${i}.png`;
+  b.file = fname;
+  const name = fname; const path = `content/${slug}/${imageFile(b)}`;
   // The old picture stays in git. The history keeps its link so it can be compared.
-  const oldUrl = pending.get(path) ? "" : `${gh.rawBase(branch)}/${path}`;
+  const oldPath = `content/${slug}/${oldFile}`;
+  const oldUrl = pending.get(oldPath) ? "" : `${gh.rawBase(branch)}/${oldPath}`;
+  if (oldPath !== path) pending.delete(oldPath); // a picture uploaded before and not saved yet is not needed any more
   pending.set(path, { b64: gh.toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
   const f = F.get(`${id}:caption`)!; review.history.push({ key: `${id}:caption`, label: "Image", section: f.section, old: oldUrl, new: name, author: me(), time: now(), kind: "image" });
   changed();
@@ -1420,7 +1428,7 @@ function renderImagePanel(p: HTMLElement) {
   const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
-  p.append(altL, alt, cnt, capL, cap, h("span", "ilabel", "Size"), size, acts);
+  p.append(altL, alt, cnt, capL, cap, acts); void size; // no size choice: the picture keeps the template's size
 }
 // One name per role. The box shows the name of the role you are in.
 const DEFAULT_NAMES: Record<string, string> = { designer: "Veni", writer: "Alex", editor: "Krisi" };

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, appendFileSync, readdirSync, existsSync } from "node:fs";
 
 // src/export/mdRender.ts
-var isGuidelineImage = (b) => /^\d{2}_/.test(b.figmaName ?? "");
+var isGuidelineImage = (b) => !!b.file || /^\d{2}_/.test(b.figmaName ?? "");
 
 // src/export/reference.ts
 var CA = /^component availability$/i;
