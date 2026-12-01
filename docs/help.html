@@ -55,6 +55,7 @@
   <a href="#new">New guideline</a>
   <a href="#import">Import from Figma</a>
   <a href="#status">What the status means</a>
+  <a href="#ai">AI check</a>
   <a href="#aem">Send to AEM</a>
   <a href="#qa">Questions and answers</a>
 </nav>
@@ -173,6 +174,37 @@
   <p>Next to the status, a small mark shows the last check: <b>Check passed</b>, the number of errors, <b>Check again</b> (the text changed after the last check), or <b>Checked by hand</b>.</p>
 </section>
 
+<section id="ai">
+  <h2>AI check</h2>
+  <p>The AI check reads the whole article and looks for problems that the fixed rules cannot find: unclear wording, wrong tone, missing full stops, weak alt text and captions. It does not change the article. It gives a report, and you decide.</p>
+  <h3>How to run it</h3>
+  <ol>
+    <li>Save the version, then click <b>Run check</b> in the bar. The AI check starts together with the rule check. It also starts by itself when you send the article to the editor, if no check ran after the last change.</li>
+    <li>Wait about a minute. The bar shows <b>AI check running</b>.</li>
+    <li>Open the <b>Checks</b> tab in the review panel. Each finding shows where it is, the problem, the text now, and a fix.</li>
+    <li>Click <b>Apply fix</b> to use a fix, or <b>Dismiss</b> to ignore it. <b>Apply all</b> uses every open fix. <b>Dismiss AI check</b> removes only the AI findings.</li>
+  </ol>
+  <p>An AI error blocks nothing by itself. An AI hint is a suggestion. You are always the one who decides.</p>
+  <h3>What you need</h3>
+  <ul>
+    <li>A GitHub token with the <b>Actions</b> permission: Read and write (see <a href="#token">GitHub token</a>).</li>
+    <li>A saved version. The AI reads the saved text on GitHub, not the text in your browser.</li>
+    <li>The repository secret <code>ANTHROPIC_API_KEY</code>. One person with admin access adds it once: on GitHub open the repository → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b>. Name: <code>ANTHROPIC_API_KEY</code>. Value: the API key.</li>
+  </ul>
+  <h3>Where to edit the rules and the files</h3>
+  <p>The files below are in the repository. Edit them on GitHub (open the file, click the pencil icon, change the text, and commit to <code>main</code>). The next AI check uses the new version.</p>
+  <table>
+    <tr><th>What</th><th>File</th><th>Use</th></tr>
+    <tr><td>Writing rules for the AI</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/.github/copilot-instructions.md" target="_blank" rel="noopener"><code>.github/copilot-instructions.md</code></a></td><td>Plain text. Tell the AI what to look for, and what to leave alone. Change this to change how the AI checks.</td></tr>
+    <tr><td>Fixed rules (no AI)</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/standards/rules.json" target="_blank" rel="noopener"><code>standards/rules.json</code></a></td><td>Required sections, section order and terms. Used by <b>Run check</b> and by the final check on <code>main</code>.</td></tr>
+    <tr><td>The AI job</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/scripts/ai-check.mjs" target="_blank" rel="noopener"><code>scripts/ai-check.mjs</code></a></td><td>The script that sends the article to the AI. The model is fixed in the script (the cheapest one, Claude Haiku). Change it only if you know why.</td></tr>
+    <tr><td>The job on GitHub</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/.github/workflows/ai-check.yml" target="_blank" rel="noopener"><code>.github/workflows/ai-check.yml</code></a></td><td>Starts the script. You can also start it by hand: <b>Actions</b> → <b>AI check</b> → <b>Run workflow</b>.</td></tr>
+  </table>
+  <h3>Where the report is stored</h3>
+  <p>The report is saved on its own branch, <code>reports/&lt;version&gt;/&lt;guideline&gt;</code>, for example <code>reports/v1-158/expandable-text</code>. It does not mix with your saves.</p>
+  <div class="box">The AI sends the article text to an external service. Do not put secrets or personal data in a guideline.</div>
+</section>
+
 <section id="aem">
   <h2>Send to AEM</h2>
   <p>The Studio does not write to AEM. After the editor approves, open the <b>AEM</b> tab in the review panel (the panel icon at the top right) and follow the steps there. The Chrome extension sends the page. When the page is in AEM, the editor clicks <b>Mark uploaded to AEM</b> in the bar.</p>
@@ -188,7 +220,7 @@
   <div class="q"><b>Who can approve?</b>Only the Editor role. Approve opens the pull request and merges it.</div>
   <div class="q"><b>What is the version number?</b>It names the release of the update, for example 1.158. Every save writes it into the file. The branch on GitHub uses hyphens: <code>v1-158</code>.</div>
   <div class="q"><b>What is “My tasks”?</b>The versions that wait for your role. Change your role at the bottom to see the tasks of another role.</div>
-  <div class="q"><b>The AI check does not start.</b>Check that the token has the <b>Actions</b> permission and that the version is saved. The repository also needs the secret <code>ANTHROPIC_API_KEY</code>.</div>
+  <div class="q"><b>The AI check does not start.</b>Check that the token has the <b>Actions</b> permission and that the version is saved. The repository also needs the secret <code>ANTHROPIC_API_KEY</code>. See <a href="#ai">AI check</a>.</div>
   <div class="q"><b>I changed the wrong guideline or version.</b>Open the version menu (the version button under the title) and switch. Nothing is lost.</div>
 </section>
 
