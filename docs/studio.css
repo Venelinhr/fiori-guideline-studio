@@ -766,3 +766,12 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws select.ws-status { appearance: none; -webkit-appearance: none; border: 1px solid #bcc3ca; border-radius: 999px; padding: 5px 34px 5px 14px; font: 600 13px var(--font); color: var(--grey9); cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23354a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
 .ws select.ws-status.on { background-color: #0070f2; border-color: #0070f2; color: #fff; }
 .ws select.ws-status.on { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+
+/* Start screen v2.5: air between the sections */
+.ws { gap: 20px; }
+.ws-cont { margin-bottom: 28px; }
+.ws-h { margin: 44px 0 4px; }
+.ws-tiles { margin-top: 4px; }
+.ws-panels { margin-top: 0; }
+.ws-filter { margin-top: 4px; }
+.ws-list { margin-top: 8px; padding-bottom: 48px; }
