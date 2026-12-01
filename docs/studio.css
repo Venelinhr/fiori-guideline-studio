@@ -820,3 +820,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .sug button:active { background: #d1efff; }
 .sug button.ok:hover { background: #0f6b2a; border-color: #0f6b2a; color: #fff; }
 .sug button:focus-visible { outline: 2px solid #0070f2; outline-offset: 2px; }
+
+/* Delete (editor only) */
+.workbar button.delete { display: inline-flex; align-items: center; gap: 6px; color: #b00; }
+.workbar button.delete:hover { background: #fde0e0; border-color: #d20a0a; color: #8a0000; }

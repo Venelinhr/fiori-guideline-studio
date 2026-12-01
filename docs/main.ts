@@ -758,6 +758,14 @@ function renderBar() {
     if (fc === "failure") add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Mark uploaded to AEM", async () => { if (await gateOk()) sign("uploaded", "uploaded"); }, "primary");
   }
+  // Editor only: a version is deleted on GitHub (delete its branch). Ask first, then open the branches page.
+  if (role === "editor" && version) {
+    const del = btn("Delete", async () => {
+      const ok = await confirmBox(`Delete version ${toDisplayVersion(version)} of ${title()}?`, `This opens the branches page on GitHub. Delete the branch ${gh.branchName(version, slug)} there. The published text on main is not changed. A deleted branch is hard to bring back.`, "Open GitHub");
+      if (ok) window.open(`https://github.com/${gh.REPO}/branches`, "_blank", "noopener");
+    }, "delete");
+    del.title = "Delete this version: asks first, then opens the branches page on GitHub."; del.insertAdjacentHTML("afterbegin", svg("trash", 16)); a.append(del);
+  }
   if (stage === "uploaded") add("Start a new update", () => { review.state.status = "draft"; renderPage(); renderBar(); renderSide(); save(); }, "");
 }
 

@@ -2385,6 +2385,15 @@ function renderBar() {
       if (await gateOk()) sign("uploaded", "uploaded");
     }, "primary");
   }
+  if (role === "editor" && version) {
+    const del = btn("Delete", async () => {
+      const ok = await confirmBox(`Delete version ${toDisplayVersion(version)} of ${title()}?`, `This opens the branches page on GitHub. Delete the branch ${branchName(version, slug2)} there. The published text on main is not changed. A deleted branch is hard to bring back.`, "Open GitHub");
+      if (ok) window.open(`https://github.com/${REPO}/branches`, "_blank", "noopener");
+    }, "delete");
+    del.title = "Delete this version: asks first, then opens the branches page on GitHub.";
+    del.insertAdjacentHTML("afterbegin", svg("trash", 16));
+    a.append(del);
+  }
   if (stage === "uploaded") add("Start a new update", () => {
     review.state.status = "draft";
     renderPage();
