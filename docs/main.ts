@@ -1715,7 +1715,7 @@ function showLanding() {
       li.hidden = !hit || (!!li.dataset.loaded && !shown);
       const load2 = li.querySelector<HTMLElement>(".ws-load"); if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
     });
-    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; for (const [k, t] of CHIPST) { const c = fb.get("st:" + k)!; c.textContent = `${t} · ${sc[k] ?? 0}`; c.classList.toggle("on", filter === "st:" + k); } STAGES.forEach(([k, t], i) => { sel.options[i + 1].text = `${t} · ${sc[k] ?? 0}`; }); sel.value = filter.startsWith("st:") ? filter : "all"; sel.classList.toggle("on", filter.startsWith("st:"));
+    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; for (const [k, t] of CHIPST) { const c = fb.get("st:" + k)!; c.textContent = `${t} · ${sc[k] ?? 0}`; c.classList.toggle("on", filter === "st:" + k); } STAGES.forEach(([k, t], i) => { sel.options[i + 1].text = `${t} · ${sc[k] ?? 0}`; }); const inSel = STAGES.some(([k]) => filter === "st:" + k); sel.value = inSel ? filter : "all"; sel.classList.toggle("on", inSel);
   };
   apply();
   void (async () => {

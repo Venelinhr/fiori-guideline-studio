@@ -4242,8 +4242,9 @@ function showLanding() {
     STAGES.forEach(([k, t], i) => {
       sel.options[i + 1].text = `${t} \xB7 ${sc[k] ?? 0}`;
     });
-    sel.value = filter.startsWith("st:") ? filter : "all";
-    sel.classList.toggle("on", filter.startsWith("st:"));
+    const inSel = STAGES.some(([k]) => filter === "st:" + k);
+    sel.value = inSel ? filter : "all";
+    sel.classList.toggle("on", inSel);
   };
   apply();
   void (async () => {
