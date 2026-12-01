@@ -800,3 +800,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 #vermenu.gmenu button[aria-checked="true"] { font-weight: 600; }
 .aem-line a { text-decoration: none; }
 .aem-line a:hover { text-decoration: underline; }
+
+/* Review panel: long words and links wrap, so the panel never scrolls sideways */
+#panel { overflow-x: hidden; }
+#panel .card, #panel .card .txt, #panel p, #panel .sug .txt { overflow-wrap: anywhere; word-break: break-word; }
