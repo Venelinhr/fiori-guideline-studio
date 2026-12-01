@@ -3869,6 +3869,14 @@ function showLanding() {
   const hero = $("#hero");
   hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
+  const info = h("p", "hero-info", "Edit SAP Fiori guidelines and send them to AEM. ");
+  const hl = h("a", "", "Help and manual");
+  hl.href = "./help.html";
+  hl.target = "_blank";
+  hl.rel = "noopener";
+  hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)";
+  info.append(hl);
+  hero.append(info);
   $("#onpage-list").replaceChildren();
   const box = $("#content");
   box.replaceChildren();
@@ -4064,20 +4072,20 @@ function showLanding() {
       li.append(x);
       return li;
     }));
-    const info = await peekImport(files);
+    const info2 = await peekImport(files);
     check.replaceChildren();
-    iRow.hidden = !info?.name && !info?.version && !files.length;
-    for (const l of info?.lines ?? []) {
+    iRow.hidden = !info2?.name && !info2?.version && !files.length;
+    for (const l of info2?.lines ?? []) {
       const li = h("li", l.ok ? "ok" : "warn");
       li.innerHTML = `${svg(l.ok ? "checkCircle" : "alert", 18)}<span>${esc3(l.text)}</span>`;
       check.append(li);
     }
-    if (info?.name && !iName.value) {
-      iName.value = info.name;
-      if (!iTouched) iSlug.value = slugOf(info.name);
+    if (info2?.name && !iName.value) {
+      iName.value = info2.name;
+      if (!iTouched) iSlug.value = slugOf(info2.name);
     }
-    if (info?.version && !iV.value) iV.value = info.version;
-    else if (info && !iV.value) void suggestVersion("").then((v) => {
+    if (info2?.version && !iV.value) iV.value = info2.version;
+    else if (info2 && !iV.value) void suggestVersion("").then((v) => {
       if (!iV.value) iV.value = v;
     });
   };

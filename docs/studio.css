@@ -775,3 +775,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws-panels { margin-top: 0; }
 .ws-filter { margin-top: 4px; }
 .ws-list { margin-top: 8px; padding-bottom: 48px; }
+
+.hero .hero-info { position: absolute; left: 85px; top: 118px; margin: 0; font: 400 16px/22px var(--font); color: #fff; width: 781px; max-width: calc(100% - 100px); }
+.hero .hero-info a { color: #fff; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.hero .hero-info a:hover { text-decoration-thickness: 2px; }
