@@ -4144,21 +4144,19 @@ function showLanding() {
     q = search.value.trim().toLowerCase();
     apply();
   });
-  const schips = h("div", "ws-chips ws-stages");
-  schips.append(h("span", "ws-lbl", "Status"));
-  for (const [k, t] of STAGES) {
-    const c = h("button", "ws-chip", t);
-    c.type = "button";
-    c.addEventListener("click", () => {
-      filter = filter === "st:" + k ? "all" : "st:" + k;
-      touched = true;
-      apply();
-    });
-    fb.set("st:" + k, c);
-    schips.append(c);
-  }
-  bar2.append(fchips, search);
-  ws.append(bar2, schips);
+  const sel = h("select", "ws-status");
+  sel.setAttribute("aria-label", "Filter by status");
+  sel.add(new Option("Status", "all"));
+  for (const [k, t] of STAGES) sel.add(new Option(t, "st:" + k));
+  sel.addEventListener("change", () => {
+    filter = sel.value;
+    touched = true;
+    apply();
+  });
+  const left = h("div", "ws-fleft");
+  left.append(fchips, sel);
+  bar2.append(left, search);
+  ws.append(bar2);
   const ul = h("ul", "ws-list");
   ws.append(ul);
   const role = () => $("#role").value;
@@ -4223,11 +4221,11 @@ function showLanding() {
     fb.get("wip").textContent = `In progress \xB7 ${n.wip}`;
     fb.get("pub").textContent = `Published \xB7 ${n.pub}`;
     fb.get("all").textContent = "All";
-    for (const [k, t] of STAGES) {
-      const c = fb.get("st:" + k);
-      c.textContent = `${t} \xB7 ${sc[k] ?? 0}`;
-      c.classList.toggle("on", filter === "st:" + k);
-    }
+    STAGES.forEach(([k, t], i) => {
+      sel.options[i + 1].text = `${t} \xB7 ${sc[k] ?? 0}`;
+    });
+    sel.value = filter.startsWith("st:") ? filter : "all";
+    sel.classList.toggle("on", filter.startsWith("st:"));
   };
   apply();
   void (async () => {

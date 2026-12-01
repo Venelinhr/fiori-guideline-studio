@@ -1680,9 +1680,11 @@ function showLanding() {
   for (const [k, t] of FIL) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = k; touched = true; apply(); }); fb.set(k, c); fchips.append(c); }
   const search = h("input") as HTMLInputElement; search.type = "search"; search.id = "l-search"; search.placeholder = "Search guidelines"; search.setAttribute("aria-label", "Search guidelines");
   search.addEventListener("input", () => { q = search.value.trim().toLowerCase(); apply(); });
-  const schips = h("div", "ws-chips ws-stages"); schips.append(h("span", "ws-lbl", "Status"));
-  for (const [k, t] of STAGES) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = filter === "st:" + k ? "all" : "st:" + k; touched = true; apply(); }); fb.set("st:" + k, c); schips.append(c); }
-  bar2.append(fchips, search); ws.append(bar2, schips);
+  const sel = h("select", "ws-status") as HTMLSelectElement; sel.setAttribute("aria-label", "Filter by status"); sel.add(new Option("Status", "all"));
+  for (const [k, t] of STAGES) sel.add(new Option(t, "st:" + k));
+  sel.addEventListener("change", () => { filter = sel.value; touched = true; apply(); });
+  const left = h("div", "ws-fleft"); left.append(fchips, sel);
+  bar2.append(left, search); ws.append(bar2);
   const ul = h("ul", "ws-list"); ws.append(ul);
   const role = () => $<HTMLSelectElement>("#role").value;
   const items = new Map<string, HTMLElement>();
@@ -1711,7 +1713,7 @@ function showLanding() {
       li.hidden = !hit || (!!li.dataset.loaded && !shown);
       const load2 = li.querySelector<HTMLElement>(".ws-load"); if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
     });
-    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; for (const [k, t] of STAGES) { const c = fb.get("st:" + k)!; c.textContent = `${t} · ${sc[k] ?? 0}`; c.classList.toggle("on", filter === "st:" + k); }
+    fb.get("mine")!.textContent = `My tasks · ${n.mine}`; fb.get("wip")!.textContent = `In progress · ${n.wip}`; fb.get("pub")!.textContent = `Published · ${n.pub}`; fb.get("all")!.textContent = "All"; STAGES.forEach(([k, t], i) => { sel.options[i + 1].text = `${t} · ${sc[k] ?? 0}`; }); sel.value = filter.startsWith("st:") ? filter : "all"; sel.classList.toggle("on", filter.startsWith("st:"));
   };
   apply();
   void (async () => {

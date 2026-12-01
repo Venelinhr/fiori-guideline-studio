@@ -761,3 +761,7 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws-gh a.name:hover svg, .ws-gh a.name:focus-visible svg { opacity: 1; }
 .ws-stages { align-items: center; margin-top: -6px; }
 .ws-stages .ws-lbl { margin-right: 4px; }
+
+.ws-fleft { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.ws select.ws-status { appearance: none; -webkit-appearance: none; border: 1px solid #bcc3ca; border-radius: 999px; padding: 5px 34px 5px 14px; font: 600 13px var(--font); color: var(--grey9); cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23354a5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.ws select.ws-status.on { background-color: #0070f2; border-color: #0070f2; color: #fff; }
