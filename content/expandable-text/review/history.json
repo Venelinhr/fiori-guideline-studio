@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "key": "l8g4bp9c:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added Table",
+    "author": "Krisi",
+    "time": "2026-12-01T14:48:44.641Z",
+    "kind": "structure"
+  },
+  {
+    "key": "l8g4bp9c:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "deleted a Table",
+    "author": "Krisi",
+    "time": "2026-12-01T14:48:54.987Z",
+    "kind": "structure"
+  }
+]
