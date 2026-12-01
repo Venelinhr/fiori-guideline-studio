@@ -984,7 +984,7 @@ function place() {
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
   const op = document.querySelector<HTMLElement>(".onpage"); const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
   const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
-  void gapMid; const bx = Math.min(r.right + 12, edge - bw); // close to the block, like a tool next to it
+  void gapMid; const bx = Math.min(r.right + 28, edge - bw); // close to the block, like a tool next to it
   // Level with the block's top; while the block scrolls up, it stays 12px from the top; at the block's end it goes up with it.
   const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
   bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
