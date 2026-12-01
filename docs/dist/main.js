@@ -1687,20 +1687,36 @@ function log(f, old, val, kind, author = me(), acceptedBy) {
 function commit(key, val, kind = "edit") {
   const f = F.get(key);
   if (!f || locked()) return;
+  const pre = typingOrig.get(key);
+  typingOrig.delete(key);
+  if (pre !== void 0 && f.get() === val) {
+    if (pre !== val) {
+      log(f, pre, val, kind);
+      lastSnap = snap();
+    }
+    refreshField(key);
+    renderSide();
+    renderBar();
+    save();
+    return;
+  }
   const old = f.get();
   if (old === val) return refreshField(key);
   if (suggesting() && kind !== "restore") review.suggestions.push({ id: uid2(), key, label: f.label, section: f.section, old, new: val, author: me(), time: now(), status: "open" });
   else {
     f.set(val);
-    log(f, old, val, kind);
+    log(f, pre ?? old, val, kind);
   }
   changed(key);
 }
+var UNDO_STEPS = 10;
 var undoStack = [];
 var redoStack = [];
 var lastSnap = "";
 var snap = () => JSON.stringify({ model, suggestions: review.suggestions, history: review.history, aiDone: review.state.aiDone ?? [] });
 function restore(s) {
+  clearTimeout(typingTimer);
+  typingOrig.clear();
   const o = JSON.parse(s);
   model = o.model;
   review.suggestions = o.suggestions;
@@ -1726,7 +1742,7 @@ function redo() {
 }
 function recordNow(mutate) {
   undoStack.push(snap());
-  if (undoStack.length > 50) undoStack.shift();
+  if (undoStack.length > UNDO_STEPS) undoStack.shift();
   redoStack = [];
   mutate();
   lastSnap = snap();
@@ -1734,7 +1750,7 @@ function recordNow(mutate) {
 function changed(key) {
   if (lastSnap) {
     undoStack.push(lastSnap);
-    if (undoStack.length > 50) undoStack.shift();
+    if (undoStack.length > UNDO_STEPS) undoStack.shift();
   }
   redoStack = [];
   lastSnap = snap();
@@ -2408,6 +2424,7 @@ page.addEventListener("focusin", (e) => {
   if (!el) return;
   before = serialize(el, F.get(el.dataset.key).kind);
   selKey = el.dataset.key;
+  typingOrig.delete(selKey);
   flag();
   if (tab === "history") renderSide();
 });
@@ -2420,6 +2437,42 @@ page.addEventListener("focusout", (e) => {
   else el.classList.toggle("empty", !after);
 });
 page.addEventListener("input", (e) => e.target.closest?.("[data-key]")?.classList.remove("empty"));
+var typingTimer = 0;
+var typingOrig = /* @__PURE__ */ new Map();
+function typingStep(el) {
+  clearTimeout(typingTimer);
+  const f = F.get(el.dataset.key);
+  if (!f || locked() || suggesting() || !el.isConnected) return;
+  const val = serialize(el, f.kind);
+  if (val === f.get()) return;
+  if (!typingOrig.has(f.key)) typingOrig.set(f.key, f.get());
+  undoStack.push(lastSnap || snap());
+  if (undoStack.length > UNDO_STEPS) undoStack.shift();
+  redoStack = [];
+  f.set(val);
+  lastSnap = snap();
+  renderBar();
+  save();
+}
+page.addEventListener("input", (e) => {
+  const el = e.target.closest?.("[data-key][contenteditable=true]");
+  if (!el) return;
+  clearTimeout(typingTimer);
+  typingTimer = window.setTimeout(() => typingStep(el), 1e3);
+});
+document.addEventListener("keydown", (e) => {
+  if (onLanding || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), isUndo = k === "z" && !e.shiftKey, isRedo = k === "z" && e.shiftKey || k === "y" && e.ctrlKey && !e.metaKey;
+  if (!isUndo && !isRedo) return;
+  const t = e.target;
+  if (t.closest?.("input, textarea, select, dialog, .textdlg")) return;
+  const ed = t.closest?.("[data-key][contenteditable=true]");
+  if (ed && suggesting()) return;
+  e.preventDefault();
+  if (ed) typingStep(ed);
+  if (isUndo) undo();
+  else redo();
+});
 page.addEventListener("keydown", (e) => {
   const el = e.target.closest("[data-key][contenteditable=true]");
   if (!el) return;

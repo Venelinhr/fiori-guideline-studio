@@ -344,24 +344,31 @@ function log(f: Field, old: string, val: string, kind: Hist["kind"], author = me
   review.history.push({ key: f.key, label: f.label, section: f.section, old, new: val, author, time: now(), kind, ...(acceptedBy ? { acceptedBy } : {}) });
 }
 function commit(key: string, val: string, kind: Hist["kind"] = "edit") {
-  const f = F.get(key); if (!f || locked()) return; const old = f.get(); if (old === val) return refreshField(key);
+  const f = F.get(key); if (!f || locked()) return;
+  // Typing steps already put the text in the model: only write the history entry (one entry for the whole edit).
+  const pre = typingOrig.get(key); typingOrig.delete(key);
+  if (pre !== undefined && f.get() === val) { if (pre !== val) { log(f, pre, val, kind); lastSnap = snap(); } refreshField(key); renderSide(); renderBar(); save(); return; }
+  const old = f.get(); if (old === val) return refreshField(key);
   if (suggesting() && kind !== "restore") review.suggestions.push({ id: uid(), key, label: f.label, section: f.section, old, new: val, author: me(), time: now(), status: "open" });
-  else { f.set(val); log(f, old, val, kind); }
+  else { f.set(val); log(f, pre ?? old, val, kind); }
   changed(key);
 }
-// Undo and redo: the last 50 states of the text, the suggestions and the history. Each change is one step.
+// Undo and redo: the last 10 states of the text, the suggestions and the history. Each change is one step.
+// While you type, a pause of about one second also makes a step. Cmd/Ctrl+Z undoes, Cmd/Ctrl+Shift+Z or Ctrl+Y redoes.
+const UNDO_STEPS = 10;
 let undoStack: string[] = [], redoStack: string[] = [], lastSnap = "";
 const snap = () => JSON.stringify({ model, suggestions: review.suggestions, history: review.history, aiDone: review.state.aiDone ?? [] });
 function restore(s: string) {
+  clearTimeout(typingTimer); typingOrig.clear();
   const o = JSON.parse(s); model = o.model; review.suggestions = o.suggestions; review.history = o.history; review.state.aiDone = o.aiDone; lastSnap = s;
   F = collect(model); findings = allFindings(); renderPage(); renderSide(); renderBar(); save();
 }
 function undo() { if (!undoStack.length || locked()) return; redoStack.push(snap()); restore(undoStack.pop()!); }
 function redo() { if (!redoStack.length || locked()) return; undoStack.push(snap()); restore(redoStack.pop()!); }
 // For changes that do not go through changed(): remember the state before, run the change, remember the state after.
-function recordNow(mutate: () => void) { undoStack.push(snap()); if (undoStack.length > 50) undoStack.shift(); redoStack = []; mutate(); lastSnap = snap(); }
+function recordNow(mutate: () => void) { undoStack.push(snap()); if (undoStack.length > UNDO_STEPS) undoStack.shift(); redoStack = []; mutate(); lastSnap = snap(); }
 function changed(key?: string) {
-  if (lastSnap) { undoStack.push(lastSnap); if (undoStack.length > 50) undoStack.shift(); }
+  if (lastSnap) { undoStack.push(lastSnap); if (undoStack.length > UNDO_STEPS) undoStack.shift(); }
   redoStack = []; lastSnap = snap();
   F = collect(model); findings = allFindings();
   if (key) refreshField(key); else renderPage();
@@ -771,9 +778,36 @@ function renderBar() {
 
 // ---------- events ----------
 const page = $("#page");
-page.addEventListener("focusin", (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>("[data-key][contenteditable=true]"); if (!el) return; before = serialize(el, F.get(el.dataset.key!)!.kind); selKey = el.dataset.key!; flag(); if (tab === "history") renderSide(); });
+page.addEventListener("focusin", (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>("[data-key][contenteditable=true]"); if (!el) return; before = serialize(el, F.get(el.dataset.key!)!.kind); selKey = el.dataset.key!; typingOrig.delete(selKey); flag(); if (tab === "history") renderSide(); });
 page.addEventListener("focusout", (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>("[data-key][contenteditable=true]"); if (!el) return; const f = F.get(el.dataset.key!)!; const after = serialize(el, f.kind); if (after !== before) commit(f.key, after); else el.classList.toggle("empty", !after); });
 page.addEventListener("input", (e) => (e.target as HTMLElement).closest?.("[data-key]")?.classList.remove("empty"));
+// A pause while typing makes an undo step (not in Suggest mode: there a change becomes a suggestion when you leave the field).
+let typingTimer = 0; const typingOrig = new Map<string, string>();
+function typingStep(el: HTMLElement) {
+  clearTimeout(typingTimer);
+  const f = F.get(el.dataset.key!); if (!f || locked() || suggesting() || !el.isConnected) return;
+  const val = serialize(el, f.kind); if (val === f.get()) return;
+  if (!typingOrig.has(f.key)) typingOrig.set(f.key, f.get());
+  undoStack.push(lastSnap || snap()); if (undoStack.length > UNDO_STEPS) undoStack.shift(); redoStack = [];
+  f.set(val); lastSnap = snap(); renderBar(); save();
+}
+page.addEventListener("input", (e) => {
+  const el = (e.target as HTMLElement).closest?.<HTMLElement>("[data-key][contenteditable=true]"); if (!el) return;
+  clearTimeout(typingTimer); typingTimer = window.setTimeout(() => typingStep(el), 1000);
+});
+// Cmd+Z / Ctrl+Z: undo. Cmd+Shift+Z / Ctrl+Shift+Z / Ctrl+Y: redo. In a text field, the text typed so far becomes a step first.
+document.addEventListener("keydown", (e) => {
+  if (onLanding || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), isUndo = k === "z" && !e.shiftKey, isRedo = (k === "z" && e.shiftKey) || (k === "y" && e.ctrlKey && !e.metaKey);
+  if (!isUndo && !isRedo) return;
+  const t = e.target as HTMLElement;
+  if (t.closest?.("input, textarea, select, dialog, .textdlg")) return; // forms and dialogs keep the browser's own undo
+  const ed = t.closest?.<HTMLElement>("[data-key][contenteditable=true]");
+  if (ed && suggesting()) return; // Suggest mode: the browser's own undo inside the field
+  e.preventDefault();
+  if (ed) typingStep(ed);
+  if (isUndo) undo(); else redo();
+});
 page.addEventListener("keydown", (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>("[data-key][contenteditable=true]"); if (!el) return; if (e.key === "Escape") { el.blur(); } if (e.key === "Enter" && F.get(el.dataset.key!)!.kind !== "html") { e.preventDefault(); el.blur(); } });
 page.addEventListener("paste", (e) => { if (!(e.target as HTMLElement).closest("[contenteditable=true]")) return; e.preventDefault(); document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? ""); });
 page.addEventListener("click", (e) => {
