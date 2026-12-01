@@ -748,3 +748,16 @@ button.dangerfill:hover { background: #8f0000 !important; }
 .ws-vrow::after, .ws-vrow::before { pointer-events: none; }
 .ws-opts { flex-direction: row; flex-wrap: wrap; }
 .ws-opts .ws-opt { flex: 1 1 260px; }
+
+/* Start screen v2.4 */
+.ws-vrow { padding: 5px 0; }
+.ws-vrow::before { border-left-width: 1px; }
+.ws-vrow::after { border-top-width: 1px; }
+.ws-vrow:last-child::before { bottom: auto; }
+.ws-vrow.last::before { bottom: 50%; }
+.ws-vrow:not(.last):last-child::before { bottom: 0; }
+.ws .ws-vrow a.ws-ver { justify-self: start; }
+.ws-gh a.name svg { opacity: 0; transition: opacity .12s; }
+.ws-gh a.name:hover svg, .ws-gh a.name:focus-visible svg { opacity: 1; }
+.ws-stages { align-items: center; margin-top: -6px; }
+.ws-stages .ws-lbl { margin-right: 4px; }

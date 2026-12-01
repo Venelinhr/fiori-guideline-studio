@@ -4121,6 +4121,7 @@ function showLanding() {
   ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
   const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["pub", "Published"], ["all", "All"]];
+  const STAGES = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"], ["approved", "Approved"], ["uploaded", "In AEM"]];
   let filter = "all", touched = false, q = "";
   const fb = /* @__PURE__ */ new Map();
   for (const [k, t] of FIL) {
@@ -4143,8 +4144,21 @@ function showLanding() {
     q = search.value.trim().toLowerCase();
     apply();
   });
+  const schips = h("div", "ws-chips ws-stages");
+  schips.append(h("span", "ws-lbl", "Status"));
+  for (const [k, t] of STAGES) {
+    const c = h("button", "ws-chip", t);
+    c.type = "button";
+    c.addEventListener("click", () => {
+      filter = filter === "st:" + k ? "all" : "st:" + k;
+      touched = true;
+      apply();
+    });
+    fb.set("st:" + k, c);
+    schips.append(c);
+  }
   bar2.append(fchips, search);
-  ws.append(bar2);
+  ws.append(bar2, schips);
   const ul = h("ul", "ws-list");
   ws.append(ul);
   const role = () => $("#role").value;
@@ -4168,6 +4182,7 @@ function showLanding() {
     const r = h("li", "ws-vrow");
     r.dataset.kind = o.kind;
     r.dataset.mine = o.mine ? "1" : "";
+    r.dataset.stage = o.stage;
     const done = o.stage === "approved" || o.stage === "uploaded";
     const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
     const ver = h("a", "ws-ver", o.label);
@@ -4179,20 +4194,27 @@ function showLanding() {
   const apply = () => {
     fb.forEach((c, k) => c.classList.toggle("on", k === filter));
     let n = { mine: 0, wip: 0, pub: 0 };
+    const sc = {};
     ul.querySelectorAll(":scope > li").forEach((li) => {
       const hit = !q || (li.dataset.name ?? "").includes(q);
       let shown = 0;
       li.querySelectorAll(".ws-vrow").forEach((r) => {
         const k = r.dataset.kind, mine = !!r.dataset.mine;
         if (hit) {
+          const sg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage;
+          sc[sg] = (sc[sg] ?? 0) + 1;
           if (mine) n.mine++;
           if (k === "wip") n.wip++;
           if (k === "pub") n.pub++;
         }
-        const on = filter === "all" || filter === "mine" && mine || filter === "wip" && k === "wip" || filter === "pub" && k === "pub";
+        const stg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage;
+        const on = filter === "all" || filter === "mine" && mine || filter === "wip" && k === "wip" || filter === "pub" && k === "pub" || filter === "st:" + stg;
         r.hidden = !on;
         if (on) shown++;
       });
+      const vis = [...li.querySelectorAll(".ws-vrow")].filter((r) => !r.hidden);
+      li.querySelectorAll(".ws-vrow").forEach((r) => r.classList.remove("last"));
+      vis[vis.length - 1]?.classList.add("last");
       li.hidden = !hit || !!li.dataset.loaded && !shown;
       const load2 = li.querySelector(".ws-load");
       if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
@@ -4201,6 +4223,11 @@ function showLanding() {
     fb.get("wip").textContent = `In progress \xB7 ${n.wip}`;
     fb.get("pub").textContent = `Published \xB7 ${n.pub}`;
     fb.get("all").textContent = "All";
+    for (const [k, t] of STAGES) {
+      const c = fb.get("st:" + k);
+      c.textContent = `${t} \xB7 ${sc[k] ?? 0}`;
+      c.classList.toggle("on", filter === "st:" + k);
+    }
   };
   apply();
   void (async () => {
