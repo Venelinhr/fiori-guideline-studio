@@ -48,5 +48,15 @@
     "author": "Veni",
     "time": "2026-12-01T21:38:43.376Z",
     "kind": "image"
+  },
+  {
+    "key": "s0b2:caption",
+    "label": "Image",
+    "section": "Intro",
+    "old": "https://raw.githubusercontent.com/Venelinhr/fiori-guideline-studio/v1-159/test/content/test/images/01-intro.png",
+    "new": "12_Text_Content_06_v1151.png",
+    "author": "Veni",
+    "time": "2026-12-01T21:40:25.034Z",
+    "kind": "image"
   }
 ]
