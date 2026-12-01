@@ -528,7 +528,7 @@ function parseBlocks(lines) {
   return out;
 }
 function reuse(fresh, prev) {
-  const pool = prev.map((b) => ({ b, md: renderBlock(b), used: false }));
+  const pool2 = prev.map((b) => ({ b, md: renderBlock(b), used: false }));
   const out = [];
   let i = 0;
   while (i < fresh.length) {
@@ -538,7 +538,7 @@ function reuse(fresh, prev) {
       const run = fresh.slice(i, i + k);
       if (k > 1 && !run.every((b) => b.type === "text")) continue;
       const md = run.map(renderBlock).join("\n\n");
-      const p = pool.find((x) => !x.used && x.md === md);
+      const p = pool2.find((x) => !x.used && x.md === md);
       if (p) {
         p.used = true;
         out.push(p.b);
@@ -1057,6 +1057,9 @@ var P = {
   alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
   userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
   minus: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  newfile: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>',
+  import: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
 };
 var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
@@ -2293,6 +2296,10 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
   renderPage();
   renderSide();
   renderBar();
+  if (status === "editor" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
+    tab = "jira";
+    renderSide();
+  }).catch(() => void 0);
 }
 function renderBar() {
   syncVerChip();
@@ -2334,6 +2341,11 @@ function renderBar() {
   }
   cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
   cl.title = `History: all saved changes (commits) on ${branch}`;
+  const TN = { designer: "designer", writer: "UX writer", editor: "editor" };
+  const nm = (r) => {
+    const n2 = review.state.team?.[r];
+    return n2 ? `${n2} (${TN[r]})` : TN[r];
+  };
   const a = $("#actions");
   a.replaceChildren();
   const add = (text, fn, cls, off = "") => {
@@ -2348,22 +2360,22 @@ function renderBar() {
   const toEditorBlock = opens().length ? "Open suggestions are waiting for the designer to accept or reject" : errors() ? "Run the check and fix the errors first" : "";
   const open3 = stage === "draft" || stage === "writer" || stage === "designer";
   if (role === "designer" && open3) {
-    if (stage !== "writer") add("Send to UX writer", () => sign(stage === "draft" ? "sent" : "to-writer", "writer"), stage === "draft" ? "primary" : "", stage === "draft" && errors() ? "Fix the errors in Checks first" : "");
-    add("Send to editor", () => sign("to-editor", "editor"), "ok", toEditorBlock);
+    if (stage !== "writer") add(`Send to ${nm("writer")}`, () => sign(stage === "draft" ? "sent" : "to-writer", "writer"), stage === "draft" ? "primary" : "", stage === "draft" && errors() ? "Fix the errors in Checks first" : "");
+    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
   }
   if (role === "writer" && open3 && stage !== "draft") {
-    if (stage === "writer") add("Return to designer", () => sign("returned", "designer"), "primary");
-    add("Send to editor", () => sign("to-editor", "editor"), "ok", toEditorBlock);
+    if (stage === "writer") add(`Return to ${nm("designer")}`, () => sign("returned", "designer"), "primary");
+    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
   }
   if (role === "editor" && stage === "editor") {
-    add("Send back to designer", () => sign("back", "designer"), "");
+    add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Approve", async () => {
       if (await gateOk()) sign("approved", "approved");
     }, "ok", opens().length ? "Open suggestions are still waiting for the designer" : "");
   }
   if (role === "editor" && stage === "approved") {
     const fc = finalCheck2?.state;
-    if (fc === "failure") add("Send back to designer", () => sign("back", "designer"), "");
+    if (fc === "failure") add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Mark uploaded to AEM", async () => {
       if (await gateOk()) sign("uploaded", "uploaded");
     }, "primary");
@@ -3727,101 +3739,11 @@ function openGuidelinesMenu(anchor) {
   m.append(home);
   m.hidden = false;
 }
-function landingExtras() {
-  const grid = h("div", "lgrid two");
-  const mine = h("section", "lcard");
-  mine.append(h("h2", "", "Your recent work"), h("p", "muted", ghLogin ? "Signed in as " + ghLogin + ". This history is yours." : "Paste your GitHub token (bottom right) to get your own history. Until then it is kept for this browser (guest)."));
-  const hist = readHist(), seen = /* @__PURE__ */ new Set(), recent = [];
-  for (const a of hist) {
-    const k = a.slug + "|" + a.version;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    recent.push(a);
-    if (recent.length === 3) break;
-  }
-  const meta = (a, when2) => a.action + " \xB7 " + (ROLE_NAMES[a.role] ?? a.role) + " \xB7 " + when2;
-  if (!recent.length) mine.append(h("p", "muted", "Nothing yet. Open a guideline and it shows here."));
-  else {
-    const ul2 = h("ul", "worklist");
-    for (const a of recent) {
-      const li = h("li"), link = h("a", "name", actName(a));
-      link.href = actHref(a);
-      li.append(link, h("span", "muted", meta(a, ago(a.time))));
-      ul2.append(li);
-    }
-    mine.append(ul2);
-  }
-  if (hist.length > recent.length) {
-    const det = h("details", "activity");
-    det.append(h("summary", "", "Show all activity (" + hist.length + ")"));
-    const ul2 = h("ul", "worklist small");
-    for (const a of hist.slice(0, 20)) {
-      const li = h("li"), link = h("a", "name", actName(a));
-      link.href = actHref(a);
-      li.append(link, h("span", "muted", meta(a, when(a.time))));
-      ul2.append(li);
-    }
-    det.append(ul2);
-    mine.append(det);
-  }
-  const all = h("section", "lcard");
-  all.append(h("h2", "", "All guidelines"));
-  const q = h("input");
-  q.type = "text";
-  q.id = "l-search";
-  q.placeholder = "Search by name";
-  q.setAttribute("aria-label", "Search guidelines");
-  const ul = h("ul", "glist");
-  const rows = /* @__PURE__ */ new Map();
-  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
-    const li = h("li");
-    li.dataset.name = (g.title + " " + g.slug).toLowerCase();
-    const link = h("a", "name", g.title);
-    link.href = "#/" + g.slug;
-    const pills = h("span", "pills");
-    li.append(link, pills);
-    rows.set(g.slug, pills);
-    ul.append(li);
-  }
-  q.addEventListener("input", () => {
-    const t = q.value.trim().toLowerCase();
-    ul.querySelectorAll("li").forEach((li) => {
-      li.hidden = !!t && !(li.dataset.name ?? "").includes(t);
-    });
-  });
-  all.append(q, ul);
-  void (async () => {
-    await listBranches().catch(() => []);
-    for (const g of guidelines) {
-      const pills = rows.get(g.slug);
-      if (!pills) continue;
-      const [pub, vs] = await Promise.all([publishedOf(g.slug), versionsOf(g.slug)]);
-      if (!g.draft && pub) {
-        const a = h("a", "vpill pub", "Published " + pub);
-        a.href = "#/" + g.slug;
-        pills.append(a);
-      }
-      for (const v of vs) {
-        const a = h("a", "vpill upd", toDisplayVersion(v) + " update");
-        a.href = "#/" + v + "/" + g.slug;
-        pills.append(a);
-      }
-    }
-  })();
-  grid.append(mine, all);
-  return grid;
-}
-var landingPrefill = {};
-function landingCard(head, intro) {
-  const c = h("section", "lcard");
-  c.append(h("h2", "", head), h("p", "muted", intro));
-  return c;
-}
-function labelled(text, control) {
+var labelled = (text, control) => {
   const l = h("label");
   l.append(h("span", "", text), control);
   return l;
-}
+};
 function selectOf(opts, id) {
   const s = h("select");
   s.id = id;
@@ -3838,6 +3760,127 @@ async function fillVersions(sel, s) {
   for (const v of list) sel.add(new Option(`${toDisplayVersion(v)} \xB7 update`, v));
   sel.disabled = false;
 }
+async function suggestVersion(s) {
+  const [pub, mine, all] = await Promise.all([s ? publishedOf(s) : Promise.resolve(""), s ? versionsOf(s) : Promise.resolve([]), allVersions()]);
+  const pb = pub ? toBranchVersion(pub) : "";
+  const ok = (v) => !mine.includes(v) && v !== pb && (!pb || newestFirst(v, pb) < 0);
+  const hit = all.find(ok);
+  if (hit) return toDisplayVersion(hit);
+  if (pub && isVersion(pub)) {
+    const [a, b] = vParts(toBranchVersion(pub));
+    return `${a}.${b + 1}`;
+  }
+  return all[0] ? toDisplayVersion(all[0]) : "";
+}
+var readTeam = () => {
+  try {
+    return { designer: "", writer: "", editor: "", ...JSON.parse(store.get("team") || "{}") };
+  } catch {
+    return { designer: "", writer: "", editor: "" };
+  }
+};
+async function startVersion(team, text) {
+  store.set("team", JSON.stringify(team));
+  review.state.team = team;
+  review.state.status ??= "draft";
+  const nm = $("#name");
+  if (!nm.value.trim() && team.designer) {
+    nm.value = team.designer;
+    store.set("name", team.designer);
+  }
+  if (!getToken()) {
+    save();
+    toast(`${text} is ready in this browser. Paste your GitHub token (bottom right) and click Save to create it on GitHub.`, "ok");
+    renderBar();
+    return;
+  }
+  try {
+    await commitVersion(`${title()}: ${text} by ${me()}`);
+  } catch (e) {
+    saveFailed(e);
+  }
+}
+var stateCache = /* @__PURE__ */ new Map();
+function stateOf(s, bv) {
+  const k = s + "|" + bv;
+  let p = stateCache.get(k);
+  if (!p) {
+    p = fetch(`${rawBase(branchName(bv, s))}/content/${s}/review/state.json`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+    stateCache.set(k, p);
+  }
+  return p;
+}
+var stageOf = (st) => {
+  const raw = st.status ?? "draft";
+  return LEGACY[raw] ?? raw;
+};
+var STEPS = ["Design", "Writer", "Editor", "AEM"];
+var stepAt = (st) => ({ draft: 0, designer: 0, writer: 1, editor: 2, approved: 3, uploaded: 4 })[st] ?? 0;
+var roleOfStage = (st) => st === "writer" ? "writer" : st === "editor" || st === "approved" ? "editor" : st === "uploaded" ? "" : "designer";
+var nameOfRole = (st, role) => st.team?.[role] || "";
+function tracker(st) {
+  const t = h("span", "ws-track"), at = st === "published" ? 5 : stepAt(st);
+  STEPS.forEach((n, i) => t.append(h("span", "ws-step " + (i < at ? "done" : i === at ? "now" : "todo"), n)));
+  t.title = st === "published" ? "Published on the portal" : `Now: ${STATUS[st] ?? st}`;
+  return t;
+}
+async function pool(items, n, fn) {
+  const q = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => {
+    while (q.length) await fn(q.shift()).catch(() => void 0);
+  }));
+}
+async function peekImport(files) {
+  const json = files.find((f) => /\.json$/i.test(f.name)), md = files.find((f) => /\.md$/i.test(f.name));
+  if (!json && !md) return null;
+  let m, meta = {};
+  try {
+    if (json) {
+      const o = JSON.parse(await json.text());
+      m = o?.model ?? o;
+      meta = o?.model ? o.meta ?? {} : {};
+    } else {
+      const p = parseGuidelineMd(await md.text());
+      m = p.model;
+      meta = p.meta;
+    }
+  } catch (e) {
+    return { name: "", version: "", lines: [{ ok: false, text: `${(json ?? md).name} cannot be read: ${e.message}` }] };
+  }
+  if (!Array.isArray(m?.sections)) return { name: "", version: "", lines: [{ ok: false, text: `${(json ?? md).name} has no sections. Use the guideline.json or guideline.md from the Figma export.` }] };
+  const imgs = imagesOf(m), keys = new Set(imgs.map((b) => imageFile(b).slice("images/".length, -4)));
+  const pngs = files.filter((f) => /\.png$/i.test(f.name)), matched = new Set(pngs.map((f) => slugOf(f.name.replace(/\.png$/i, ""))).filter((k) => keys.has(k))).size;
+  const noCap = imgs.filter((b) => !(b.caption ?? "").trim()).length;
+  const lines = [{ ok: true, text: `${m.sections.length} section${m.sections.length === 1 ? "" : "s"} found` }];
+  if (imgs.length) lines.push({ ok: matched === imgs.length, text: `${matched} of ${imgs.length} images matched${pngs.length ? "" : " (add the PNG files too, or add the pictures in the page)"}` });
+  if (noCap) lines.push({ ok: false, text: `${noCap} caption${noCap === 1 ? "" : "s"} missing` });
+  return { name: m.pageTitle ?? "", version: meta.version ?? "", lines };
+}
+var tile = (id, ico, head, text) => {
+  const b = h("button", "ws-tile");
+  b.type = "button";
+  b.dataset.panel = id;
+  b.setAttribute("aria-expanded", "false");
+  b.innerHTML = `<span class="ws-ico">${svg(ico, 26)}</span><span class="ws-t"><b>${head}</b><span>${text}</span></span>`;
+  return b;
+};
+function teamFields() {
+  const t = readTeam();
+  const box = h("div", "ws-team");
+  const ins = {};
+  const mk = (k, label) => {
+    const i = h("input");
+    i.type = "text";
+    i.placeholder = "name";
+    i.value = t[k] || (k === "designer" ? $("#name").value.trim() : "");
+    i.setAttribute("aria-label", label);
+    ins[k] = i;
+    return labelled(label, i);
+  };
+  const arrow = () => h("span", "ws-arrow", "\u2192");
+  box.append(mk("designer", "Designer"), arrow(), mk("writer", "UX writer"), arrow(), mk("editor", "Editor"), arrow(), h("span", "ws-aem", "AEM"));
+  return { box, get: () => ({ designer: ins.designer.value.trim(), writer: ins.writer.value.trim(), editor: ins.editor.value.trim() }) };
+}
 function showLanding() {
   onLanding = true;
   document.body.classList.add("landing");
@@ -3850,69 +3893,106 @@ function showLanding() {
   $("#saved").textContent = "";
   const hero = $("#hero");
   hero.replaceChildren();
-  const bc = crumbs([{ text: "Home" }]);
-  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", "Guideline Studio"));
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
   $("#onpage-list").replaceChildren();
   const box = $("#content");
   box.replaceChildren();
-  const grid = h("div", "lgrid");
-  box.append(grid);
-  const first = guidelines.find((g) => g.slug === (landingPrefill.slug || store.get("slug")))?.slug ?? guidelines[0]?.slug ?? "";
-  const edit = landingCard("Edit a guideline", "Open the published version or an update that is in progress.");
-  const eG = selectOf(guidelineOptions(), "l-edit-guide");
-  eG.value = first;
-  const eV = h("select");
-  eV.id = "l-edit-version";
-  eG.addEventListener("change", () => fillVersions(eV, eG.value));
-  void fillVersions(eV, first);
-  const eGo = btn("Open", () => {
-    if (!eG.value) return;
-    location.hash = eV.value ? `#/${eV.value}/${eG.value}` : `#/${eG.value}`;
-  }, "go");
-  edit.append(labelled("Guideline", eG), labelled("Version", eV), eGo);
-  const nv = landingCard("Prepare a new version", "Copies a version as the start of the next one. Nothing is on GitHub until you click Save.");
-  const nG = selectOf(guidelineOptions(), "l-new-guide");
-  nG.value = first;
-  const nFrom = h("select");
-  nFrom.id = "l-new-from";
-  const nV = h("input");
-  nV.type = "text";
-  nV.id = "l-new-version";
-  nV.placeholder = "for example 1.158";
-  nV.setAttribute("list", "l-versions");
+  const ws = h("div", "ws");
+  box.append(ws);
+  const first = guidelines.find((g) => g.slug === store.get("slug"))?.slug ?? guidelines[0]?.slug ?? "";
+  const cont = h("section", "ws-cont");
+  cont.hidden = true;
+  ws.append(cont);
+  const showCont = (a) => {
+    cont.replaceChildren();
+    const t = h("div", "ws-cont-t");
+    t.append(h("span", "ws-kicker", "Continue where you stopped"), h("b", "", a.title), h("span", "muted", a.line));
+    const go = h("a", "ws-go", "Continue");
+    go.href = a.href;
+    cont.append(t, go);
+    cont.hidden = false;
+  };
+  const last = readHist()[0];
+  if (last) showCont({ title: actName(last), line: `${last.action} \xB7 ${ago(last.time)}`, href: actHref(last) });
+  ws.append(h("h2", "ws-h", "What do you want to do?"));
+  const tiles = h("div", "ws-tiles"), panels = h("div", "ws-panels");
+  const tU = tile("update", "edit", "Update a guideline", "Change a guideline for the next release"), tN = tile("new", "newfile", "New guideline", "A guideline that does not exist yet"), tI = tile("import", "import", "Import from Figma", "A guideline.json or guideline.md export");
+  tiles.append(tU, tN, tI);
+  ws.append(tiles, panels);
+  const panel = (id) => {
+    const p = h("section", "ws-panel");
+    p.dataset.panel = id;
+    p.hidden = true;
+    panels.append(p);
+    return p;
+  };
+  const open = (id) => {
+    tiles.querySelectorAll(".ws-tile").forEach((t) => {
+      const on = t.dataset.panel === id;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-expanded", String(on));
+    });
+    panels.querySelectorAll(".ws-panel").forEach((p) => p.hidden = p.dataset.panel !== id);
+  };
+  tiles.addEventListener("click", (e) => {
+    const t = e.target.closest(".ws-tile");
+    if (t) open(t.classList.contains("on") ? "" : t.dataset.panel);
+  });
+  const pu = panel("update");
+  const uG = selectOf(guidelineOptions(), "l-edit-guide");
+  uG.value = first;
+  const uFrom = h("select");
+  uFrom.id = "l-new-from";
+  const uV = h("input");
+  uV.type = "text";
+  uV.id = "l-new-version";
+  uV.placeholder = "for example 1.158";
+  uV.setAttribute("list", "l-versions");
   const dl = h("datalist");
   dl.id = "l-versions";
-  void allVersions().then((vs) => {
-    vs.forEach((v) => dl.append(new Option(toDisplayVersion(v))));
-  });
-  nG.addEventListener("change", () => fillVersions(nFrom, nG.value));
-  void fillVersions(nFrom, first);
-  const nGo = btn("Create version", async () => {
-    const s = nG.value, d = nV.value.trim().replace(/^v/i, "");
+  void allVersions().then((vs) => vs.forEach((v) => dl.append(new Option(toDisplayVersion(v)))));
+  const setU = () => {
+    void fillVersions(uFrom, uG.value);
+    uV.value = "";
+    void suggestVersion(uG.value).then((v) => {
+      if (!uV.value) uV.value = v;
+    });
+  };
+  uG.addEventListener("change", setU);
+  setU();
+  const uTeam = teamFields();
+  const uGo = btn("Start update", async () => {
+    const s = uG.value, d = uV.value.trim().replace(/^v/i, "");
     if (!s) return;
     if (!isVersion(d)) {
-      toast("Type the new version as numbers with a dot, for example 1.158.", "err");
-      nV.focus();
+      toast("Type the version as numbers with a dot, for example 1.158.", "err");
+      uV.focus();
       return;
     }
     const bv = toBranchVersion(d);
     if ((await versionsOf(s)).includes(bv)) {
-      toast(`Version ${d} already exists. It is opened.`, "ok");
+      toast(`Version ${d} exists already. It is opened.`, "ok");
       location.hash = `#/${bv}/${s}`;
       return;
     }
     const pub = await publishedOf(s);
     if (pub && toBranchVersion(pub) === bv) {
-      toast(`${d} is the published version. Type the next version.`, "err");
-      nV.focus();
+      toast(`${d} is the published version. Use the next version.`, "err");
+      uV.focus();
       return;
     }
-    const from = nFrom.value ? branchName(nFrom.value, s) : MAIN;
+    const from = uFrom.value ? branchName(uFrom.value, s) : MAIN;
     history.replaceState(null, "", `#/${bv}/${s}`);
-    load(s, bv, true, from).then(() => save()).catch((e) => toast(`Could not start ${d}: ${e.message}`, "err"));
+    try {
+      await load(s, bv, true, from);
+      await startVersion(uTeam.get(), `Started ${d}`);
+    } catch (e) {
+      toast(`Could not start ${d}: ${e.message}`, "err");
+    }
   }, "go");
-  nv.append(labelled("Guideline", nG), labelled("Copy from", nFrom), labelled("New version", nV), dl, nGo);
-  const ng = landingCard("Create a new guideline", "Start blank, copy an existing guideline, or import files from the Figma export.");
+  pu.append(h("p", "muted", "Opens a copy of a version as the start of the next one. The new version is created on GitHub at once."), h("div", "ws-row", ""), uTeam.box, uGo);
+  pu.querySelector(".ws-row").append(labelled("Guideline", uG), labelled("Start from", uFrom), labelled("New version", uV), dl);
+  const pn = panel("new");
   const gName = h("input");
   gName.type = "text";
   gName.id = "l-g-name";
@@ -3933,26 +4013,23 @@ function showLanding() {
   gV.id = "l-g-version";
   gV.placeholder = "for example 1.158";
   gV.setAttribute("list", "l-versions");
-  const radios = h("div", "radios");
-  const modes = [["blank", "Blank page"], ["copy", "Copy a guideline"], ["import", "Import files"]];
+  void suggestVersion("").then((v) => {
+    if (!gV.value) gV.value = v;
+  });
   let mode = "blank";
-  const copyBox = h("div", "sub");
-  const importBox = h("div", "sub");
-  modes.forEach(([val, text], i) => {
-    const l = h("label", "radio");
-    const r = h("input");
-    r.type = "radio";
-    r.name = "l-g-mode";
-    r.id = `l-g-mode-${val}`;
-    r.value = val;
-    r.checked = i === 0;
-    r.addEventListener("change", () => {
+  const chips = h("div", "ws-chips");
+  const copyBox = h("div", "ws-sub");
+  copyBox.hidden = true;
+  [["blank", "Guideline template"], ["copy", "Copy another guideline"]].forEach(([val, text], i) => {
+    const c = h("button", "ws-chip" + (i ? "" : " on"), text);
+    c.type = "button";
+    c.dataset.mode = val;
+    c.addEventListener("click", () => {
       mode = val;
+      chips.querySelectorAll(".ws-chip").forEach((x) => x.classList.toggle("on", x === c));
       copyBox.hidden = val !== "copy";
-      importBox.hidden = val !== "import";
     });
-    l.append(r, document.createTextNode(` ${text}`));
-    radios.append(l);
+    chips.append(c);
   });
   const cG = selectOf(guidelineOptions(), "l-copy-guide");
   cG.value = first;
@@ -3961,24 +4038,74 @@ function showLanding() {
   cG.addEventListener("change", () => fillVersions(cV, cG.value));
   void fillVersions(cV, first);
   copyBox.append(labelled("Copy this guideline", cG), labelled("Version", cV));
-  copyBox.hidden = true;
+  const nTeam = teamFields();
+  const nGo = btn("Create guideline", async () => {
+    try {
+      await createGuideline({ name: gName.value.trim(), slug: gSlug.value.trim(), version: gV.value.trim(), mode, copySlug: cG.value, copyVersion: cV.value, files: [] });
+      await startVersion(nTeam.get(), `Created ${gV.value.trim()}`);
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  }, "go");
+  const nRow = h("div", "ws-row");
+  nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
+  pn.append(h("p", "muted", "The template has the sections every guideline needs. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), chips, copyBox, nTeam.box, nGo);
+  const pi = panel("import");
   const files = [];
-  const list = h("ul", "filelist");
-  const showFiles = () => {
+  const list = h("ul", "filelist"), check = h("ul", "ws-check");
+  const iName = h("input");
+  iName.type = "text";
+  iName.id = "l-i-name";
+  iName.placeholder = "read from the file";
+  const iSlug = h("input");
+  iSlug.type = "text";
+  iSlug.id = "l-i-slug";
+  let iTouched = false;
+  iName.addEventListener("input", () => {
+    if (!iTouched) iSlug.value = slugOf(iName.value);
+  });
+  iSlug.addEventListener("input", () => {
+    iTouched = true;
+  });
+  const iV = h("input");
+  iV.type = "text";
+  iV.id = "l-i-version";
+  iV.setAttribute("list", "l-versions");
+  iV.placeholder = "read from the file";
+  const iRow = h("div", "ws-row");
+  iRow.append(labelled("Name", iName), labelled("Address", iSlug), labelled("Version", iV));
+  iRow.hidden = true;
+  const refresh = async () => {
     list.replaceChildren(...files.map((f, i) => {
       const li = h("li", "", `${f.name} `);
       const x = btn("\u2715", () => {
         files.splice(i, 1);
-        showFiles();
+        void refresh();
       }, "small");
       x.title = `Remove ${f.name}`;
       li.append(x);
       return li;
     }));
+    const info = await peekImport(files);
+    check.replaceChildren();
+    iRow.hidden = !info?.name && !info?.version && !files.length;
+    for (const l of info?.lines ?? []) {
+      const li = h("li", l.ok ? "ok" : "warn");
+      li.innerHTML = `${svg(l.ok ? "checkCircle" : "alert", 18)}<span>${esc3(l.text)}</span>`;
+      check.append(li);
+    }
+    if (info?.name && !iName.value) {
+      iName.value = info.name;
+      if (!iTouched) iSlug.value = slugOf(info.name);
+    }
+    if (info?.version && !iV.value) iV.value = info.version;
+    else if (info && !iV.value) void suggestVersion("").then((v) => {
+      if (!iV.value) iV.value = v;
+    });
   };
   const addFiles = (fl) => {
     for (const f of Array.from(fl ?? [])) if (/\.(json|md|png)$/i.test(f.name) && !files.some((x) => x.name === f.name)) files.push(f);
-    showFiles();
+    void refresh();
   };
   const pick = h("input");
   pick.type = "file";
@@ -3991,7 +4118,8 @@ function showLanding() {
     pick.value = "";
   });
   const drop = h("div", "dropzone");
-  drop.append(h("p", "", "Drop guideline.json, guideline.md and PNG images here"), btn("Browse files\u2026", () => pick.click(), "small"));
+  drop.innerHTML = `<span class="ws-ico sm">${svg("upload", 22)}</span>`;
+  drop.append(h("p", "", "Drop guideline.json or guideline.md, and the PNG images here"), btn("Browse files\u2026", () => pick.click(), "small"));
   drop.addEventListener("dragover", (e) => {
     e.preventDefault();
     drop.classList.add("drop");
@@ -4002,20 +4130,121 @@ function showLanding() {
     drop.classList.remove("drop");
     addFiles(e.dataTransfer?.files);
   });
-  importBox.append(drop, pick, list);
-  importBox.hidden = true;
-  const gGo = btn("Create guideline", () => {
-    createGuideline({ name: gName.value.trim(), slug: gSlug.value.trim(), version: gV.value.trim(), mode, copySlug: cG.value, copyVersion: cV.value, files: [...files] }).catch((e) => toast(e.message, "err"));
+  const iTeam = teamFields();
+  const iGo = btn("Import and open", async () => {
+    try {
+      await createGuideline({ name: iName.value.trim(), slug: iSlug.value.trim(), version: iV.value.trim(), mode: "import", copySlug: "", copyVersion: "", files: [...files] });
+      await startVersion(iTeam.get(), `Imported ${iV.value.trim()}`);
+    } catch (e) {
+      toast(e.message, "err");
+    }
   }, "go");
-  ng.append(labelled("Name", gName), labelled("Short name (address)", gSlug), labelled("Version", gV), radios, copyBox, importBox, gGo);
-  grid.append(edit, nv, ng);
-  box.append(landingExtras());
-  if (landingPrefill.mode === "version") {
-    nv.classList.add("focus");
-    nv.scrollIntoView({ block: "center" });
-    nV.focus();
+  pi.append(h("p", "muted", "Name and version are read from the file. You can change them."), drop, pick, list, check, iRow, iTeam.box, iGo);
+  open("update");
+  ws.append(h("h2", "ws-h", "Guidelines"));
+  const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
+  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["pub", "Published"], ["all", "All"]];
+  let filter = "all", touched = false, q = "";
+  const fb = /* @__PURE__ */ new Map();
+  for (const [k, t] of FIL) {
+    const c = h("button", "ws-chip", t);
+    c.type = "button";
+    c.addEventListener("click", () => {
+      filter = k;
+      touched = true;
+      apply();
+    });
+    fb.set(k, c);
+    fchips.append(c);
   }
-  landingPrefill = {};
+  const search = h("input");
+  search.type = "search";
+  search.id = "l-search";
+  search.placeholder = "Search guidelines";
+  search.setAttribute("aria-label", "Search guidelines");
+  search.addEventListener("input", () => {
+    q = search.value.trim().toLowerCase();
+    apply();
+  });
+  bar2.append(fchips, search);
+  ws.append(bar2);
+  const ul = h("ul", "ws-list");
+  ws.append(ul);
+  const role = () => $("#role").value;
+  const items = /* @__PURE__ */ new Map();
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const li = h("li", "ws-g");
+    li.dataset.name = (g.title + " " + g.slug).toLowerCase();
+    li.dataset.loaded = "";
+    const head = h("div", "ws-gh"), a = h("a", "name", g.title);
+    a.href = "#/" + g.slug;
+    head.append(a, h("span", "muted ws-slug", g.slug));
+    const rows = h("ul", "ws-v");
+    rows.append(h("li", "ws-load muted", "Loading versions\u2026"));
+    li.append(head, rows);
+    ul.append(li);
+    items.set(g.slug, li);
+  }
+  const addRow = (li, o) => {
+    const r = h("li", "ws-vrow");
+    r.dataset.kind = o.kind;
+    r.dataset.mine = o.mine ? "1" : "";
+    const tag = h("span", "vpill " + (o.kind === "pub" ? "pub" : "upd"), o.label), who = h("span", "ws-who muted", o.who);
+    const go = h("a", "ws-open", o.kind === "pub" ? "Open" : o.mine ? "Continue" : "Open");
+    go.href = o.href;
+    r.append(tag, tracker(o.stage), who, go);
+    li.querySelector(".ws-v").append(r);
+  };
+  const apply = () => {
+    fb.forEach((c, k) => c.classList.toggle("on", k === filter));
+    let n = { mine: 0, wip: 0, pub: 0 };
+    ul.querySelectorAll(":scope > li").forEach((li) => {
+      const hit = !q || (li.dataset.name ?? "").includes(q);
+      let shown = 0;
+      li.querySelectorAll(".ws-vrow").forEach((r) => {
+        const k = r.dataset.kind, mine = !!r.dataset.mine;
+        if (hit) {
+          if (mine) n.mine++;
+          if (k === "wip") n.wip++;
+          if (k === "pub") n.pub++;
+        }
+        const on = filter === "all" || filter === "mine" && mine || filter === "wip" && k === "wip" || filter === "pub" && k === "pub";
+        r.hidden = !on;
+        if (on) shown++;
+      });
+      li.hidden = !hit || !!li.dataset.loaded && !shown;
+      const load2 = li.querySelector(".ws-load");
+      if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
+    });
+    fb.get("mine").textContent = `My tasks \xB7 ${n.mine}`;
+    fb.get("wip").textContent = `In progress \xB7 ${n.wip}`;
+    fb.get("pub").textContent = `Published \xB7 ${n.pub}`;
+    fb.get("all").textContent = "All";
+  };
+  apply();
+  void (async () => {
+    await listBranches().catch(() => []);
+    await pool(guidelines, 6, async (g) => {
+      const li = items.get(g.slug);
+      const [pub, vs] = await Promise.all([publishedOf(g.slug), versionsOf(g.slug)]);
+      const sts = await Promise.all(vs.map((v) => stateOf(g.slug, v)));
+      li.querySelector(".ws-v").replaceChildren();
+      vs.forEach((v, i) => {
+        const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: st === "uploaded" ? "in AEM" : `${STATUS[st] ?? st}${nameOfRole(sts[i], r) ? " \xB7 " + nameOfRole(sts[i], r) : ""}`, mine });
+        if (mine && cont.dataset.mine !== "1") {
+          cont.dataset.mine = "1";
+          showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` });
+        }
+      });
+      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "on the portal", mine: false });
+      if (!li.querySelector(".ws-vrow")) li.querySelector(".ws-v").append(h("li", "ws-load muted", "No version yet"));
+      li.dataset.loaded = "1";
+      apply();
+    });
+    if (!touched && fb.get("mine").textContent !== "My tasks \xB7 0") filter = "mine";
+    apply();
+  })();
 }
 async function createGuideline(o) {
   const d = o.version.replace(/^v/i, "");
