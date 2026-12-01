@@ -734,7 +734,8 @@ async function assignTo(role: string, back: boolean) {
   if (review.state.status !== to) { review.history = review.history.filter((x) => x !== entry); return; } // the save failed: no History entry
   if (back) { toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok"); return; }
   const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
-  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("No email") ? "err" : "ok");
+  const warn = role === "editor" ? [opens().length ? `${opens().length} suggestion${opens().length === 1 ? " is" : "s are"} still open.` : "", errors() ? `The check shows ${errors()} error${errors() === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ") : "";
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}${warn ? " Note: " + warn : ""}`, sent.startsWith("No email") ? "err" : "ok");
 }
 // The email to the receiver: a comment on the version's task issue that @mentions them. GitHub sends the email.
 // Who gets it: content/team.json on main, for example { "writer": ["github-login"] }.
@@ -791,31 +792,15 @@ function renderBar() {
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
   const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
-  const TN: Record<string, string> = { designer: "designer", writer: "UX writer", editor: "editor" };
-  const nm = (r: string) => { const n = (review.state.team as any)?.[r]; return n ? `${n} (${TN[r]})` : TN[r]; };
   document.querySelector("#assignbtn")?.remove();
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
-  // Flow: designer <-> UX writer as often as needed -> either sends to the editor -> the editor reviews, fixes it or sends it back -> Approve -> upload to AEM.
+  // One way to pass the task on: Assign. The editor decides with Approve, then marks the upload.
   const stage = (st as string) in LEGACY ? LEGACY[st as string] : st;
-  const toEditorBlock = opens().length ? "Open suggestions are waiting for the designer to accept or reject" : errors() ? "Run the check and fix the errors first" : "";
-  // The designer and the UX writer can pass the article back and forth, and either can send it to the editor, at any time before the editor has it.
-  const open3 = stage === "draft" || stage === "writer" || stage === "designer";
-  if (role === "designer" && open3) {
-    if (stage !== "writer") add(`Send to ${nm("writer")}`, () => sign(stage === "draft" ? "sent" : "to-writer", "writer"), stage === "draft" ? "primary" : "", stage === "draft" && errors() ? "Fix the errors in Checks first" : "");
-    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
-  }
-  if (role === "writer" && open3 && stage !== "draft") {
-    if (stage === "writer") add(`Return to ${nm("designer")}`, () => sign("returned", "designer"), "primary");
-    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
-  }
   if (role === "editor" && stage === "editor") {
-    add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Approve", async () => { if (await gateOk()) sign("approved", "approved"); }, "ok", opens().length ? "Open suggestions are still waiting for the designer" : "");
   }
   if (role === "editor" && stage === "approved") {
-    const fc = finalCheck?.state;
-    if (fc === "failure") add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Mark uploaded to AEM", async () => { if (await gateOk()) sign("uploaded", "uploaded"); }, "primary");
   }
   // Assign: hand the version to another role, or take it back. Each step is a commit and a History entry.

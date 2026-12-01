@@ -2384,7 +2384,8 @@ async function assignTo(role, back) {
     return;
   }
   const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
-  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}`, sent.startsWith("No email") ? "err" : "ok");
+  const warn = role === "editor" ? [opens().length ? `${opens().length} suggestion${opens().length === 1 ? " is" : "s are"} still open.` : "", errors() ? `The check shows ${errors()} error${errors() === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ") : "";
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}${warn ? " Note: " + warn : ""}`, sent.startsWith("No email") ? "err" : "ok");
 }
 async function notifyAssignee(role, from, toStatus) {
   try {
@@ -2458,11 +2459,6 @@ function renderBar() {
   }
   cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
   cl.title = `Saved versions (commits) on ${branch}`;
-  const TN = { designer: "designer", writer: "UX writer", editor: "editor" };
-  const nm = (r) => {
-    const n2 = review.state.team?.[r];
-    return n2 ? `${n2} (${TN[r]})` : TN[r];
-  };
   document.querySelector("#assignbtn")?.remove();
   const a = $("#actions");
   a.replaceChildren();
@@ -2475,25 +2471,12 @@ function renderBar() {
     a.append(b);
   };
   const stage = st in LEGACY ? LEGACY[st] : st;
-  const toEditorBlock = opens().length ? "Open suggestions are waiting for the designer to accept or reject" : errors() ? "Run the check and fix the errors first" : "";
-  const open3 = stage === "draft" || stage === "writer" || stage === "designer";
-  if (role === "designer" && open3) {
-    if (stage !== "writer") add(`Send to ${nm("writer")}`, () => sign(stage === "draft" ? "sent" : "to-writer", "writer"), stage === "draft" ? "primary" : "", stage === "draft" && errors() ? "Fix the errors in Checks first" : "");
-    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
-  }
-  if (role === "writer" && open3 && stage !== "draft") {
-    if (stage === "writer") add(`Return to ${nm("designer")}`, () => sign("returned", "designer"), "primary");
-    add(`Send to ${nm("editor")}`, () => sign("to-editor", "editor"), "ok", toEditorBlock);
-  }
   if (role === "editor" && stage === "editor") {
-    add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Approve", async () => {
       if (await gateOk()) sign("approved", "approved");
     }, "ok", opens().length ? "Open suggestions are still waiting for the designer" : "");
   }
   if (role === "editor" && stage === "approved") {
-    const fc = finalCheck2?.state;
-    if (fc === "failure") add(`Send back to ${nm("designer")}`, () => sign("back", "designer"), "");
     add("Mark uploaded to AEM", async () => {
       if (await gateOk()) sign("uploaded", "uploaded");
     }, "primary");
