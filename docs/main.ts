@@ -1442,7 +1442,7 @@ function renderImagePanel(p: HTMLElement) {
   const acts = h("div", "iacts");
   const rep = h("button", "small") as HTMLButtonElement; rep.type = "button"; rep.innerHTML = `${svg("replace", 16)}<span>Replace image</span>`; rep.disabled = ro;
   rep.addEventListener("click", () => { if (!guard()) return; pickFor = b.id; $<HTMLInputElement>("#file").click(); });
-  const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
+  const open = h("a", "iopen") as HTMLAnchorElement; open.href = imgSrc(b); open.target = "_blank"; open.rel = "noopener"; open.innerHTML = `<span>Open in Tab</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
   // All pictures of this guideline and version, in their folder on GitHub.

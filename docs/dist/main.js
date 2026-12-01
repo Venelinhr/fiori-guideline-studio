@@ -3710,7 +3710,7 @@ function renderImagePanel(p) {
   open.href = imgSrc(b);
   open.target = "_blank";
   open.rel = "noopener";
-  open.innerHTML = `<span>Open the picture</span>${svg("external", 14)}`;
+  open.innerHTML = `<span>Open in Tab</span>${svg("external", 14)}`;
   acts.append(rep, open);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
   const folder = h("a", "ifolder");
