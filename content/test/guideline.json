@@ -21,6 +21,11 @@
             "id": "s0b1"
           },
           {
+            "type": "text",
+            "html": "<p>Your introduction text.</p>",
+            "id": "2fbzc6i5"
+          },
+          {
             "type": "image",
             "ref": "",
             "caption": "Your image caption",

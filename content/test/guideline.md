@@ -12,6 +12,8 @@ This guideline now covers both SAPUI5 and SAP Web Components. [Learn more.](http
 
 Your introduction text.
 
+Your introduction text.
+
 ![](images/12_Text_Content_06_v1151.png "01_Intro")
 Caption: Your image caption
 

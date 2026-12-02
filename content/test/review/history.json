@@ -58,5 +58,35 @@
     "author": "Veni",
     "time": "2026-12-01T21:40:25.034Z",
     "kind": "image"
+  },
+  {
+    "key": "s0b2:caption",
+    "label": "Image caption",
+    "section": "Intro",
+    "old": "Your image caption",
+    "new": "",
+    "author": "Veni",
+    "time": "2026-12-01T21:55:39.084Z",
+    "kind": "edit"
+  },
+  {
+    "key": "s0b2:caption",
+    "label": "Image caption",
+    "section": "Intro",
+    "old": "",
+    "new": "Your image caption",
+    "author": "Veni",
+    "time": "2026-12-01T21:55:43.693Z",
+    "kind": "edit"
+  },
+  {
+    "key": "2fbzc6i5:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "duplicated a Text",
+    "author": "Veni",
+    "time": "2026-12-02T09:16:02.682Z",
+    "kind": "structure"
   }
 ]
