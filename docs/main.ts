@@ -10,6 +10,7 @@ import * as B from "./blocks";
 import { COMPONENTS } from "./components";
 import { svg } from "./icons";
 import { patternFindings } from "../checks/rules";
+import { registerStudioTools } from "./webmcp";
 
 type Kind = "html" | "inline" | "plain";
 interface Field { key: string; kind: Kind; label: string; section: string; where: string; get(): string; set(v: string): void }
@@ -2204,4 +2205,12 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   route();
   // Shown only now: the page and its "On this page" list are ready.
   document.body.classList.add("loaded");
+  // Read-only tools for the Assistant (Chrome extension). Does nothing without the extension.
+  registerStudioTools({
+    guidelines: () => guidelines, versionsOf, publishedOf, stageOf, roleOfStage: (st) => roleOfStage(st as Stage),
+    STATUS, STATUS_HINT, ROLE_NAMES, rules: () => rules, toDisplayVersion, toBranchVersion,
+    current: () => ({ onLanding, slug: onLanding ? "" : slug, title: !onLanding && model ? title() : "", version: onLanding ? "" : version, role: $<HTMLSelectElement>("#role").value, login: ghLogin, name: me() }),
+    fields: (m) => { assignIds(m); return [...collect(m).values()].map((f) => ({ key: f.key, label: f.label, section: f.section, text: f.get() })); },
+    open: (s, v) => { location.hash = v ? `#/${v}/${s}` : `#/${s}`; },
+  });
 })();

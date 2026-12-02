@@ -173,6 +173,28 @@ export async function commentIssue(n: number, body: string): Promise<string> {
   const j = await api<any>(`/issues/${n}/comments`, { method: "POST", json: { body } }, true); return j.html_url;
 }
 
+// Read only, for the Assistant (Chrome extension). None of these write to GitHub.
+// The commits on a branch, newest first. Optional: only the ones that touched one path.
+export async function listCommits(branch: string, path = "", n = 15): Promise<{ sha: string; message: string; author: string; time: string; url: string }[]> {
+  const j = await api<any[]>(`/commits?sha=${encodeURIComponent(branch)}&per_page=${n}${path ? `&path=${encodeURIComponent(path)}` : ""}`);
+  return j.map((c) => ({ sha: c.sha.slice(0, 7), message: String(c.commit?.message ?? "").split("\n")[0], author: c.author?.login ?? c.commit?.author?.name ?? "", time: c.commit?.author?.date ?? "", url: c.html_url }));
+}
+// The task issue of a version, by its exact title. Never creates one.
+export async function findIssue(title: string): Promise<{ number: number; url: string; state: string } | undefined> {
+  const list = await api<any[]>(`/issues?state=all&per_page=100`);
+  const hit = list.find((i) => i.title === title && !i.pull_request);
+  return hit ? { number: hit.number, url: hit.html_url, state: hit.state } : undefined;
+}
+export async function issueComments(n: number, last = 10): Promise<{ author: string; time: string; body: string; url: string }[]> {
+  const j = await api<any[]>(`/issues/${n}/comments?per_page=100`);
+  return j.slice(-last).map((c) => ({ author: c.user?.login ?? "", time: c.created_at, body: String(c.body ?? "").slice(0, 600), url: c.html_url }));
+}
+// A pull request of a branch in any state (open, merged or closed), newest first.
+export async function prOf(branch: string): Promise<{ number: number; url: string; state: string; merged: boolean; title: string } | undefined> {
+  const j = await api<any[]>(`/pulls?state=all&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch}`)}`);
+  const p = j[0]; return p ? { number: p.number, url: p.html_url, state: p.state, merged: !!p.merged_at, title: p.title } : undefined;
+}
+
 // A file read through the GitHub API (not the raw cache): right after a save, raw.githubusercontent.com can still
 // answer 404 for a few minutes. Used as a fallback for pictures.
 export async function readBinaryFresh(path: string, ref: string): Promise<Blob | undefined> {
