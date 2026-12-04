@@ -877,3 +877,8 @@ button.dangerfill:hover { background: #8f0000 !important; }
 /* "On this page": hidden until the page is loaded, and when there is nothing in it (start screen) */
 body:not(.loaded) .onpage { visibility: hidden; }
 .onpage:has(#onpage-list:empty) { visibility: hidden; }
+
+/* Version switch: a small pill, top right, on v1 and v2. */
+.vswitch { position: fixed; top: 10px; right: 12px; z-index: 40; font: 600 12px/1 "72", Arial, sans-serif; color: #0a6ed1; background: #fff; border: 1px solid #0a6ed1; border-radius: 999px; padding: 6px 12px; text-decoration: none; }
+.vswitch:hover { background: #ebf5ff; }
+.vswitch:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }

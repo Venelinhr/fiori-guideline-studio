@@ -4493,7 +4493,7 @@ function showLanding() {
   const opts = h("div", "ws-opts");
   const copyBox = h("div", "ws-sub");
   copyBox.hidden = true;
-  [["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]].forEach(([val, text, hint], i) => {
+  [["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy as a new guideline", "Start a new guideline from the text and images of another one. For a new version of the same guideline, use Update a guideline."]].forEach(([val, text, hint], i) => {
     const l = h("label", "ws-opt");
     const r = h("input");
     r.type = "radio";
