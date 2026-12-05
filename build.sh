@@ -4,7 +4,9 @@
 set -e
 cd "$(dirname "$0")"
 "${ESBUILD:-esbuild}" docs/main.ts --bundle --format=esm --outfile=docs/dist/main.js --log-level=warning
+"${ESBUILD:-esbuild}" studio-v2/main.ts --bundle --format=esm --outfile=docs/v2/dist/main.js --log-level=warning
 "${ESBUILD:-esbuild}" checks/final-check.ts --bundle --platform=node --format=esm --outfile=scripts/final-check.mjs --log-level=warning
 v=$(date +%Y%m%d%H%M%S)
 sed -i '' -E "s#\./studio\.css(\?v=[0-9]+)?#./studio.css?v=$v#; s#\./dist/main\.js(\?v=[0-9]+)?#./dist/main.js?v=$v#" docs/index.html
+sed -i '' -E "s#\./v2\.css(\?v=[0-9]+)?#./v2.css?v=$v#; s#\./dist/main\.js(\?v=[0-9]+)?#./dist/main.js?v=$v#; s#\.\./studio\.css(\?v=[0-9]+)?#../studio.css?v=$v#" docs/v2/index.html
 echo "built $v"

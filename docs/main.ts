@@ -1746,7 +1746,7 @@ function showLanding() {
   gName.addEventListener("input", () => { if (!slugTouched) gSlug.value = slugOf(gName.value); }); gSlug.addEventListener("input", () => { slugTouched = true; });
   const gV = h("input") as HTMLInputElement; gV.type = "text"; gV.id = "l-g-version"; gV.placeholder = "for example 1.158"; gV.setAttribute("list", "l-versions"); void suggestVersion("").then((v) => { if (!gV.value) gV.value = v; });
   let mode: "blank" | "copy" = "blank"; const opts = h("div", "ws-opts"); const copyBox = h("div", "ws-sub"); copyBox.hidden = true;
-  ([["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy another guideline", "Start from the text and images of an existing guideline."]] as const).forEach(([val, text, hint], i) => {
+  ([["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy as a new guideline", "Start a new guideline from the text and images of another one. For a new version of the same guideline, use Update a guideline."]] as const).forEach(([val, text, hint], i) => {
     const l = h("label", "ws-opt"); const r = h("input") as HTMLInputElement; r.type = "radio"; r.name = "l-g-mode"; r.value = val; r.checked = i === 0;
     r.addEventListener("change", () => { mode = val; copyBox.hidden = val !== "copy"; });
     const t = h("span", "ws-opt-t"); t.append(h("b", "", text), h("span", "muted", hint)); l.append(r, t); opts.append(l);
