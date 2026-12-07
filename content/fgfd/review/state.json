@@ -4,5 +4,15 @@
     "writer": "",
     "editor": ""
   },
-  "status": "draft"
+  "status": "draft",
+  "signoffs": [],
+  "lastCheck": {
+    "by": "Alex",
+    "role": "writer",
+    "time": "2026-12-07T20:24:11.018Z",
+    "errors": 171,
+    "hints": 34,
+    "fixes": 0,
+    "copilot": "not asked (no pull request yet)"
+  }
 }
