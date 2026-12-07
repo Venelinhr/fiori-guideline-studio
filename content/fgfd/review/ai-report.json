@@ -1,0 +1,115 @@
+{
+  "time": "2026-12-07T20:24:49.616Z",
+  "model": "claude-haiku-5-5",
+  "slug": "fgfd",
+  "errors": 11,
+  "hints": 4,
+  "dropped": 0,
+  "findings": [
+    {
+      "where": "Anatomy / Big Components > Element (optional)",
+      "severity": "error",
+      "problem": "Typo: doubled capital letter in the placeholder text.",
+      "original": "LLorem",
+      "fix": "Lorem"
+    },
+    {
+      "where": "Types (Without Subdivisions) > introduction",
+      "severity": "error",
+      "problem": "Wrong wording. The standard term is 'whitespace', not 'white space'.",
+      "original": "too much white space below",
+      "fix": "too much whitespace below"
+    },
+    {
+      "where": "Types (With Subdivisions) > Content Types",
+      "severity": "error",
+      "problem": "Heading uses title case. Sub-headings must use sentence case.",
+      "original": "Content Types",
+      "fix": "Content types"
+    },
+    {
+      "where": "Types (With Subdivisions) > Size Types (With Table)",
+      "severity": "error",
+      "problem": "Heading uses title case. Sub-headings must use sentence case.",
+      "original": "Size Types (With Table)",
+      "fix": "Size types (with table)"
+    },
+    {
+      "where": "Types (With Subdivisions) > Size Types",
+      "severity": "error",
+      "problem": "Missing comma after 'e.g.' and missing full stop in the abbreviation.",
+      "original": "e.g with an image",
+      "fix": "e.g., with an image"
+    },
+    {
+      "where": "Accessibility > keyboard table header",
+      "severity": "error",
+      "problem": "Spelling error: 'deselects' is misspelled.",
+      "original": "Selects and deslects",
+      "fix": "Selects and deselects"
+    },
+    {
+      "where": "Content (introduction)",
+      "severity": "error",
+      "problem": "Wrong component. This text is copied from the Button guideline and does not describe this component.",
+      "original": "within button components",
+      "fix": "within <component> components"
+    },
+    {
+      "where": "Content (introduction)",
+      "severity": "error",
+      "problem": "Marketing wording. 'Seamless' is not allowed. Describe the result instead.",
+      "original": "a seamless user experience",
+      "fix": "a consistent user experience"
+    },
+    {
+      "where": "Content > text",
+      "severity": "error",
+      "problem": "Wrong component name. This is a calendar sentence in a non-calendar article.",
+      "original": "The calendar supports",
+      "fix": "The <component> supports"
+    },
+    {
+      "where": "Behavior and Interaction > Subheading 3 (Do/Don't, full width)",
+      "severity": "error",
+      "problem": "The caption is a placeholder and describes the instruction, not the picture. A real short caption label is missing.",
+      "original": "Your image caption (positive statement describing what to do)",
+      "fix": "Caption label naming the picture, for example \"Button in the recommended state\""
+    },
+    {
+      "where": "Behavior and Interaction > Subheading 3 (Do/Don't, full width)",
+      "severity": "error",
+      "problem": "The caption is a placeholder, not a short label for the picture.",
+      "original": "Your image caption (Don't ...)",
+      "fix": "Caption label naming the picture, for example \"Button in the state to avoid\""
+    },
+    {
+      "where": "Accessibility > keyboard table",
+      "severity": "hint",
+      "problem": "Two key combinations are joined without a separator, so they read as one key.",
+      "original": "Up ArrowDown Arrow",
+      "fix": "Up Arrow or Down Arrow"
+    },
+    {
+      "where": "Intro",
+      "severity": "hint",
+      "problem": "Placeholder text remains. The intro needs a real description and hero image alt text.",
+      "original": "Your introduction text.",
+      "fix": "A description of the component and its purpose."
+    },
+    {
+      "where": "Intro",
+      "severity": "hint",
+      "problem": "Link text does not say where the link goes.",
+      "original": "Learn more.",
+      "fix": "Use link text that names the target page, for example \"See the SAPUI5 and SAP Web Components guidelines.\""
+    },
+    {
+      "where": "Related Links",
+      "severity": "hint",
+      "problem": "The external link is not a link, and the column title does not match the required layout (Guidelines, Implementation, Specifications).",
+      "original": "SAP Fiori for Web UI Kit / <Component>",
+      "fix": "[SAP Fiori for Web UI Kit / <Component>](link to the external UI Kit)"
+    }
+  ]
+}

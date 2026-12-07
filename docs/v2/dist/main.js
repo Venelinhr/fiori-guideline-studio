@@ -1,0 +1,5374 @@
+// src/export/mdRender.ts
+var slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+var ENT = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+var decode = (s) => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENT[m]);
+function htmlToMd(html) {
+  let h2 = html;
+  h2 = h2.replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, u, t) => `[${t.replace(/<[^>]+>/g, "")}](${decode(u)})`);
+  h2 = h2.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, (_m, _t, inner) => {
+    const core = inner.trim();
+    if (!core) return inner;
+    return `${inner.match(/^\s*/)?.[0] ?? ""}**${core}**${inner.match(/\s*$/)?.[0] ?? ""}`;
+  });
+  h2 = h2.replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, "_$2_");
+  h2 = h2.replace(/<br\s*\/?>/gi, "\\\n");
+  h2 = h2.replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (_m, inner) => {
+    let n = 0;
+    return "\n" + inner.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_x, t) => `${++n}. ${t.trim()}
+`) + "\n";
+  });
+  h2 = h2.replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, (_m, inner) => "\n" + inner.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_x, t) => `- ${t.trim()}
+`) + "\n");
+  h2 = h2.replace(/<h([2-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, n, t) => `
+
+${"#".repeat(Number(n))} ${t.replace(/<[^>]+>/g, "").trim()}
+
+`);
+  h2 = h2.replace(/<\/p>\s*<p[^>]*>/gi, "\n\n").replace(/<\/?p[^>]*>/gi, "\n");
+  h2 = h2.replace(/<[^>]+>/g, "");
+  return decode(h2).split("\n").map((l) => l.trim()).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+var cell = (s) => htmlToMd(s).replace(/\n+/g, " ").replace(/\|/g, "\\|");
+var imageFile = (b) => b.file ? `images/${b.file}` : `images/${slug(b.figmaName ?? b.ref)}.png`;
+function renderColumnBlock(b) {
+  if (b.type !== "text") return renderBlock(b);
+  return htmlToMd(b.html.replace(/<\/p>\s*<p[^>]*>/gi, "<br>"));
+}
+function renderBlock(b) {
+  switch (b.type) {
+    case "text":
+      return htmlToMd(b.html);
+    case "title":
+      return `${"#".repeat(Math.min(Math.max(b.level, 2), 6))} ${b.text}`;
+    case "image": {
+      if (!isGuidelineImage(b)) return "";
+      const cap = b.caption ? `
+Caption: ${b.caption}` : "";
+      return `![${(b.alt ?? "").replace(/[\[\]]/g, "")}](${imageFile(b)} "${b.figmaName ?? b.ref}")${cap}`;
+    }
+    case "table": {
+      const [head, ...rows] = b.rows;
+      if (!head) return "";
+      return [`| ${head.map(cell).join(" | ")} |`, `|${" --- |".repeat(head.length)}`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)].join("\n");
+    }
+    case "message-strip":
+      return `::: message-strip ${b.style}
+${htmlToMd(b.html)}
+:::`;
+    case "info":
+      return `::: info ${b.infoClass}
+${htmlToMd(b.html)}
+:::`;
+    case "columns":
+      return `::: columns ${b.columnCount}
+${b.columns.map((col) => col.map(renderColumnBlock).join("\n\n")).join("\n\n--- column ---\n\n")}
+:::`;
+    case "when-to-use":
+      return b.items.map((i) => `::: ${i.doOrDont}
+${htmlToMd(i.html)}
+:::`).join("\n\n");
+    default:
+      return `<!-- unsupported block -->`;
+  }
+}
+var LEVEL = { h2: 2, h3: 3, h4: 4 };
+function renderSection(s) {
+  const head = s.noTitle ? "" : `${"#".repeat(LEVEL[s.titleLevel ?? "h2"])} ${s.title}
+
+`;
+  return head + s.blocks.map(renderBlock).filter(Boolean).join("\n\n");
+}
+var imagesOf = (m) => {
+  const out = [];
+  const walk = (bs) => bs.forEach((b) => {
+    if (b.type === "image") {
+      if (isGuidelineImage(b)) out.push(b);
+    } else if (b.type === "columns") b.columns.forEach(walk);
+  });
+  m.sections.forEach((s) => walk(s.blocks));
+  return out;
+};
+function renderGuidelineMd(m, meta = {}) {
+  const fm = { title: m.pageTitle ?? m.component, component: m.component, ...meta };
+  const head = ["---", ...Object.entries(fm).filter(([, v]) => v !== void 0).map(([k, v]) => `${k}: ${JSON.stringify(v)}`), "---", ""].join("\n");
+  return head + "\n" + m.sections.map(renderSection).join("\n\n") + "\n";
+}
+var sectionKey = (t) => t.replace(/&/g, " and ").replace(/\s+/g, " ").trim().toLowerCase();
+function pathKeys(sections) {
+  let parent = "";
+  return sections.map((s) => {
+    if (s.noTitle) return `__${s.title}`;
+    const k = sectionKey(s.title);
+    if (s.titleLevel === "h3" || s.titleLevel === "h4") return `${parent}/${k}`;
+    parent = k;
+    return k;
+  });
+}
+var isGuidelineImage = (b) => !!b.file || /^\d{2}_/.test(b.figmaName ?? "");
+
+// src/export/reference.ts
+var CA = /^component availability$/i;
+var isRelated = (t) => /^related links$/i.test(t.trim());
+var isRelatedExternal = (t) => /^related links\s*\(\s*external only\s*\)$/i.test(t.trim());
+var marker = (word, id) => ({ type: "text", html: `<p>[${word}]</p>`, ...id ? { id } : {} });
+var level = (s) => s.titleLevel ?? "h2";
+var isSub = (s) => level(s) === "h3" || level(s) === "h4";
+function inlineAvailability(sections) {
+  const out = [];
+  for (const s of sections) {
+    const top = [...out].reverse().find((x) => !isSub(x));
+    if (!CA.test(s.title.trim()) || s.noTitle || !top) {
+      out.push(s);
+      continue;
+    }
+    const heading = `<h3>${s.title.trim()}</h3>`;
+    let blocks = s.blocks.map((b) => ({ ...b }));
+    const first = blocks[0];
+    if (first?.type === "text") blocks[0] = { ...first, html: `${heading}${first.html}` };
+    else blocks = [{ type: "text", html: heading }, ...blocks];
+    const tables = blocks.map((b, i) => b.type === "table" ? i : -1).filter((i) => i >= 0);
+    if (tables.length === 2) {
+      blocks.splice(tables[1] + 1, 0, marker("/external_only"));
+      blocks.splice(tables[1], 0, marker("external_only"));
+      blocks.splice(tables[0] + 1, 0, marker("/internal_only"));
+      blocks.splice(tables[0], 0, marker("internal_only"));
+    }
+    const sid = top.id;
+    if (sid) blocks.forEach((b, i) => {
+      b.id ??= `${sid}a${i}`;
+    });
+    top.blocks = [...top.blocks, ...blocks];
+  }
+  return out;
+}
+function linksColumns(subs, idBase) {
+  const cols = subs.length <= 3 ? subs.map(() => []) : [[], [], []];
+  subs.forEach((s, i) => {
+    const col = cols[Math.min(i, cols.length - 1)];
+    col.push({ type: "title", level: 4, text: s.title.trim() }, ...s.blocks.map((b) => ({ ...b })));
+  });
+  const block = { type: "columns", columnCount: cols.length, columns: cols };
+  if (idBase) {
+    block.id = idBase;
+    cols.forEach((c, ci) => c.forEach((b, bi) => {
+      b.id ??= `${idBase}c${ci}b${bi}`;
+    }));
+  }
+  return block;
+}
+function relatedLinks(sections) {
+  const out = [];
+  for (let i = 0; i < sections.length; i++) {
+    const s = sections[i];
+    if (!isRelated(s.title) || s.noTitle) {
+      out.push(s);
+      continue;
+    }
+    const takeSubs = (from) => {
+      const subs = [];
+      let j = from;
+      while (j < sections.length && isSub(sections[j])) subs.push(sections[j++]);
+      return { subs, next: j };
+    };
+    const internal = takeSubs(i + 1);
+    let next = internal.next, ext, extSubs = [];
+    if (sections[next] && isRelatedExternal(sections[next].title)) {
+      ext = sections[next];
+      const t = takeSubs(next + 1);
+      extSubs = t.subs;
+      next = t.next;
+    }
+    const alreadyColumns = s.blocks.some((b) => b.type === "columns");
+    if (alreadyColumns || !internal.subs.length && !extSubs.length) {
+      out.push(s);
+      continue;
+    }
+    const sid = s.id;
+    const blocks = [...s.blocks];
+    const both = internal.subs.length > 0 && extSubs.length > 0;
+    let n = 0;
+    const id = () => sid ? `${sid}r${n++}` : void 0;
+    if (internal.subs.length) {
+      if (both) blocks.push(marker("internal_only", id()));
+      blocks.push(linksColumns(internal.subs, id()));
+      if (both) blocks.push(marker("/internal_only", id()));
+    }
+    if (extSubs.length) {
+      if (both) blocks.push(marker("external_only", id()));
+      blocks.push(linksColumns(extSubs, id()));
+      if (both) blocks.push(marker("/external_only", id()));
+    }
+    if (ext?.blocks.length) blocks.push(...ext.blocks);
+    out.push({ ...s, blocks });
+    i = next - 1;
+  }
+  return out;
+}
+function normalizeToReference(m) {
+  const copy = { ...m, sections: m.sections.map((s) => ({ ...s, blocks: [...s.blocks] })) };
+  copy.sections = relatedLinks(inlineAvailability(copy.sections));
+  return copy;
+}
+function referenceProblems(m) {
+  const out = [];
+  for (const s of m.sections) {
+    if (CA.test(s.title.trim())) out.push({
+      rule: "component-availability-layout",
+      where: s.title,
+      message: "Component availability is its own section. In the reference it is an inline heading inside the Intro section, followed by its table (and info box)."
+    });
+    if (isRelatedExternal(s.title)) out.push({
+      rule: "related-links-layout",
+      where: s.title,
+      message: '"Related Links (external only)" is its own section. In the reference there is one Related Links section with an [external_only] block inside.'
+    });
+  }
+  const rl = m.sections.find((s) => isRelated(s.title));
+  if (rl) {
+    const hasSubs = isSub(m.sections[m.sections.indexOf(rl) + 1] ?? { titleLevel: "h2" });
+    if (hasSubs) out.push({
+      rule: "related-links-layout",
+      where: rl.title,
+      message: "Related Links has sub-sections (Guidelines, Implementation, \u2026). In the reference these are the columns of one columns block, with titles inside."
+    });
+    if (!hasSubs && !rl.blocks.some((b) => b.type === "columns"))
+      out.push({ rule: "related-links-layout", where: rl.title, message: "Related Links has no columns block. In the reference the links sit in a columns block." });
+    const texts = rl.blocks.filter((b) => b.type === "text").map((b) => b.html.replace(/<[^>]+>/g, "").trim());
+    const cols = rl.blocks.filter((b) => b.type === "columns").length;
+    const has = (w) => texts.includes(w);
+    if (cols >= 2 && !(has("[internal_only]") && has("[/internal_only]") && has("[external_only]") && has("[/external_only]")))
+      out.push({ rule: "related-links-layout", where: rl.title, message: "Related Links has two sets of links but not the marker lines [internal_only] [/internal_only] [external_only] [/external_only]." });
+  }
+  return out;
+}
+
+// src/export/ruleAudit.ts
+var ENT2 = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
+var plain = (h2) => h2.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENT2[m]).replace(/\s+/g, " ").trim();
+var linksIn = (h2) => [...h2.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => ({ text: plain(m[2]), url: m[1].replace(/&amp;/g, "&") }));
+var esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var sectionKey2 = (t) => t.replace(/&/g, " and ").replace(/\s+/g, " ").trim().toLowerCase();
+function htmlItems(html) {
+  const out = [];
+  const re = /<(li|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  let any = false;
+  while (m = re.exec(html)) {
+    any = true;
+    const t = plain(m[2]);
+    if (t) out.push({ kind: m[1].toLowerCase(), text: t, links: linksIn(m[2]) });
+  }
+  if (!any) {
+    const t = plain(html);
+    if (t) out.push({ kind: "p", text: t, links: linksIn(html) });
+  }
+  return out;
+}
+function flatten(m) {
+  const items = [];
+  const images = [];
+  let parent = "";
+  for (const s of m.sections) {
+    if (s.noTitle) {
+    } else if (s.titleLevel !== "h3" && s.titleLevel !== "h4") parent = s.title;
+    const base = { section: s.title, parent: s.noTitle ? s.title : parent };
+    if (!s.noTitle) items.push({ ...base, where: "heading", kind: s.titleLevel ?? "h2", text: s.title, links: [] });
+    let n = 0;
+    const visit = (b, prefix) => {
+      const where = `${prefix}block ${++n} (${b.type})`;
+      const add = (kind, text, links = []) => {
+        if (text) items.push({ ...base, where, kind, text, links });
+      };
+      switch (b.type) {
+        case "text":
+          htmlItems(b.html).forEach((i) => add(i.kind, i.text, i.links));
+          break;
+        case "title":
+          add(b.level <= 2 ? "h2" : b.level === 3 ? "h3" : "h4", b.text);
+          break;
+        case "image":
+          images.push({ block: b, section: s.title });
+          add("caption", b.caption);
+          add("alt", b.alt ?? "");
+          break;
+        case "table":
+          b.rows.forEach((r, ri) => r.forEach((c) => add(ri === 0 ? "th" : "td", plain(c), linksIn(c))));
+          break;
+        case "info":
+        case "message-strip":
+          htmlItems(b.html).forEach((i) => add(i.kind, i.text, i.links));
+          break;
+        case "when-to-use":
+          b.items.forEach((it) => htmlItems(it.html).forEach((i) => add(i.kind, i.text, i.links)));
+          break;
+        case "columns":
+          b.columns.forEach((col) => col.forEach((c) => visit(c, "column > ")));
+          break;
+      }
+    };
+    s.blocks.forEach((b) => visit(b, ""));
+  }
+  return { items, images };
+}
+function auditModel(m, R) {
+  const F2 = [];
+  const add = (severity, agent, rule, message, where, suggestion) => F2.push({ severity, agent, rule, message, where, ...suggestion ? { suggestion } : {} });
+  const { items, images } = flatten(m);
+  const skip = (t) => (R.style.skipTextStartingWith ?? []).some((p) => t.startsWith(p));
+  const at = (i) => `${i.parent === i.section ? i.section : `${i.parent} > ${i.section}`} > ${i.where}`;
+  const top = m.sections.filter((s) => !s.noTitle && s.titleLevel !== "h3" && s.titleLevel !== "h4");
+  const have = new Set(top.map((s) => sectionKey2(s.title)));
+  for (const req of R.requiredSections) if (!have.has(sectionKey2(req))) add("error", "structure", "required-section", `Required section "${req}" is missing.`, "page");
+  const order = R.sectionOrder.map(sectionKey2);
+  const known = top.map((s) => sectionKey2(s.title)).filter((k) => order.includes(k));
+  const sorted = [...known].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  if (known.join("|") !== sorted.join("|")) add("warning", "structure", "section-order", `Sections are not in the standard order. Found: ${known.join(" > ")}.`, "page", `Use: ${sorted.join(" > ")}.`);
+  for (const s of top) if (!order.includes(sectionKey2(s.title))) add("info", "structure", "unknown-section", `Section "${s.title}" is not in the standard section list.`, s.title);
+  m.sections.forEach((s, i) => {
+    if (s.noTitle || s.blocks.length) return;
+    const next = m.sections[i + 1];
+    const hasChildren = (s.titleLevel === "h2" || !s.titleLevel) && next && (next.titleLevel === "h3" || next.titleLevel === "h4");
+    if (!hasChildren && s.titleLevel !== "h3") add("error", "structure", "empty-section", "The section has no content.", s.title);
+    else if (!hasChildren) add("warning", "structure", "empty-section", "The sub-section has no content.", s.title);
+  });
+  for (const it of items) if (!skip(it.text)) {
+    for (const ph of R.placeholders) if (new RegExp(`\\b${esc(ph)}\\b`, "i").test(it.text)) add("error", "structure", "placeholder", `Placeholder text "${ph}" in: "${it.text.slice(0, 80)}".`, at(it));
+  }
+  if (R.style.requireReferenceLayout !== false)
+    for (const p of referenceProblems(m)) add("error", "structure", p.rule, p.message, p.where, "Run the Figma export again: it writes the reference layout. Or move the content by hand in the editor.");
+  const real = images.filter((i) => isGuidelineImage(i.block));
+  const captionLine = (blocks, i) => {
+    const nx = blocks[i + 1];
+    if (nx?.type !== "text") return void 0;
+    const ps = htmlItems(nx.html);
+    return ps.length === 1 && ps[0].kind === "p" && ps[0].text.split(/\s+/).length <= 14 && !/[.!?]$/.test(ps[0].text) ? ps[0].text : void 0;
+  };
+  const sepCaption = /* @__PURE__ */ new Set();
+  for (const s of m.sections) s.blocks.forEach((b, i) => {
+    if (b.type === "image" && !b.caption.trim() && captionLine(s.blocks, i)) sepCaption.add(b.figmaName ?? b.ref);
+  });
+  const isFlowText = (html) => {
+    const text = html.replace(/<\/p>|<\/li>|<br\s*\/?>/gi, "\n").replace(/[\u2028\u2029]/g, "\n").replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (x) => ENT2[x]).replace(/[ \t\u00a0]+/g, " ");
+    const marks = [];
+    const re = /(^|\n|[.!?]\s)\s*([A-Z])\.\s+(?=\S)/g;
+    let m2;
+    while (m2 = re.exec(text)) marks.push({ letter: m2[2].charCodeAt(0), at: m2.index, end: m2.index + m2[0].length });
+    if (marks.length < 2 || !marks.every((x, i) => i === 0 || x.letter === marks[i - 1].letter + 1)) return false;
+    return !marks.some((x, i) => {
+      const body = text.slice(x.end, marks[i + 1]?.at ?? text.length).trimStart();
+      const colon = body.indexOf(":"), stop = body.search(/[.!?]/);
+      const label = body.slice(0, colon).trim();
+      return colon > 0 && colon <= 40 && label.split(/\s+/).length <= 4 && !/^(the|a|an|this|these|when|after|before|if|once)\b/i.test(label) && (stop === -1 || colon < stop);
+    });
+  };
+  const afterFlow = /* @__PURE__ */ new Set();
+  if (R.style.noCaptionAfterFlowText !== false)
+    for (const s of m.sections) s.blocks.forEach((b, i) => {
+      const pv = s.blocks[i - 1];
+      if (b.type === "image" && pv?.type === "text" && isFlowText(pv.html)) afterFlow.add(b.figmaName ?? b.ref);
+    });
+  const optional = new Set((R.style.imageCaptionOptional ?? []).map((x) => x.trim().toLowerCase()));
+  const looksLikeParagraph = (c) => /^for more information\b/i.test(c.trim()) || /[.!?]$/.test(c.trim()) && c.trim().split(/\s+/).length > 14;
+  for (const { block, section } of real) {
+    const name = block.figmaName ?? block.ref;
+    const exempt = optional.has(name.toLowerCase()) || optional.has(section.toLowerCase()) || afterFlow.has(name);
+    if (R.style.imagesNeedCaption && !block.caption.trim() && !exempt) {
+      if (sepCaption.has(name)) add("warning", "structure", "image-caption-separate", `Image "${name}": the caption is a separate text line after the image. Move it into the image caption.`, section, "Put that line in the caption field of the image.");
+      else add("error", "structure", "image-caption", `Image "${name}" has no caption.`, section, "Add the caption in Figma (the text under the image), or list this image in standards/rules.json > style > imageCaptionOptional if it needs none.");
+    }
+    if (R.style.imagesNeedCaption && block.caption.trim() && looksLikeParagraph(block.caption))
+      add("warning", "structure", "image-caption-is-paragraph", `Image "${name}": the caption "${block.caption.trim().slice(0, 60)}" reads like a paragraph or a pointer, not a description of the image.`, section, "Use a short label for the picture as the caption. Keep this line as its own text below the image.");
+    if (!block.alt?.trim()) add("error", "structure", "image-alt", `Image "${name}" has no alt text.`, section, "Add the alt text in the Alt Tag frame under the image in Figma.");
+  }
+  const ownLetters = (m.component || m.pageTitle || "").toLowerCase().replace(/[^a-z]/g, "");
+  const numbered = real.filter((i) => !ownLetters || (i.block.figmaName ?? "").replace(/^\d{2}_/, "").toLowerCase().replace(/[^a-z]/g, "").includes(ownLetters));
+  numbered.forEach((i, k) => {
+    const n = Number(i.block.figmaName?.match(/^(\d{2})_/)?.[1]);
+    if (n !== k + 1) add("warning", "structure", "image-number", `Image "${i.block.figmaName}" is number ${n} but is image ${k + 1} on the page.`, i.section, "Renumber the image frames in reading order.");
+  });
+  const versions = [...new Set(real.map((i) => i.block.figmaName?.match(/_v([\d.]+)$/)?.[1]).filter(Boolean))];
+  if (versions.length > 1) add("warning", "structure", "image-version", `Image frames have different versions: ${versions.join(", ")}.`, "page");
+  for (const it of items) {
+    if (skip(it.text)) continue;
+    for (const t of R.terminology) if (new RegExp(`\\b${esc(t.wrong)}\\b`, "i").test(it.text)) add(t.severity ?? "warning", "content", "terminology", `Use "${t.right}", not "${t.wrong}". ${t.why ?? ""}`.trim(), at(it), it.text.replace(new RegExp(`\\b${esc(t.wrong)}\\b`, "gi"), t.right).slice(0, 160));
+    for (const b of R.bannedPhrases) if (new RegExp(`(^|\\W)${esc(b.phrase)}(\\W|$)`, "i").test(it.text)) add("warning", "content", "banned-phrase", `Do not use "${b.phrase}". ${b.why}`, at(it));
+    const bad = [...it.text.matchAll(/[A-Za-z]*[Ͱ-ϿЀ-ӿ]+[A-Za-z]*/g)].filter((x) => /[A-Za-z]/.test(x[0]) || x[0].length === 1).map((x) => x[0]);
+    if (bad.length && !/[؀-ۿ]/.test(it.text)) add("error", "content", "look-alike-letter", `Non-Latin look-alike letter in: ${bad.map((w) => `"${w}"`).join(", ")}.`, at(it), "Type the word again with the Latin keyboard layout.");
+    if (["h2", "h3", "h4"].includes(it.kind)) {
+      if (!R.style.headingAmpersand && it.text.includes("&")) add("warning", "content", "heading-ampersand", `Heading "${it.text}" uses "&".`, at(it), it.text.replace(/\s*&\s*/g, " and "));
+      if (/[.:;,]$/.test(it.text)) add("warning", "content", "heading-punctuation", `Heading "${it.text}" ends with punctuation.`, at(it));
+    }
+    if (it.kind === "p" || it.kind === "li") for (const sen of it.text.split(/(?<=[.!?])\s+/)) {
+      const w = sen.split(/\s+/).length;
+      if (w > R.style.maxSentenceWords) add("info", "content", "long-sentence", `Sentence has ${w} words (limit ${R.style.maxSentenceWords}): "${sen.slice(0, 80)}\u2026"`, at(it), "Split it into two sentences.");
+    }
+  }
+  const h3 = items.filter((i) => i.kind === "h3" && !/^related links/i.test(i.parent) && i.text.split(/\s+/).length > 1);
+  const isTitle = (t) => t.split(/[\s/]+/).slice(1).filter((w) => w.length > 3 && /^[A-Za-z]/.test(w)).every((w) => /^[A-Z]/.test(w));
+  const tc = h3.filter((i) => isTitle(i.text)), sc = h3.filter((i) => !isTitle(i.text));
+  if (tc.length && sc.length) {
+    const [minor, style] = tc.length <= sc.length ? [tc, "sentence case"] : [sc, "title case"];
+    add("warning", "content", "heading-case", `Sub-headings mix title case (${tc.length}) and sentence case (${sc.length}). Different from the majority: ${minor.map((i) => `"${i.text}"`).join(", ")}.`, "page", `Use ${style} for all sub-headings.`);
+  }
+  const L = R.links;
+  const verRe = new RegExp(L.versionedPathPattern);
+  const pinned = /* @__PURE__ */ new Map();
+  let unpinned = 0;
+  for (const it of items) for (const l of it.links) {
+    const inRelated = /^related links/i.test(it.parent);
+    if (L.workingToolHosts.some((h2) => l.url.includes(h2)) && !(it.kind === "td" || inRelated)) add(L.workingLinkSeverity ?? "error", "technical", "working-link", `Link "${l.text}" goes to a Figma working file: ${l.url}${L.workingLinkNote ? ` (${L.workingLinkNote})` : ""}`, at(it));
+    if (L.internalHosts.some((h2) => l.url.includes(h2)) && /external/i.test(it.parent)) add("error", "technical", "internal-link", `Internal link "${l.text}" in an external section: ${l.url}`, at(it));
+    else if (L.internalHosts.some((h2) => l.url.includes(h2)) && !inRelated) add("warning", "technical", "internal-link", `Internal link "${l.text}" in public content: ${l.url}`, at(it));
+    const v = l.url.match(verRe);
+    if (v) pinned.set(`${v[1]}.${v[2]}`, (pinned.get(`${v[1]}.${v[2]}`) ?? 0) + 1);
+    else if (l.url.includes("/fiori-design-web/")) unpinned++;
+    if (!/^https:\/\//.test(l.url)) add("warning", "technical", "link-protocol", `Link "${l.text}" does not use https: ${l.url}`, at(it));
+  }
+  if (pinned.size && (pinned.size > 1 || unpinned)) add("warning", "technical", "link-version", `Guideline links point to different versions: ${[...pinned].map(([v, n]) => `v${v} (${n} links)`).join(", ")}${unpinned ? `, and ${unpinned} links with no version` : ""}.`, "page", "Use one rule for all links: no version, or the version of this guideline.");
+  return F2;
+}
+
+// src/export/mdParse.ts
+var esc2 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function inlineToHtml(md) {
+  let h2 = esc2(md);
+  h2 = h2.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, t, u) => `<a href="${u.replace(/"/g, "&quot;")}">${t}</a>`);
+  h2 = h2.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  h2 = h2.replace(/(^|[\s(])_([^_\s](?:[^_]*[^_\s])?)_(?=$|[\s.,;:)!?])/g, "$1<em>$2</em>");
+  return h2;
+}
+function chunkToHtml(lines) {
+  if (lines.every((l) => /^- /.test(l))) return `<ul>${lines.map((l) => `<li>${inlineToHtml(l.slice(2))}</li>`).join("")}</ul>`;
+  if (lines.every((l) => /^\d+\. /.test(l))) return `<ol>${lines.map((l) => `<li>${inlineToHtml(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+  return `<p>${lines.map((l) => inlineToHtml(l.trim().replace(/\\$/, ""))).join("<br>")}</p>`;
+}
+function chunks(lines) {
+  const out = [];
+  let cur = [];
+  for (const l of lines) {
+    if (l.trim()) cur.push(l);
+    else if (cur.length) {
+      out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+var linesToHtml = (lines) => chunks(lines).map(chunkToHtml).join("");
+var splitRow = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => inlineToHtml(c.trim().replace(/\\\|/g, "|")));
+var FENCE = /^::: (dont|do|info|message-strip|columns)\b\s*(.*)$/;
+var IMAGE = /^!\[(.*)\]\((\S+?)(?: "([^"]*)")?\)$/;
+function parseBlocks(lines) {
+  const out = [];
+  let i = 0;
+  const fenced = () => {
+    const inner = [];
+    i++;
+    while (i < lines.length && lines[i].trim() !== ":::") inner.push(lines[i++]);
+    i++;
+    return inner;
+  };
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    let m;
+    if (m = line.match(FENCE)) {
+      const [, kind, arg] = m;
+      const inner = fenced();
+      if (kind === "do" || kind === "dont") {
+        const item = { doOrDont: kind, html: linesToHtml(inner), showDivider: false };
+        const last = out[out.length - 1];
+        if (last?.type === "when-to-use" && last.open) last.items.push(item);
+        else out.push(Object.assign({ type: "when-to-use", items: [item] }, { open: true }));
+      } else if (kind === "info") out.push({ type: "info", infoClass: arg.trim(), html: linesToHtml(inner) });
+      else if (kind === "message-strip") out.push({ type: "message-strip", style: arg.trim() === "warning" ? "warning" : "information", html: linesToHtml(inner) });
+      else {
+        const cols = [[]];
+        for (const l of inner) {
+          if (l.trim() === "--- column ---") cols.push([]);
+          else cols[cols.length - 1].push(l);
+        }
+        out.push({ type: "columns", columnCount: Number(arg) || cols.length, columns: cols.map(parseBlocks) });
+      }
+      continue;
+    }
+    const lastW = out[out.length - 1];
+    if (lastW?.open) delete lastW.open;
+    if (m = line.match(IMAGE)) {
+      const name = m[3] ?? m[2];
+      const img = { type: "image", ref: name, caption: "", variant: "large", figmaName: m[3], ...m[1] ? { alt: m[1] } : {} };
+      i++;
+      if (lines[i]?.startsWith("Caption: ")) {
+        img.caption = lines[i].slice(9).trim();
+        i++;
+      }
+      out.push(img);
+      continue;
+    }
+    if (m = line.match(/^(#{2,6}) (.+)$/)) {
+      out.push({ type: "title", level: m[1].length, text: m[2].trim() });
+      i++;
+      continue;
+    }
+    if (line.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
+      out.push({ type: "table", rows: rows.filter((_r, k) => !(k === 1 && /^\|[\s:|-]+$/.test(_r.trim()))).map(splitRow) });
+      continue;
+    }
+    const chunk = [];
+    while (i < lines.length && lines[i].trim() && !FENCE.test(lines[i]) && !IMAGE.test(lines[i]) && !lines[i].startsWith("|") && !/^#{2,6} /.test(lines[i])) chunk.push(lines[i++]);
+    out.push({ type: "text", html: chunkToHtml(chunk) });
+  }
+  for (const b of out) delete b.open;
+  return out;
+}
+function reuse(fresh, prev) {
+  const pool2 = prev.map((b) => ({ b, md: renderBlock(b), used: false }));
+  const out = [];
+  let i = 0;
+  while (i < fresh.length) {
+    let hit = false;
+    const maxRun = fresh[i].type === "text" ? Math.min(8, fresh.length - i) : 1;
+    for (let k = maxRun; k >= 1 && !hit; k--) {
+      const run = fresh.slice(i, i + k);
+      if (k > 1 && !run.every((b) => b.type === "text")) continue;
+      const md = run.map(renderBlock).join("\n\n");
+      const p = pool2.find((x) => !x.used && x.md === md);
+      if (p) {
+        p.used = true;
+        out.push(p.b);
+        i += k;
+        hit = true;
+      }
+    }
+    if (!hit) out.push(fresh[i++]);
+  }
+  return out;
+}
+function parseGuidelineMd(md, prev) {
+  const fmMatch = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  if (!fmMatch) throw new Error("guideline.md has no front matter (the --- block at the top).");
+  const fm = {};
+  for (const l of fmMatch[1].split("\n")) {
+    const k = l.indexOf(": ");
+    if (k > 0) fm[l.slice(0, k)] = JSON.parse(l.slice(k + 2));
+  }
+  const parts = [{ lines: [] }];
+  let inFence = false;
+  for (const line of fmMatch[2].split("\n")) {
+    if (FENCE.test(line)) inFence = true;
+    else if (line.trim() === ":::") inFence = false;
+    const h2 = !inFence && line.match(/^(#{2,4}) (.+)$/);
+    if (h2) parts.push({ title: h2[2].trim(), level: ["h2", "h3", "h4"][h2[1].length - 2], lines: [] });
+    else parts[parts.length - 1].lines.push(line);
+  }
+  const sections = [];
+  const lead = parseBlocks(parts[0].lines);
+  if (lead.length) sections.push({ title: "Message Strip", noTitle: true, blocks: lead });
+  for (const p of parts.slice(1)) sections.push({ title: p.title, titleLevel: p.level, blocks: parseBlocks(p.lines) });
+  if (prev) {
+    const prevByKey = /* @__PURE__ */ new Map();
+    pathKeys(prev.sections).forEach((k, i) => {
+      if (!prevByKey.has(k)) prevByKey.set(k, prev.sections[i]);
+    });
+    pathKeys(sections).forEach((k, i) => {
+      const old = prevByKey.get(k);
+      if (!old) return;
+      const s = sections[i];
+      s.blocks = reuse(s.blocks, old.blocks);
+      if (!old.titleLevel && s.titleLevel === "h2") delete s.titleLevel;
+      const id = old.id;
+      if (id) s.id = id;
+    });
+  }
+  const { title: title2, component, ...meta } = fm;
+  return { model: { component: component ?? prev?.component ?? "guideline", source: "figma", pageTitle: title2 ?? prev?.pageTitle, sections }, meta };
+}
+
+// studio-v2/gh.ts
+var REPO = "Venelinhr/fiori-guideline-studio";
+var MAIN = "main";
+var API = `https://api.github.com/repos/${REPO}`;
+var rawBase = (ref) => `https://raw.githubusercontent.com/${REPO}/${ref}`;
+var TOKEN_KEY = "gh-token";
+var getToken = () => {
+  try {
+    return localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+var setToken = (t) => {
+  try {
+    t.trim() ? localStorage.setItem(TOKEN_KEY, t.trim()) : localStorage.removeItem(TOKEN_KEY);
+  } catch {
+  }
+};
+var GhError = class extends Error {
+  constructor(status, msg) {
+    super(msg);
+    this.status = status;
+  }
+};
+async function api(path, init = {}, needToken = false) {
+  const headers = { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28" };
+  const tok = getToken();
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  if (needToken && !tok) throw new GhError(401, "Paste your GitHub token first (top right).");
+  let body = init.body;
+  if (init.json !== void 0) {
+    headers["content-type"] = "application/json";
+    body = JSON.stringify(init.json);
+  }
+  const r = await fetch(`${API}${path}`, { ...init, headers, body });
+  if (r.status === 204) return void 0;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new GhError(r.status, j.message ? `GitHub: ${j.message}` : `GitHub error ${r.status}`);
+  return j;
+}
+async function readText(path, ref) {
+  try {
+    const j = await api(`/contents/${path}?ref=${encodeURIComponent(ref)}`);
+    return decodeURIComponent(escape(atob(j.content.replace(/\n/g, ""))));
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return void 0;
+    throw e;
+  }
+}
+var readJson = async (path, ref, fallback) => {
+  const t = await readText(path, ref);
+  return t === void 0 ? fallback : JSON.parse(t);
+};
+async function listGuidelines() {
+  return (await fetch(`${rawBase(MAIN)}/content/index.json`)).json();
+}
+async function rules() {
+  return (await fetch(`${rawBase(MAIN)}/standards/rules.json`)).json();
+}
+var branchName = (version2, slug3) => `${version2}/${slug3}`;
+async function branchExists(branch2) {
+  try {
+    await api(`/git/ref/heads/${branch2}`);
+    return true;
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return false;
+    throw e;
+  }
+}
+var branchCache = null;
+async function listBranches(fresh = false) {
+  if (!fresh && branchCache && Date.now() - branchCache.at < 6e4) return branchCache.names;
+  const names = [];
+  for (let page2 = 1; page2 <= 10; page2++) {
+    const j = await api(`/branches?per_page=100&page=${page2}`);
+    names.push(...j.map((b) => b.name));
+    if (j.length < 100) break;
+  }
+  branchCache = { at: Date.now(), names };
+  return names;
+}
+async function readBinary(path, ref) {
+  const r = await fetch(`${rawBase(ref)}/${path.split("/").map(encodeURIComponent).join("/")}`);
+  return r.ok ? r.arrayBuffer() : void 0;
+}
+async function commitFiles(branch2, files, message, base = MAIN) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await commitOnce(branch2, files, message, base);
+    } catch (e) {
+      const stale = e instanceof GhError && /fast.forward/i.test(e.message);
+      if (!stale || attempt >= 4) throw e;
+      await new Promise((ok) => setTimeout(ok, 1500 * attempt));
+    }
+  }
+}
+async function commitOnce(branch2, files, message, base) {
+  let head;
+  try {
+    head = (await api(`/git/ref/heads/${branch2}`, {}, true)).object.sha;
+  } catch (e) {
+    if (!(e instanceof GhError) || e.status !== 404) throw e;
+    const from = await api(`/git/ref/heads/${base}`, {}, true);
+    await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch2}`, sha: from.object.sha } }, true);
+    head = from.object.sha;
+    branchCache = null;
+  }
+  const parent = await api(`/git/commits/${head}`, {}, true);
+  const tree = [];
+  for (const f of files) {
+    const b = await api(`/git/blobs`, { method: "POST", json: f.base64 !== void 0 ? { content: f.base64, encoding: "base64" } : { content: f.content ?? "", encoding: "utf-8" } }, true);
+    tree.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
+  }
+  const t = await api(`/git/trees`, { method: "POST", json: { base_tree: parent.tree.sha, tree } }, true);
+  const c = await api(`/git/commits`, { method: "POST", json: { message, tree: t.sha, parents: [head] } }, true);
+  await api(`/git/refs/heads/${branch2}`, { method: "PATCH", json: { sha: c.sha } }, true);
+  return { branch: branch2, sha: c.sha };
+}
+async function findPR(branch2) {
+  const open = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
+  return open[0] ? { number: open[0].number, url: open[0].html_url } : void 0;
+}
+async function openPR(branch2, title2, body) {
+  const open = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
+  const pr = open[0] ?? await api(`/pulls`, { method: "POST", json: { title: title2, head: branch2, base: MAIN, body } }, true);
+  return { number: pr.number, url: pr.html_url };
+}
+async function merge(number) {
+  await api(`/pulls/${number}/merge`, { method: "PUT", json: { merge_method: "squash" } }, true);
+}
+async function whoami() {
+  const tok = getToken();
+  if (!tok) throw new GhError(401, "No token saved yet.");
+  const r = await fetch("https://api.github.com/user", { headers: { accept: "application/vnd.github+json", authorization: `Bearer ${tok}` } });
+  if (r.status === 401) throw new GhError(401, "GitHub did not accept this token. Check that you copied all of it.");
+  if (!r.ok) throw new GhError(r.status, `GitHub answered ${r.status}. Try again.`);
+  return (await r.json()).login;
+}
+async function startAiCheck(slug3, branch2) {
+  await api(`/actions/workflows/ai-check.yml/dispatches`, { method: "POST", json: { ref: MAIN, inputs: { slug: slug3, ref: branch2 } } }, true);
+}
+async function dispatchNotify(inputs) {
+  await api(`/actions/workflows/notify.yml/dispatches`, { method: "POST", json: { ref: MAIN, inputs } }, true);
+}
+async function latestAiRun() {
+  const j = await api(`/actions/workflows/ai-check.yml/runs?event=workflow_dispatch&per_page=1`, {}, true);
+  const r = j.workflow_runs?.[0];
+  return r ? { status: r.status, conclusion: r.conclusion, url: r.html_url, created: r.created_at } : void 0;
+}
+async function requestCopilot(prNumber) {
+  await api(`/pulls/${prNumber}/requested_reviewers`, { method: "POST", json: { reviewers: ["copilot-pull-request-reviewer[bot]"] } }, true);
+  const pr = await api(`/pulls/${prNumber}`);
+  return (pr.requested_reviewers ?? []).some((r) => /copilot/i.test(r.login));
+}
+async function finalCheck(slug3) {
+  const list = await api(`/commits/${MAIN}/statuses?per_page=100`);
+  const hit = list.find((x) => x.context === `final-check/${slug3}`);
+  return hit ? { state: hit.state, description: hit.description ?? "", url: hit.target_url ?? void 0, time: hit.updated_at } : { state: "none", description: "" };
+}
+function toBase64(buf) {
+  let s = "";
+  const u = new Uint8Array(buf);
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+  return btoa(s);
+}
+async function taskIssue(title2, body) {
+  const list = await api(`/issues?state=open&per_page=100`, {}, true);
+  const hit = list.find((i) => i.title === title2 && !i.pull_request);
+  if (hit) return { number: hit.number, url: hit.html_url };
+  const j = await api(`/issues`, { method: "POST", json: { title: title2, body } }, true);
+  return { number: j.number, url: j.html_url };
+}
+async function commentIssue(n, body) {
+  const j = await api(`/issues/${n}/comments`, { method: "POST", json: { body } }, true);
+  return j.html_url;
+}
+async function listCommits(branch2, path = "", n = 15) {
+  const j = await api(`/commits?sha=${encodeURIComponent(branch2)}&per_page=${n}${path ? `&path=${encodeURIComponent(path)}` : ""}`);
+  return j.map((c) => ({ sha: c.sha.slice(0, 7), message: String(c.commit?.message ?? "").split("\n")[0], author: c.author?.login ?? c.commit?.author?.name ?? "", time: c.commit?.author?.date ?? "", url: c.html_url }));
+}
+async function findIssue(title2) {
+  const list = await api(`/issues?state=all&per_page=100`);
+  const hit = list.find((i) => i.title === title2 && !i.pull_request);
+  return hit ? { number: hit.number, url: hit.html_url, state: hit.state } : void 0;
+}
+async function issueComments(n, last = 10) {
+  const j = await api(`/issues/${n}/comments?per_page=100`);
+  return j.slice(-last).map((c) => ({ author: c.user?.login ?? "", time: c.created_at, body: String(c.body ?? "").slice(0, 600), url: c.html_url }));
+}
+async function prOf(branch2) {
+  const j = await api(`/pulls?state=all&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
+  const p = j[0];
+  return p ? { number: p.number, url: p.html_url, state: p.state, merged: !!p.merged_at, title: p.title } : void 0;
+}
+async function readBinaryFresh(path, ref) {
+  const tok = getToken();
+  const headers = { accept: "application/vnd.github.raw" };
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  const r = await fetch(`${API}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(ref)}`, { headers });
+  return r.ok ? r.blob() : void 0;
+}
+
+// studio-v2/blocks.ts
+var uid = () => Math.random().toString(36).slice(2, 10);
+var emptyText = () => "<p></p>";
+function newBlock(kind) {
+  let b;
+  switch (kind) {
+    case "title":
+      b = { type: "title", level: 4, text: "" };
+      break;
+    case "text":
+      b = { type: "text", html: emptyText() };
+      break;
+    case "image-large":
+    case "image-small":
+      b = { type: "image", ref: "", caption: "", alt: "", variant: kind === "image-large" ? "large" : "small" };
+      break;
+    case "table":
+      b = { type: "table", rows: [["Header 1", "Header 2"], ["", ""]] };
+      break;
+    case "ms-information":
+    case "ms-warning":
+      b = { type: "message-strip", style: kind === "ms-information" ? "information" : "warning", html: emptyText() };
+      break;
+    case "info-toptip":
+      b = { type: "info", infoClass: "toptip", html: emptyText() };
+      break;
+    case "columns-2":
+    case "columns-3": {
+      const n = kind === "columns-2" ? 2 : 3;
+      b = { type: "columns", columnCount: n, columns: Array.from({ length: n }, () => [{ type: "text", html: emptyText() }]) };
+      break;
+    }
+    case "dodont":
+      b = { type: "when-to-use", items: [{ doOrDont: "do", html: emptyText(), showDivider: false }, { doOrDont: "dont", html: emptyText(), showDivider: false }] };
+      break;
+    default:
+      throw new Error(`Not a block kind: ${kind}`);
+  }
+  return reId(b);
+}
+function reId(b) {
+  b.id = uid();
+  if (b.type === "columns") b.columns.forEach((col) => col.forEach(reId));
+  return b;
+}
+var cloneBlock = (b) => reId(JSON.parse(JSON.stringify(b)));
+function idsIn(b) {
+  return [b.id, ...b.type === "columns" ? b.columns.flat().flatMap(idsIn) : []];
+}
+function findBlock(m, id) {
+  for (let si = 0; si < m.sections.length; si++) {
+    const walk = (list, inColumns) => {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.id === id) return { list, index: i, si, block: b, inColumns };
+        if (b.type === "columns") for (const col of b.columns) {
+          const r2 = walk(col, true);
+          if (r2) return r2;
+        }
+      }
+      return null;
+    };
+    const r = walk(m.sections[si].blocks, false);
+    if (r) return r;
+  }
+  return null;
+}
+var sectionIndex = (m, sid) => m.sections.findIndex((s) => s.id === sid);
+var isSub2 = (s) => s.titleLevel === "h3" || s.titleLevel === "h4";
+function groupRange(m, si) {
+  const s = m.sections[si];
+  if (!s || s.noTitle || isSub2(s)) return [si, si + 1];
+  let e = si + 1;
+  while (e < m.sections.length && isSub2(m.sections[e])) e++;
+  return [si, e];
+}
+function insertAfter(m, afterId, b) {
+  const hit = findBlock(m, afterId);
+  if (!hit) return false;
+  hit.list.splice(hit.index + 1, 0, b);
+  return true;
+}
+function insertAtStart(m, sid, b) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  m.sections[si].blocks.unshift(b);
+  return true;
+}
+function removeBlock(m, id) {
+  const hit = findBlock(m, id);
+  if (!hit) return null;
+  return hit.list.splice(hit.index, 1)[0];
+}
+function moveBlock(m, id, dir) {
+  const hit = findBlock(m, id);
+  if (!hit) return false;
+  const { list, index } = hit;
+  const b = list[index];
+  if (dir === "top") {
+    if (index === 0) return false;
+    list.splice(index, 1);
+    list.unshift(b);
+    return true;
+  }
+  if (dir === "bottom") {
+    if (index === list.length - 1) return false;
+    list.splice(index, 1);
+    list.push(b);
+    return true;
+  }
+  const to = dir === "up" ? index - 1 : index + 1;
+  if (to >= 0 && to < list.length) {
+    list.splice(index, 1);
+    list.splice(to, 0, b);
+    return true;
+  }
+  if (hit.inColumns) return false;
+  const next = dir === "up" ? hit.si - 1 : hit.si + 1;
+  const target = m.sections[next];
+  if (!target) return false;
+  list.splice(index, 1);
+  if (dir === "up") target.blocks.push(b);
+  else target.blocks.unshift(b);
+  return true;
+}
+function moveBlockTo(m, id, to) {
+  const hit = findBlock(m, id);
+  if (!hit) return false;
+  const targetId = to.beforeId ?? to.afterId;
+  if (targetId && idsIn(hit.block).includes(targetId)) return false;
+  const b = hit.list.splice(hit.index, 1)[0];
+  if (to.sectionEnd) {
+    const si = sectionIndex(m, to.sectionEnd);
+    if (si < 0) {
+      hit.list.splice(hit.index, 0, b);
+      return false;
+    }
+    m.sections[si].blocks.push(b);
+    return true;
+  }
+  const t = findBlock(m, targetId);
+  if (!t) {
+    hit.list.splice(hit.index, 0, b);
+    return false;
+  }
+  t.list.splice(to.beforeId ? t.index : t.index + 1, 0, b);
+  return true;
+}
+function newSection(level2, title2) {
+  return { id: uid(), title: title2, titleLevel: level2, blocks: [newBlock("text")] };
+}
+function insertSectionAfter(m, sid, s) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  const at = s.titleLevel === "h2" ? groupRange(m, si)[1] : si + 1;
+  m.sections.splice(at, 0, s);
+  return true;
+}
+function duplicateSection(m, sid) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return null;
+  const [a, e] = groupRange(m, si);
+  const copies = m.sections.slice(a, e).map((s) => {
+    const c = JSON.parse(JSON.stringify(s));
+    c.id = uid();
+    c.blocks.forEach(reId);
+    delete c.aemPath;
+    delete c.titlePath;
+    delete c.childPaths;
+    delete c.parentAemPath;
+    return c;
+  });
+  copies[0].title = `${copies[0].title} (copy)`;
+  m.sections.splice(e, 0, ...copies);
+  return copies[0];
+}
+function moveSection(m, sid, dir) {
+  const si = sectionIndex(m, sid);
+  if (si < 0) return false;
+  const secs = m.sections;
+  const [a, e] = groupRange(m, si);
+  const s = secs[si];
+  if (isSub2(s)) {
+    const to = dir === "up" ? si - 1 : si + 1;
+    if (to < 0 || to >= secs.length || secs[to].noTitle) return false;
+    secs.splice(si, 1);
+    secs.splice(to, 0, s);
+    return true;
+  }
+  const group = secs.slice(a, e);
+  if (dir === "up") {
+    let p = a - 1;
+    while (p >= 0 && isSub2(secs[p])) p--;
+    if (p < 0 || secs[p].noTitle) return false;
+    secs.splice(a, group.length);
+    secs.splice(p, 0, ...group);
+    return true;
+  }
+  if (e >= secs.length) return false;
+  const [, ne] = groupRange(m, e);
+  secs.splice(a, group.length);
+  secs.splice(ne - group.length, 0, ...group);
+  return true;
+}
+function moveSectionTo(m, sid, beforeSid) {
+  const si = sectionIndex(m, sid);
+  if (si < 0 || sid === beforeSid) return false;
+  const secs = m.sections;
+  const [a, e] = groupRange(m, si);
+  const group = secs.splice(a, e - a);
+  if (beforeSid && group.some((g) => g.id === beforeSid)) {
+    secs.splice(a, 0, ...group);
+    return false;
+  }
+  const at = beforeSid ? secs.findIndex((s) => s.id === beforeSid) : secs.length;
+  secs.splice(at < 0 ? secs.length : at, 0, ...group);
+  return true;
+}
+var isMarker = (b) => b?.type === "text" && /^\s*(<p>)?\s*\[\/?(internal|external)_only\]\s*(<\/p>)?\s*$/i.test(b.html ?? "");
+
+// studio-v2/components.ts
+var COMPONENTS = [
+  { name: "Section heading (H2)", group: "Default Content", kind: "section-h2", hint: "AEM Section: a new section with its own entry in On this page" },
+  { name: "Sub-heading (H3)", group: "Default Content", kind: "section-h3", hint: "A sub-section inside the current section" },
+  { name: "Title (H4)", group: "Default Content", kind: "title", hint: "AEM Title: a small heading inside a section or a column" },
+  { name: "Image \u2013 wide", group: "Default Content", kind: "image-large", hint: "AEM Image: full width, with caption and alt text" },
+  { name: "Image \u2013 small", group: "Default Content", kind: "image-small", hint: "AEM Image: smaller, with caption and alt text" },
+  { name: "Text", group: "Blocks", kind: "text", hint: "Paragraphs, headings, lists and links" },
+  { name: "Table", group: "Blocks", kind: "table", hint: "Header row and rows" },
+  { name: "Message Strip \u2013 information", group: "Blocks", kind: "ms-information" },
+  { name: "Message Strip \u2013 warning", group: "Blocks", kind: "ms-warning" },
+  { name: "Info \u2013 Top tips", group: "Blocks", kind: "info-toptip", hint: "AEM Info box" },
+  { name: "Columns \u2013 2", group: "Blocks", kind: "columns-2" },
+  { name: "Columns \u2013 3", group: "Blocks", kind: "columns-3" },
+  { name: "When to use (Do / Don't)", group: "Blocks", kind: "dodont" },
+  // Other AEM components of the design-system section. The sender cannot write them yet.
+  { name: "Button", group: "Default Content" },
+  { name: "Accordion", group: "Blocks" },
+  { name: "Annotations", group: "Blocks" },
+  { name: "Cards", group: "Blocks" },
+  { name: "Carousel", group: "Blocks" },
+  { name: "Code Examples", group: "Blocks" },
+  { name: "Design System Hero", group: "Blocks" },
+  { name: "Embed", group: "Blocks" },
+  { name: "Error", group: "Blocks" },
+  { name: "Figma Embed", group: "Blocks" },
+  { name: "Hero", group: "Blocks" },
+  { name: "Lightbox", group: "Blocks" },
+  { name: "Link List", group: "Blocks" },
+  { name: "Overview Page List", group: "Blocks" },
+  { name: "Page Tabs", group: "Blocks" },
+  { name: "Product List", group: "Blocks" },
+  { name: "Promo Tiles", group: "Blocks" },
+  { name: "Quote", group: "Blocks" },
+  { name: "Search", group: "Blocks" },
+  { name: "Search Global", group: "Blocks" },
+  { name: "Tiles", group: "Blocks" }
+];
+
+// studio-v2/icons.ts
+var P = {
+  add: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+  addSection: '<path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/>',
+  duplicate: '<line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  paste: '<path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10"/><path d="m17 10 4 4-4 4"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  top: '<path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/>',
+  bottom: '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
+  edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  rename: '<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>',
+  grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  bullets: '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  numbers: '<path d="M10 12h11"/><path d="M10 18h11"/><path d="M10 6h11"/><path d="M4 10h2"/><path d="M4 6h1v4"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>',
+  indent: '<polyline points="3 8 7 12 3 16"/><line x1="21" x2="11" y1="12" y2="12"/><line x1="21" x2="11" y1="6" y2="6"/><line x1="21" x2="11" y1="18" y2="18"/>',
+  outdent: '<polyline points="7 8 3 12 7 16"/><line x1="21" x2="11" y1="12" y2="12"/><line x1="21" x2="11" y1="6" y2="6"/><line x1="21" x2="11" y1="18" y2="18"/>',
+  bold: '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>',
+  italic: '<line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/>',
+  underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" x2="20" y1="20" y2="20"/>',
+  superscript: '<path d="m4 19 8-8"/><path d="m12 19-8-8"/><path d="M20 12h-4c0-1.5.442-2 1.5-2.5S20 8.334 20 7.002c0-.472-.17-.93-.484-1.29a2.105 2.105 0 0 0-2.617-.436c-.42.239-.738.614-.899 1.06"/>',
+  subscript: '<path d="m4 5 8 8"/><path d="m12 5-8 8"/><path d="M20 19h-4c0-1.5.44-2 1.5-2.5S20 15.33 20 14c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  omega: '<path d="M3 20h4.5a.5.5 0 0 0 .5-.5v-.282a.52.52 0 0 0-.247-.437 8 8 0 1 1 8.494-.001.52.52 0 0 0-.247.438v.282a.5.5 0 0 0 .5.5H21"/>',
+  clear: '<path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+  close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  replace: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  commit: '<circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  panelRight: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  userCheck: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+  minus: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
+  arrowUpRight: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  newfile: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>',
+  import: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 11v7"/><path d="m9 15 3 3 3-3"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>'
+};
+var svg = (name, size = 22) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${P[name] ?? ""}</svg>`;
+var chevronUrl = `url("data:image/svg+xml,${encodeURIComponent(svg("chevron", 18).replace("currentColor", "#354a5f"))}")`;
+
+// checks/rules.ts
+var ENT3 = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
+var plain2 = (h2) => h2.replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39);/g, (m) => ENT3[m]).replace(/&nbsp;/g, "\xA0").trim();
+function htmlItems2(html, where) {
+  const out = [];
+  const re = /<(li|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let m;
+  let any = false;
+  while (m = re.exec(html)) {
+    any = true;
+    const t = plain2(m[2]);
+    if (t) out.push({ where, kind: m[1].toLowerCase(), text: t });
+  }
+  if (!any) {
+    const t = plain2(html);
+    if (t) out.push({ where, kind: "p", text: t });
+  }
+  return out;
+}
+function bodyItems(m) {
+  const out = [];
+  let parent = "";
+  for (const s of m.sections) {
+    if (!s.noTitle && s.titleLevel !== "h3" && s.titleLevel !== "h4") parent = s.title;
+    const base = s.noTitle || parent === s.title ? s.title : `${parent} > ${s.title}`;
+    if (/^related links/i.test(parent)) continue;
+    let n = 0;
+    const visit = (b, prefix, prev) => {
+      const where = `${base} > ${prefix}block ${++n} (${b.type})`;
+      if (b.type === "text" && prev?.type === "image") {
+        const items = htmlItems2(b.html, where);
+        if (items.length === 1 && items[0].kind === "p" && items[0].text.split(/\s+/).length <= 14) return;
+      }
+      if (b.type === "text" || b.type === "info" || b.type === "message-strip") out.push(...htmlItems2(b.html, where));
+      else if (b.type === "when-to-use") b.items.forEach((it) => out.push(...htmlItems2(it.html, where)));
+      else if (b.type === "columns") b.columns.forEach((col) => col.forEach((c, i) => visit(c, "column > ", col[i - 1])));
+    };
+    s.blocks.forEach((b, i) => visit(b, "", s.blocks[i - 1]));
+  }
+  return out;
+}
+var OPENERS = ["However", "Therefore", "Moreover", "Furthermore", "For example", "For instance", "In addition"];
+function patternFindings(m) {
+  const F2 = [];
+  const add = (severity, rule, message, where, text) => F2.push({ severity, agent: "content", rule, message, where, suggestion: text.length > 120 ? `${text.slice(0, 117)}\u2026` : text });
+  for (const it of bodyItems(m)) {
+    const t = it.text;
+    const words = t.split(/\s+/).length;
+    if (t.startsWith(":badge")) continue;
+    if (words >= 4 && !/[.!?:)"”’]$/.test(t.replace(/ /g, " ").trim()) && !/^https?:\/\//.test(t))
+      add(it.kind === "p" ? "error" : "warning", "missing-full-stop", `Missing full stop at the end: "\u2026${t.slice(-40)}"`, it.where, t);
+    if (/\s[,;.!?](?=\s|$)/.test(t.replace(/ /g, " "))) add("warning", "space-before-punctuation", "A space before , ; . ! or ?", it.where, t);
+    if (/[a-z][,;][A-Za-z]/.test(t)) add("warning", "missing-space-after-comma", "A comma or semicolon without a space after it.", it.where, t);
+    if (/[^\s ] {2,}[^\s]/.test(t)) add("warning", "double-space", "Two spaces in a row.", it.where, t);
+    const rep = t.match(/\b([A-Za-z]{2,})\s+\1\b/i);
+    if (rep) add("warning", "repeated-word", `The word "${rep[1]}" is repeated.`, it.where, t);
+    for (const o of OPENERS) if (new RegExp(`(^|[.!?]\\s+)${o}\\s+(?!,)[a-z]`).test(t)) add("warning", "missing-comma-after-opener", `Add a comma after "${o}".`, it.where, t);
+  }
+  return F2;
+}
+
+// studio-v2/webmcp.ts
+var PAGE = "https://venelinhr.github.io/fiori-guideline-studio/";
+var plain3 = (s) => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+var cut = (s, n = 220) => {
+  const t = plain3(s);
+  return t.length > n ? t.slice(0, n - 1) + "\u2026" : t;
+};
+var rawJson = async (ref, path, fallback) => {
+  try {
+    const r = await fetch(`${rawBase(ref)}/${path}?t=${Date.now()}`, { cache: "no-store" });
+    return r.ok ? await r.json() : fallback;
+  } catch {
+    return fallback;
+  }
+};
+var teamCache = null;
+var team = async () => teamCache ??= await rawJson(MAIN, "content/team.json", {});
+function registerStudioTools(H) {
+  const ctx = document.modelContext;
+  if (!ctx || typeof ctx.registerTool !== "function" || window.__studioTools) return;
+  window.__studioTools = true;
+  const bv = (v) => {
+    const s = String(v ?? "").trim();
+    if (!s || /^(published|main)$/i.test(s)) return "";
+    return /^v\d/i.test(s) ? s.toLowerCase() : H.toBranchVersion(s);
+  };
+  const ref = (slug3, v) => v ? branchName(v, slug3) : MAIN;
+  const titleOf = (slug3) => H.guidelines().find((g) => g.slug === slug3)?.title ?? slug3;
+  const link = (slug3, v) => `${PAGE}#/${v ? v + "/" : ""}${slug3}`;
+  const pick = (a) => {
+    const c = H.current();
+    let slug3 = String(a?.slug ?? "").trim().toLowerCase();
+    if (!slug3) slug3 = c.slug;
+    else if (!H.guidelines().some((g) => g.slug === slug3)) {
+      const t = H.guidelines().find((g) => g.title.toLowerCase() === slug3 || g.slug.includes(slug3.replace(/\s+/g, "-")));
+      if (t) slug3 = t.slug;
+    }
+    if (!slug3) throw new Error("Which guideline? Give slug (for example tab-bar) or open a version first.");
+    const v = a?.version !== void 0 && a?.version !== null && String(a.version) !== "" ? bv(a.version) : slug3 === c.slug ? c.version : "";
+    return { slug: slug3, v };
+  };
+  const stateOf2 = (slug3, v) => v ? rawJson(ref(slug3, v), `content/${slug3}/review/state.json`, {}) : Promise.resolve({});
+  const holderName = async (st, role) => st?.team?.[role] || (await team())?.names?.[role] || "";
+  const tools = [];
+  const add = (name, description, properties, execute) => tools.push({ name, description, inputSchema: { type: "object", properties }, execute });
+  const SV = { slug: { type: "string", description: "Guideline slug, for example tab-bar. Empty: the one open in the editor." }, version: { type: "string", description: "Version such as 1.159. Empty: the open version. 'published' for the published one." } };
+  add("studio_context", "What the user has open in Guideline Studio now: start screen or a guideline and version, their role, name and GitHub login.", {}, async () => {
+    const c = H.current();
+    return { onStartScreen: c.onLanding, slug: c.slug || null, title: c.slug ? c.title || titleOf(c.slug) : null, version: c.version ? H.toDisplayVersion(c.version) : c.slug ? "published" : null, role: H.ROLE_NAMES[c.role] ?? c.role, name: c.name, githubLogin: c.login || null, link: c.slug ? link(c.slug, c.version) : PAGE };
+  });
+  add(
+    "studio_board",
+    "The task list of Guideline Studio: every guideline version with its stage, who has it now, the last step and when. Same data as the start screen list. Use it for 'my tasks', 'what waits for the writer', 'what is in AEM', 'what is stale'.",
+    {
+      filter: { type: "string", enum: ["mine", "wip", "approved", "in_aem", "published", "stale", "all"], description: "mine = waits for the user's role. wip = not approved yet. stale = no step for 5 days or more." },
+      assignee: { type: "string", enum: ["designer", "writer", "editor"], description: "Only versions that wait for this role. Editor includes Approved versions (the editor uploads them to AEM). Use it without filter, or with filter all." },
+      search: { type: "string", description: "Part of a guideline name." },
+      limit: { type: "number" }
+    },
+    async (a) => {
+      const c = H.current(), q = String(a?.search ?? "").toLowerCase(), rows = [];
+      const list = H.guidelines().filter((g) => !q || (g.title + " " + g.slug).toLowerCase().includes(q));
+      const jobs = list.map(async (g) => {
+        const [pub, vs] = await Promise.all([H.publishedOf(g.slug), H.versionsOf(g.slug)]);
+        const sts = await Promise.all(vs.map((v) => stateOf2(g.slug, v)));
+        for (let i = 0; i < vs.length; i++) {
+          const st = sts[i], stage = H.stageOf(st), role = H.roleOfStage(stage), last = (st.signoffs ?? []).slice(-1)[0];
+          const days = last ? Math.floor((Date.now() - Date.parse(last.time)) / 864e5) : null;
+          rows.push({
+            slug: g.slug,
+            title: g.title,
+            version: H.toDisplayVersion(vs[i]),
+            stage,
+            status: H.STATUS[stage] ?? stage,
+            meaning: H.STATUS_HINT[stage] ?? "",
+            waitsFor: H.ROLE_NAMES[role] ?? (role || "nobody"),
+            holder: await holderName(st, role),
+            mine: !!role && role === c.role,
+            lastStep: last ? `${last.action} by ${last.name}` : null,
+            lastTime: last?.time ?? null,
+            daysSinceLastStep: days,
+            link: link(g.slug, vs[i])
+          });
+        }
+        if (!g.draft && pub) rows.push({ slug: g.slug, title: g.title, version: pub, stage: "published", status: "Published on the portal", waitsFor: "nobody", holder: "", mine: false, lastStep: null, lastTime: null, daysSinceLastStep: null, link: link(g.slug, "") });
+      });
+      await Promise.all(jobs);
+      const f = String(a?.filter ?? "all");
+      let out = rows.filter((r) => f === "all" || f === "mine" && r.mine || f === "wip" && !["approved", "uploaded", "published"].includes(r.stage) || f === "approved" && r.stage === "approved" || f === "in_aem" && r.stage === "uploaded" || f === "published" && r.stage === "published" || f === "stale" && r.stage !== "published" && r.stage !== "uploaded" && (r.daysSinceLastStep === null || r.daysSinceLastStep >= 5));
+      if (a?.assignee) out = out.filter((r) => r.waitsFor === H.ROLE_NAMES[a.assignee]);
+      out.sort((x, y) => Number(y.mine) - Number(x.mine) || (Date.parse(y.lastTime ?? "") || 0) - (Date.parse(x.lastTime ?? "") || 0));
+      const counts = { mine: rows.filter((r) => r.mine).length, wip: rows.filter((r) => !["approved", "uploaded", "published"].includes(r.stage)).length, approved: rows.filter((r) => r.stage === "approved").length, in_aem: rows.filter((r) => r.stage === "uploaded").length, published: rows.filter((r) => r.stage === "published").length };
+      return { you: { role: H.ROLE_NAMES[c.role] ?? c.role, name: c.name }, counts, total: out.length, rows: out.slice(0, Math.max(1, Math.min(Number(a?.limit) || 40, 80))) };
+    }
+  );
+  add("studio_status", "Status of one guideline version: stage, who has it now, the team, all sign-offs, pull request, last check and Jira.", SV, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    if (!v) return { slug: slug3, title: titleOf(slug3), version: await H.publishedOf(slug3), stage: "published", status: "Published on the portal", link: link(slug3, "") };
+    const st = await stateOf2(slug3, v), stage = H.stageOf(st), role = H.roleOfStage(stage), lc = st.lastCheck;
+    const pr = await prOf(ref(slug3, v)).catch(() => void 0);
+    return {
+      slug: slug3,
+      title: titleOf(slug3),
+      version: H.toDisplayVersion(v),
+      branch: ref(slug3, v),
+      stage,
+      status: H.STATUS[stage] ?? stage,
+      meaning: H.STATUS_HINT[stage] ?? "",
+      waitsFor: H.ROLE_NAMES[role] ?? (role || "nobody"),
+      holder: await holderName(st, role),
+      signoffs: (st.signoffs ?? []).slice(-12).map((s) => ({ role: H.ROLE_NAMES[s.role] ?? s.role, name: s.name, action: s.action, time: s.time })),
+      pullRequest: pr ?? st.pr ?? null,
+      jira: st.jira ? { key: st.jira, url: `https://jira.tools.sap/browse/${st.jira}` } : null,
+      lastCheck: lc ? { by: lc.by, time: lc.time, errors: lc.errors + (lc.ai?.errors ?? 0), hints: lc.hints + (lc.ai?.hints ?? 0), skipped: !!lc.skipped } : null,
+      link: link(slug3, v),
+      github: `https://github.com/${REPO}/tree/${encodeURI(ref(slug3, v))}`
+    };
+  });
+  add("studio_team", "Who is who for one guideline version: designer, UX writer and editor (names), the GitHub users that get the emails, and who has it now.", SV, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    const st = await stateOf2(slug3, v), t = await team(), stage = H.stageOf(st), role = H.roleOfStage(stage);
+    const out = { slug: slug3, title: titleOf(slug3), version: v ? H.toDisplayVersion(v) : "published", waitsFor: H.ROLE_NAMES[role] ?? (role || "nobody"), roles: {} };
+    for (const r of ["designer", "writer", "editor"]) out.roles[H.ROLE_NAMES[r]] = { name: st?.team?.[r] || t?.names?.[r] || "", githubUsers: t?.[r] ?? [] };
+    return out;
+  });
+  add(
+    "studio_history",
+    "Who changed what and when in one version: the text history (old and new text per change) and the GitHub commits. 'text' finds the changes of one sentence or section.",
+    { ...SV, text: { type: "string", description: "Optional: words of a sentence, a heading or a section name to trace." }, limit: { type: "number" } },
+    async (a) => {
+      const { slug: slug3, v } = pick(a);
+      const r = ref(slug3, v), q = plain3(String(a?.text ?? "")).toLowerCase().replace(/[….]+$/, ""), n = Math.max(1, Math.min(Number(a?.limit) || 15, 40));
+      const hist = v ? await readJson(`content/${slug3}/review/history.json`, r, []).catch(() => []) : [];
+      const hit = (h2) => !q || [h2.section, h2.label, h2.old, h2.new].some((x) => plain3(x).toLowerCase().includes(q));
+      const changes = hist.filter(hit).slice(-n).reverse().map((h2) => ({ time: h2.time, author: h2.author, kind: h2.kind, section: h2.section, field: h2.label, old: cut(h2.old), new: cut(h2.new), acceptedBy: h2.acceptedBy }));
+      const commits = await listCommits(r, `content/${slug3}`, n).catch(() => []);
+      return { slug: slug3, title: titleOf(slug3), version: v ? H.toDisplayVersion(v) : "published", search: q || null, changes, commits, githubHistory: `https://github.com/${REPO}/commits/${encodeURI(r)}/content/${slug3}` };
+    }
+  );
+  const readModel = async (slug3, v) => (await readJson(`content/${slug3}/guideline.json`, ref(slug3, v), null))?.model ?? null;
+  add(
+    "studio_diff",
+    "What changed in the text between two versions of one guideline (by default: the version against the published one). Gives changed, added and removed fields with old and new text.",
+    { slug: SV.slug, from: { type: "string", description: "Older version, or 'published' (default)." }, to: { type: "string", description: "Newer version. Default: the open version." }, section: { type: "string", description: "Optional: only this section." } },
+    async (a) => {
+      const { slug: slug3, v } = pick({ slug: a?.slug, version: a?.to });
+      const from = bv(a?.from ?? "");
+      const [mo, mn] = await Promise.all([readModel(slug3, from), readModel(slug3, v)]);
+      if (!mn) throw new Error(`No guideline.json for ${slug3} ${v || "published"}.`);
+      const O = new Map((mo ? H.fields(mo) : []).map((f) => [f.key, f])), N = H.fields(mn), sec = String(a?.section ?? "").toLowerCase();
+      const inSec = (f) => !sec || f.section.toLowerCase().includes(sec);
+      const changed2 = N.filter((f) => inSec(f) && O.has(f.key) && plain3(O.get(f.key).text) !== plain3(f.text)).map((f) => ({ section: f.section, field: f.label, old: cut(O.get(f.key).text, 300), new: cut(f.text, 300) }));
+      const added = N.filter((f) => inSec(f) && !O.has(f.key)).map((f) => ({ section: f.section, field: f.label, text: cut(f.text) }));
+      const nk = new Set(N.map((f) => f.key));
+      const removed = [...O.values()].filter((f) => inSec(f) && !nk.has(f.key)).map((f) => ({ section: f.section, field: f.label, text: cut(f.text) }));
+      return { slug: slug3, title: titleOf(slug3), from: from ? H.toDisplayVersion(from) : "published", to: v ? H.toDisplayVersion(v) : "published", counts: { changed: changed2.length, added: added.length, removed: removed.length }, changed: changed2.slice(0, 30), added: added.slice(0, 15), removed: removed.slice(0, 15) };
+    }
+  );
+  add("studio_guideline", "The text of one guideline version: the list of sections, the full text of one section, or every place where some words appear ('text', searches all sections).", { ...SV, section: { type: "string", description: "Optional section name. Without it: only the section list." }, text: { type: "string", description: "Optional: words to find in all sections. Returns each field that contains them." } }, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    const m = await readModel(slug3, v);
+    if (!m) throw new Error(`No guideline.json for ${slug3} ${v || "published"}.`);
+    const F2 = H.fields(m), sec = String(a?.section ?? "").toLowerCase(), q = plain3(String(a?.text ?? "")).toLowerCase().replace(/[….]+$/, "");
+    if (q) {
+      const hits = F2.filter((f) => plain3(f.text).toLowerCase().includes(q));
+      return { slug: slug3, version: v ? H.toDisplayVersion(v) : "published", text: q, found: hits.length, matches: hits.slice(0, 10).map((f) => ({ section: f.section, field: f.label, text: cut(f.text, 600) })) };
+    }
+    if (!sec) return { slug: slug3, title: titleOf(slug3), version: v ? H.toDisplayVersion(v) : "published", sections: [...new Set(F2.map((f) => f.section))] };
+    return { slug: slug3, version: v ? H.toDisplayVersion(v) : "published", section: a.section, fields: F2.filter((f) => f.section.toLowerCase().includes(sec)).slice(0, 40).map((f) => ({ field: f.label, text: cut(f.text, 1200) })) };
+  });
+  add("studio_suggestions", "Text suggestions of the UX writer on one version: open, accepted or rejected, with old and proposed text.", { ...SV, state: { type: "string", enum: ["open", "accepted", "rejected", "all"] } }, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    if (!v) return { slug: slug3, open: 0, suggestions: [] };
+    const list = await readJson(`content/${slug3}/review/suggestions.json`, ref(slug3, v), []).catch(() => []);
+    const s = String(a?.state ?? "open");
+    return {
+      slug: slug3,
+      title: titleOf(slug3),
+      version: H.toDisplayVersion(v),
+      counts: { open: list.filter((x) => x.status === "open").length, accepted: list.filter((x) => x.status === "accepted").length, rejected: list.filter((x) => x.status === "rejected").length },
+      suggestions: list.filter((x) => s === "all" || x.status === s).slice(-20).map((x) => ({ status: x.status, section: x.section, field: x.label, old: cut(x.old), proposed: cut(x.new), author: x.author, time: x.time, decidedBy: x.by }))
+    };
+  });
+  add("studio_checks", "Errors and hints of one version: the rule check run now on the saved text, the last AI check report, the last check that was run in the editor, and the final check on GitHub.", SV, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    const r = ref(slug3, v);
+    const m = await readModel(slug3, v);
+    const f = m ? [...auditModel(m, H.rules()), ...patternFindings(m)] : [];
+    const st = await stateOf2(slug3, v);
+    const ai = v ? await readJson(`content/${slug3}/review/ai-report.json`, `reports/${r}`, null).catch(() => null) : null;
+    const fin = await finalCheck(slug3).catch(() => null);
+    return {
+      slug: slug3,
+      title: titleOf(slug3),
+      version: v ? H.toDisplayVersion(v) : "published",
+      rules: { errors: f.filter((x) => x.severity === "error").length, hints: f.filter((x) => x.severity === "warning").length, list: f.filter((x) => x.severity !== "info").slice(0, 25).map((x) => ({ severity: x.severity === "error" ? "error" : "hint", where: x.where, problem: cut(x.message, 200), fix: x.suggestion ? cut(x.suggestion, 160) : void 0 })) },
+      ai: ai ? { time: ai.time, model: ai.model, errors: ai.errors, hints: ai.hints, list: (ai.findings ?? []).slice(0, 15).map((x) => ({ severity: x.severity, where: x.where, problem: cut(x.problem, 200), fix: cut(x.fix, 160) })) } : null,
+      lastCheckInEditor: st.lastCheck ? { by: st.lastCheck.by, time: st.lastCheck.time, errors: st.lastCheck.errors, hints: st.lastCheck.hints, skipped: !!st.lastCheck.skipped } : null,
+      finalCheckOnMain: fin && fin.state !== "none" ? fin : null
+    };
+  });
+  add("studio_task_thread", "The GitHub task issue of a version ('<Title> <version> \xB7 tasks'): the assign messages and comments, newest last.", SV, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    if (!v) return { slug: slug3, issue: null, comments: [] };
+    const t = `${titleOf(slug3)} ${H.toDisplayVersion(v)} \xB7 tasks`;
+    const is = await findIssue(t).catch(() => void 0);
+    return { slug: slug3, version: H.toDisplayVersion(v), issueTitle: t, issue: is ?? null, comments: is ? await issueComments(is.number).catch(() => []) : [] };
+  });
+  add("studio_open", "Open a guideline version in the Studio editor (only moves the page, changes nothing).", SV, async (a) => {
+    const { slug: slug3, v } = pick(a);
+    H.open(slug3, v);
+    return { opened: link(slug3, v) };
+  });
+  void (async () => {
+    for (const t of tools) {
+      const run = async (x) => {
+        try {
+          return await t.execute(x ?? {});
+        } catch (e) {
+          return { error: e.message || String(e) };
+        }
+      };
+      try {
+        await ctx.registerTool({ ...t, annotations: { readOnlyHint: true }, execute: run });
+      } catch (e) {
+        console.warn("Studio tool not registered:", t.name, e);
+      }
+    }
+  })();
+}
+
+// studio-v2/main.ts
+var $ = (s) => document.querySelector(s);
+var h = (tag, cls = "", text = "") => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+};
+var store = { get: (k) => {
+  try {
+    return localStorage.getItem(k) ?? "";
+  } catch {
+    return "";
+  }
+}, set: (k, v) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+  }
+} };
+var now = () => (/* @__PURE__ */ new Date()).toISOString();
+var when = (t) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+var uid2 = () => Math.random().toString(36).slice(2, 10);
+var branch = MAIN;
+var version = "";
+var docRef = {};
+var dirty = false;
+var lastCommitUrl = "";
+var finalCheck2 = null;
+var finalTimer = 0;
+var aiReport = null;
+var aiTimer = 0;
+var aiState = { phase: "none" };
+var lcErr = (lc) => lc.errors + (lc.ai?.errors ?? 0);
+var lcHints = (lc) => lc.hints + (lc.ai?.hints ?? 0);
+var aiKey = (f) => `${f.original}\u2192${f.fix}`;
+async function refreshFinalCheck() {
+  try {
+    finalCheck2 = await finalCheck(slug2);
+  } catch (e) {
+    finalCheck2 = { state: "error", description: e.message };
+  }
+  renderBar();
+  if (tab === "aem") renderSide();
+}
+function pollFinalCheck(round = 0) {
+  clearTimeout(finalTimer);
+  finalTimer = window.setTimeout(async () => {
+    await refreshFinalCheck();
+    if ((!finalCheck2 || finalCheck2.state === "none" || finalCheck2.state === "pending") && round < 30) pollFinalCheck(round + 1);
+  }, 8e3);
+}
+function targetBranch() {
+  if (!version) throw new Error("Create a version first: open the version chip and choose New version.");
+  return branchName(version, slug2);
+}
+var toBranchVersion = (d) => "v" + d.trim().replace(/^v/i, "").replace(/\./g, "-");
+var toDisplayVersion = (v) => v.replace(/^v/i, "").replace(/-/g, ".");
+var isVersion = (d) => /^\d+\.\d+$/.test(d.trim().replace(/^v/i, ""));
+var vParts = (v) => toDisplayVersion(v).split(".").map(Number);
+var newestFirst = (a, b) => {
+  const [a1, a2] = vParts(a), [b1, b2] = vParts(b);
+  return b1 - a1 || b2 - a2;
+};
+var baseRef = MAIN;
+var onLanding = false;
+var mainIndex = [];
+var newDraft = null;
+async function versionsOf(s) {
+  const names = await listBranches().catch(() => []);
+  return names.map((n) => n.match(new RegExp(`^(v\\d[\\w.-]*)/${s}$`))?.[1]).filter((x) => !!x).sort(newestFirst);
+}
+async function allVersions() {
+  const names = await listBranches().catch(() => []);
+  return [...new Set(names.map((n) => n.match(/^(v\d[\w.-]*)\/[a-z0-9-]+$/)?.[1]).filter((x) => !!x))].sort(newestFirst);
+}
+var pubCache = /* @__PURE__ */ new Map();
+async function publishedOf(s) {
+  if (pubCache.has(s)) return pubCache.get(s);
+  const doc = await fetch(`${rawBase(MAIN)}/content/${s}/guideline.json`).then((r) => r.ok ? r.json() : void 0).catch(() => void 0);
+  const v = doc ? publishedVersion(doc) : "";
+  if (doc) pubCache.set(s, v);
+  return v;
+}
+var pending = /* @__PURE__ */ new Map();
+var JIRA_BASE = "https://jira.tools.sap/browse";
+var JIRA_KEY = /[A-Za-z][A-Za-z0-9]+-\d+/;
+var slug2 = "";
+var model;
+var baseline = null;
+var rules2;
+var review = { suggestions: [], history: [], state: {} };
+var checkFilter = "";
+var F = /* @__PURE__ */ new Map();
+var findings = [];
+var tab = store.get("tab") || "checks";
+var selKey = "";
+var before = "";
+var imgBust = Date.now();
+function allFindings() {
+  return [...auditModel(model, rules2), ...patternFindings(model)];
+}
+function assignIds(m) {
+  const walk = (bs, p) => bs.forEach((b, i) => {
+    b.id ??= `${p}b${i}`;
+    if (b.type === "columns") b.columns.forEach((c, ci) => walk(c, `${b.id}c${ci}`));
+  });
+  m.sections.forEach((s, i) => {
+    s.id ??= `s${i}`;
+    walk(s.blocks, s.id);
+  });
+}
+var LABEL = { text: "Text", title: "Column heading", info: "Info box", "message-strip": "Message strip", table: "Table", "when-to-use": "Do / Don't", image: "Image" };
+function collect(m) {
+  const out = /* @__PURE__ */ new Map();
+  let parent = "";
+  const add = (key, kind, label, section, where, get, set) => out.set(key, { key, kind, label, section, where, get, set });
+  add("page:title", "plain", "Page title", "Page", "page title", () => m.pageTitle ?? m.component, (v) => {
+    m.pageTitle = v;
+  });
+  for (const s of m.sections) {
+    if (!s.noTitle && s.titleLevel !== "h3" && s.titleLevel !== "h4") parent = s.title;
+    const path = s.noTitle || parent === s.title ? s.title : `${parent} > ${s.title}`;
+    if (!s.noTitle) add(`${s.id}:title`, "plain", "Heading", path, `${path} > heading`, () => s.title, (v) => {
+      s.title = v;
+    });
+    let n = 0;
+    const visit = (b, prefix) => {
+      const where = `${path} > ${prefix}block ${++n} (${b.type})`;
+      const L = LABEL[b.type] ?? b.type;
+      switch (b.type) {
+        case "text":
+        case "info":
+        case "message-strip":
+          add(`${b.id}:html`, "html", L, path, where, () => b.html, (v) => {
+            b.html = v;
+          });
+          break;
+        case "title":
+          add(`${b.id}:text`, "plain", "Heading", path, where, () => b.text, (v) => {
+            b.text = v;
+          });
+          break;
+        case "image":
+          add(`${b.id}:caption`, "plain", "Image caption", path, where, () => b.caption ?? "", (v) => {
+            b.caption = v;
+          });
+          add(`${b.id}:alt`, "plain", "Image alt text", path, where, () => b.alt ?? "", (v) => {
+            b.alt = v;
+          });
+          break;
+        case "table":
+          b.rows.forEach((r, ri) => r.forEach((_c, ci) => add(`${b.id}:rows.${ri}.${ci}`, "inline", `Table row ${ri + 1}, column ${ci + 1}`, path, where, () => b.rows[ri][ci], (v) => {
+            b.rows[ri][ci] = v;
+          })));
+          break;
+        case "when-to-use":
+          b.items.forEach((it, i) => add(`${b.id}:items.${i}`, "html", it.doOrDont === "do" ? "Do" : "Don't", path, where, () => it.html, (v) => {
+            it.html = v;
+          }));
+          break;
+        case "columns":
+          b.columns.forEach((col) => col.forEach((c) => visit(c, "column > ")));
+          break;
+      }
+    };
+    s.blocks.forEach((b) => visit(b, ""));
+  }
+  return out;
+}
+var esc3 = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+var BLOCK = /* @__PURE__ */ new Set(["p", "div", "ul", "ol", "h2", "h3", "h4", "h5", "h6"]);
+function clean(html, inline = false) {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const out = (n) => {
+    if (n.nodeType === 3) return esc3((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    if (n.nodeType !== 1) return "";
+    const el = n, tag = el.tagName.toLowerCase();
+    if (tag === "script" || tag === "style") return "";
+    const inner = [...el.childNodes].map(out).join("");
+    switch (tag) {
+      case "b":
+      case "strong":
+        return inner.trim() ? `<strong>${inner}</strong>` : inner;
+      case "i":
+      case "em":
+        return inner.trim() ? `<em>${inner}</em>` : inner;
+      case "a": {
+        const href = el.getAttribute("href") ?? "";
+        return /^(https?:\/\/|mailto:)/i.test(href) && inner.trim() ? `<a href="${esc3(href).replace(/"/g, "&quot;")}">${inner}</a>` : inner;
+      }
+      case "br":
+        return "<br>";
+      case "u":
+      case "sup":
+      case "sub":
+        return inner.trim() ? `<${tag}>${inner}</${tag}>` : inner;
+      case "h2":
+      case "h3":
+      case "h4":
+      case "h5":
+      case "h6":
+        return inline ? inner : inner.trim() ? `<${tag}>${inner}</${tag}>` : "";
+      // an inline heading, for example Component availability
+      case "p":
+      case "div":
+        return inline ? inner : inner.replace(/<br>/g, "").trim() ? `<p>${inner}</p>` : "";
+      case "ul":
+      case "ol":
+        return inline ? inner : `<${tag}>${inner}</${tag}>`;
+      case "li":
+        return inline ? `${inner} ` : `<li>${inner}</li>`;
+      default:
+        return inner;
+    }
+  };
+  let r = "", run = "";
+  const flush = () => {
+    if (run.replace(/<br>/g, "").trim()) r += inline ? run : `<p>${run.trim()}</p>`;
+    run = "";
+  };
+  for (const n of doc.body.childNodes) {
+    if (n.nodeType === 1 && BLOCK.has(n.tagName.toLowerCase()) && !inline) {
+      flush();
+      r += out(n);
+    } else run += out(n);
+  }
+  flush();
+  return r.replace(/(<br>)+<\/(p|li)>/g, "</$2>").replace(/<p>\s+/g, "<p>").trim();
+}
+function toText(v, kind) {
+  if (kind === "plain") return v;
+  const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+  doc.body.querySelectorAll("li").forEach((li) => {
+    li.prepend("\u2022 ");
+    li.append("\n");
+  });
+  doc.body.querySelectorAll("p").forEach((p) => p.append("\n"));
+  doc.body.querySelectorAll("br").forEach((b) => b.replaceWith("\n"));
+  return (doc.body.textContent ?? "").replace(/\n+$/, "");
+}
+var serialize = (el, kind) => kind === "plain" ? (el.textContent ?? "").replace(/\s+/g, " ").trim() : clean(el.innerHTML, kind === "inline");
+function diffNode(a, b) {
+  const A = a.split(/(\s+)/).filter(Boolean), B = b.split(/(\s+)/).filter(Boolean), n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i2 = n - 1; i2 >= 0; i2--) for (let j2 = m - 1; j2 >= 0; j2--) L[i2][j2] = A[i2] === B[j2] ? L[i2 + 1][j2 + 1] + 1 : Math.max(L[i2 + 1][j2], L[i2][j2 + 1]);
+  const f = document.createDocumentFragment();
+  let i = 0, j = 0;
+  const put = (tag, t) => {
+    const last = f.lastChild;
+    if (tag && last?.nodeName.toLowerCase() === tag) last.textContent += t;
+    else if (!tag && last?.nodeType === 3) last.nodeValue += t;
+    else f.append(tag ? h(tag, "", t) : document.createTextNode(t));
+  };
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) {
+      put("", A[i]);
+      i++;
+      j++;
+    } else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) put("del", A[i++]);
+    else put("ins", B[j++]);
+  }
+  return f;
+}
+var locked = () => review.state.status === "uploaded" || review.state.status === "approved";
+var openSug = (key) => review.suggestions.find((s) => s.key === key && s.status === "open");
+function fieldEl(key, tag, ph = "") {
+  const f = F.get(key);
+  const sug = openSug(key);
+  const el = h(tag);
+  el.dataset.key = key;
+  el.dataset.tag = tag;
+  el.dataset.ph = ph;
+  if (sug) {
+    el.classList.add("sug");
+    const t = h("div", "txt");
+    t.append(diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind)));
+    const meta = h("div", "meta");
+    meta.append(h("span", "", `Suggested by ${sug.author} \xB7 ${when(sug.time)}`));
+    const role = $("#role").value;
+    if (role === "designer") {
+      const ok = h("button", "small ok", "Accept");
+      ok.dataset.act = "accept";
+      ok.dataset.id = sug.id;
+      const no = h("button", "small", "Reject");
+      no.dataset.act = "reject";
+      no.dataset.id = sug.id;
+      meta.append(ok, no);
+    } else if (sug.author === me()) {
+      const ed = h("button", "small", "Edit");
+      ed.dataset.act = "edit";
+      ed.dataset.id = sug.id;
+      const cx = h("button", "small", "Cancel");
+      cx.dataset.act = "cancel";
+      cx.dataset.id = sug.id;
+      meta.append(ed, cx);
+    } else meta.append(h("span", "muted", "Waiting for the designer"));
+    el.append(t, meta);
+    return el;
+  }
+  if (f.kind === "plain") el.textContent = f.get();
+  else el.innerHTML = clean(f.get(), f.kind === "inline");
+  if (!locked()) {
+    el.contentEditable = "true";
+    el.spellcheck = true;
+  }
+  el.classList.toggle("empty", !f.get().trim());
+  return el;
+}
+var recent = /* @__PURE__ */ new Map();
+var imgSrc = (b) => {
+  const p = `content/${slug2}/${imageFile(b)}`;
+  return pending.get(p)?.url ?? recent.get(p) ?? `${rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`;
+};
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || img.dataset.fresh) return;
+  const base = rawBase(branch) + "/";
+  if (!img.src.startsWith(base)) return;
+  img.dataset.fresh = "1";
+  const path = decodeURIComponent(img.src.slice(base.length).split("?")[0]);
+  void readBinaryFresh(path, branch).then((blob) => {
+    if (blob) {
+      const u = URL.createObjectURL(blob);
+      recent.set(path, u);
+      img.src = u;
+    }
+  });
+}, true);
+var icon = (name, w, hgt, cls = "") => {
+  const i = h("img", cls);
+  i.src = `../assets/${name}.svg`;
+  i.width = w;
+  i.height = hgt;
+  i.alt = "";
+  return i;
+};
+var INFO_TITLE = { toptip: "Top Tips", information: "Information", warning: "Warning", guideline: "Guideline", hint: "Hint", changes: "Changes" };
+function badgeEl(raw) {
+  const m = raw.replace(/<[^>]+>/g, "").replace(/&nbsp;|\u00a0/gi, " ").trim().match(/^:badge,([^:]*):$/);
+  if (!m) return null;
+  const parts = m[1].split(",").map((x) => x.trim());
+  const label = parts[parts.length - 1];
+  const kind = /sapui5/i.test(label) ? "blue" : /figma/i.test(label) ? "white" : "grey";
+  const t = h("span", `tag ${kind}`, label);
+  t.title = "Library tag (fixed by the template)";
+  return t;
+}
+function blockEl(b) {
+  const el = blockInner(b);
+  el.dataset.bid = b.id;
+  el.classList.add("blk");
+  return el;
+}
+function blockInner(b) {
+  switch (b.type) {
+    case "title":
+      return fieldEl(`${b.id}:text`, `h${Math.min(Math.max(Math.round(b.level) || 4, 2), 6)}`, "Heading");
+    // a title inside a column, for example in Related Links
+    case "text": {
+      const w = h("div", "txt");
+      w.append(fieldEl(`${b.id}:html`, "div", "Write text"));
+      return w;
+    }
+    case "message-strip": {
+      const w = h("div", `ms ${b.style}`);
+      w.append(icon("info", 16, 16, "ms-icon"), fieldEl(`${b.id}:html`, "div"), icon("close", 16, 16, "ms-close"));
+      return w;
+    }
+    case "info": {
+      const w = h("div", `guidance ${b.infoClass}`);
+      const ib = h("div", "gd-icon");
+      ib.append(icon("lightbulb", 48, 48));
+      w.append(ib, h("div", "gd-title", INFO_TITLE[b.infoClass] ?? b.infoClass), fieldEl(`${b.id}:html`, "div"));
+      return w;
+    }
+    case "when-to-use": {
+      const w = h("div", "dodont");
+      b.items.forEach((it, i) => {
+        const c = h("div", `dd ${it.doOrDont}`);
+        c.append(h("div", "dd-title", it.doOrDont === "do" ? "Do" : "Don\u2019t"), fieldEl(`${b.id}:items.${i}`, "div"));
+        w.append(c);
+      });
+      return w;
+    }
+    case "table": {
+      const wrap = h("div", "tbl");
+      const t = h("table");
+      b.rows.forEach((r, ri) => {
+        const tr = h("tr", ri === 0 ? "head" : "");
+        r.forEach((c, ci) => {
+          const badge = ri > 0 ? badgeEl(c) : null;
+          if (badge) {
+            const td = h("td");
+            td.append(badge);
+            tr.append(td);
+          } else tr.append(fieldEl(`${b.id}:rows.${ri}.${ci}`, ri === 0 ? "th" : "td"));
+        });
+        t.append(tr);
+      });
+      wrap.append(t);
+      return wrap;
+    }
+    case "columns": {
+      const w = h("div", "cols");
+      w.style.gridTemplateColumns = `repeat(${b.columnCount}, minmax(0, 1fr))`;
+      b.columns.forEach((col) => {
+        const c = h("div", "col");
+        col.forEach((x) => c.append(blockEl(x)));
+        w.append(c);
+      });
+      return w;
+    }
+    case "image": {
+      const fig = h("figure", `img ${b.variant}`);
+      const box = h("div", "imgbox");
+      box.dataset.img = b.id;
+      const img = h("img");
+      img.src = imgSrc(b);
+      img.alt = b.alt ?? "";
+      img.loading = "lazy";
+      box.append(img);
+      fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption"));
+      return fig;
+    }
+    default:
+      return h("div");
+  }
+}
+var publishedVersion = (doc) => String(doc?.meta?.version ?? "") || versionOf(doc?.model ?? { sections: [] });
+var shownVersion = () => version ? toDisplayVersion(version) : publishedVersion(docRef);
+var versionOf = (m) => {
+  let v = "";
+  const walk = (bs) => bs.forEach((b) => {
+    if (!v && b.type === "image") v = b.figmaName?.match(/_v(\d+\.\d+)$/)?.[1] ?? "";
+    if (b.type === "columns") b.columns.forEach(walk);
+  });
+  m.sections.forEach((s) => walk(s.blocks));
+  return v;
+};
+function renderPage() {
+  const y = window.scrollY;
+  const hero = $("#hero");
+  hero.replaceChildren();
+  const bc = crumbs([{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: model.pageTitle ?? model.component, href: version && slug2 ? `#/${slug2}` : void 0 }]);
+  const ver = h("button", "version");
+  ver.type = "button";
+  ver.title = "Version. Click to switch, or to start a new version.";
+  ver.append(h("span", "", `Version ${shownVersion() || "\u2014"}${version ? "" : " \xB7 Published"}`), icon("arrow-down", 16, 16));
+  ver.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openVersionMenu(ver, "down");
+  });
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, fieldEl("page:title", "h1"), ver);
+  const content = $("#content");
+  content.replaceChildren();
+  const nav = $("#onpage-list");
+  nav.replaceChildren();
+  let body = null, first = true;
+  for (const s of model.sections) {
+    if (s.noTitle) {
+      s.blocks.forEach((b) => content.append(blockEl(b), insLine({ after: b.id })));
+      continue;
+    }
+    if (s.titleLevel === "h3" || s.titleLevel === "h4") {
+      if (!body) {
+        const sec2 = h("section", "sec");
+        body = h("div", "sec-body");
+        sec2.append(body);
+        content.append(sec2);
+      }
+      const sub = h("div", `sub ${s.titleLevel}`);
+      sub.dataset.sid = s.id;
+      sub.append(fieldEl(`${s.id}:title`, s.titleLevel, "Heading"), insLine({ start: s.id }));
+      s.blocks.forEach((b) => sub.append(blockEl(b), insLine({ after: b.id })));
+      body.append(sub);
+      continue;
+    }
+    if (!first) content.append(h("hr", "sep"));
+    first = false;
+    const sec = h("section", "sec");
+    sec.id = `sec-${s.id}`;
+    sec.dataset.sid = s.id;
+    sec.append(fieldEl(`${s.id}:title`, "h2", "Heading"));
+    body = h("div", "sec-body");
+    sec.append(body);
+    body.append(insLine({ start: s.id }));
+    s.blocks.forEach((b) => body.append(blockEl(b), insLine({ after: b.id })));
+    content.append(sec);
+    const a = h("a", "op-item", s.title);
+    a.href = `#sec-${s.id}`;
+    a.dataset.sid = s.id;
+    a.draggable = !locked();
+    nav.append(a);
+  }
+  const lastSec = model.sections.filter((x) => !x.noTitle).pop();
+  if (lastSec) content.append(insLine({ afterSection: lastSec.id }, true));
+  window.scrollTo(0, y);
+  flag();
+  spy();
+  markSel();
+}
+function insLine(t, section = false) {
+  const d = h("div", section ? "ins sec editonly" : "ins editonly");
+  if (locked()) {
+    d.hidden = true;
+    return d;
+  }
+  const b = h("button");
+  b.type = "button";
+  b.title = section ? "Add a section or block here" : "Add a block here";
+  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a section or block</span>` : svg("plus", 14);
+  d.dataset.t = JSON.stringify(t);
+  d.append(b);
+  return d;
+}
+function spy() {
+  const items = [...document.querySelectorAll("#onpage-list .op-item")];
+  if (!items.length) return;
+  let cur = items[0].dataset.sid;
+  for (const it of items) {
+    const s = document.getElementById(`sec-${it.dataset.sid}`);
+    if (s && s.getBoundingClientRect().top < 140) cur = it.dataset.sid;
+  }
+  items.forEach((it) => it.classList.toggle("on", it.dataset.sid === cur));
+}
+window.addEventListener("scroll", spy, { passive: true });
+function refreshField(key) {
+  const old = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
+  if (!old) return renderPage();
+  old.replaceWith(fieldEl(key, old.dataset.tag, old.dataset.ph));
+  flag();
+}
+var checkShown = () => !!review.state.lastCheck;
+function flag() {
+  const worst = /* @__PURE__ */ new Map();
+  if (checkShown()) {
+    for (const f of findings) if (f.severity !== "info") {
+      for (const [k, fl] of F) if (fl.where === f.where && worst.get(k) !== "error") worst.set(k, f.severity);
+    }
+  }
+  document.querySelectorAll("#page [data-key]").forEach((el) => {
+    el.classList.remove("flag-error", "flag-warning", "sel");
+    const w = worst.get(el.dataset.key);
+    if (w) el.classList.add(`flag-${w}`);
+    if (el.dataset.key === selKey) el.classList.add("sel");
+  });
+}
+function jump(key) {
+  const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
+  if (!el) {
+    if (key.endsWith(":alt")) {
+      const bid = key.slice(0, -4);
+      document.querySelector(`[data-bid="${CSS.escape(bid)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      selectBlock(bid);
+    }
+    return;
+  }
+  document.querySelectorAll(".hl").forEach((x) => x.classList.remove("hl"));
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  el.classList.add("hl");
+}
+var keysAt = (f) => {
+  const exact = [...F.values()].filter((x) => x.where === f.where).map((x) => x.key);
+  if (exact.length) return exact;
+  const sec = model.sections.find((s) => s.title === f.where);
+  return sec && !sec.noTitle ? [`${sec.id}:title`] : [];
+};
+var me = () => $("#name").value.trim() || "Someone";
+var suggesting = () => $("#suggest").checked;
+function log(f, old, val, kind, author = me(), acceptedBy) {
+  review.history.push({ key: f.key, label: f.label, section: f.section, old, new: val, author, time: now(), kind, ...acceptedBy ? { acceptedBy } : {} });
+}
+function commit(key, val, kind = "edit") {
+  const f = F.get(key);
+  if (!f || locked()) return;
+  const pre = typingOrig.get(key);
+  typingOrig.delete(key);
+  if (pre !== void 0 && f.get() === val) {
+    if (pre !== val) {
+      log(f, pre, val, kind);
+      lastSnap = snap();
+    }
+    refreshField(key);
+    renderSide();
+    renderBar();
+    save();
+    return;
+  }
+  const old = f.get();
+  if (old === val) return refreshField(key);
+  if (suggesting() && kind !== "restore") review.suggestions.push({ id: uid2(), key, label: f.label, section: f.section, old, new: val, author: me(), time: now(), status: "open" });
+  else {
+    f.set(val);
+    log(f, pre ?? old, val, kind);
+  }
+  changed(key);
+}
+var UNDO_STEPS = 10;
+var undoStack = [];
+var redoStack = [];
+var lastSnap = "";
+var snap = () => JSON.stringify({ model, suggestions: review.suggestions, history: review.history, aiDone: review.state.aiDone ?? [] });
+function restore(s) {
+  clearTimeout(typingTimer);
+  typingOrig.clear();
+  const o = JSON.parse(s);
+  model = o.model;
+  review.suggestions = o.suggestions;
+  review.history = o.history;
+  review.state.aiDone = o.aiDone;
+  lastSnap = s;
+  F = collect(model);
+  findings = allFindings();
+  renderPage();
+  renderSide();
+  renderBar();
+  save();
+}
+function undo() {
+  if (!undoStack.length || locked()) return;
+  redoStack.push(snap());
+  restore(undoStack.pop());
+}
+function redo() {
+  if (!redoStack.length || locked()) return;
+  undoStack.push(snap());
+  restore(redoStack.pop());
+}
+function recordNow(mutate) {
+  undoStack.push(snap());
+  if (undoStack.length > UNDO_STEPS) undoStack.shift();
+  redoStack = [];
+  mutate();
+  lastSnap = snap();
+}
+function changed(key) {
+  if (lastSnap) {
+    undoStack.push(lastSnap);
+    if (undoStack.length > UNDO_STEPS) undoStack.shift();
+  }
+  redoStack = [];
+  lastSnap = snap();
+  F = collect(model);
+  findings = allFindings();
+  if (key) refreshField(key);
+  else renderPage();
+  renderSide();
+  renderBar();
+  save();
+}
+function editSuggestion(id) {
+  const s = review.suggestions.find((x) => x.id === id);
+  if (!s || s.status !== "open") return;
+  const f = F.get(s.key);
+  const box = document.querySelector(`[data-key="${s.key}"].sug`);
+  if (!box) return;
+  const ta = h("textarea", "sug-edit");
+  ta.value = toText(s.new, f?.kind ?? "plain");
+  ta.rows = 2;
+  ta.setAttribute("aria-label", "Your suggestion");
+  const grow = () => {
+    ta.style.height = "auto";
+    ta.style.height = ta.scrollHeight + 2 + "px";
+  };
+  const done = () => refreshField(s.key);
+  const save2 = () => {
+    const text = ta.value.trim();
+    if (!text) return done();
+    if (text !== toText(s.new, f?.kind ?? "plain")) {
+      s.new = f?.kind === "plain" ? text : `<p>${esc3(text)}</p>`;
+      s.time = now();
+      changed(s.key);
+    } else done();
+  };
+  const meta = h("div", "meta");
+  const ok = h("button", "small ok", "Save"), no = h("button", "small", "Cancel");
+  ok.addEventListener("click", save2);
+  no.addEventListener("click", done);
+  meta.append(ok, no);
+  ta.addEventListener("input", grow);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      done();
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      save2();
+    }
+  });
+  box.replaceChildren(ta, meta);
+  grow();
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function cancelSuggestion(id) {
+  const s = review.suggestions.find((x) => x.id === id);
+  if (!s || s.status !== "open") return;
+  review.suggestions = review.suggestions.filter((x) => x.id !== id);
+  changed(s.key);
+}
+function decide(id, accept) {
+  const s = review.suggestions.find((x) => x.id === id);
+  if (!s || s.status !== "open") return;
+  const f = F.get(s.key);
+  if (accept && f) {
+    const old = f.get();
+    f.set(s.new);
+    log(f, old, s.new, "suggestion", s.author, me());
+  }
+  s.status = accept ? "accepted" : "rejected";
+  s.by = me();
+  s.byTime = now();
+  changed(s.key);
+}
+var draftKey = (s = slug2, v = version) => `draft:${s}:${v || "main"}`;
+function save() {
+  dirty = true;
+  store.set(draftKey(), JSON.stringify({ model, review }));
+  $("#saved").textContent = "Changes not saved to GitHub yet";
+  renderBar();
+}
+var stamp = () => (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+var toastTimer = 0;
+function toast(msg, kind, link) {
+  const t = $("#toast");
+  t.className = `toast ${kind}`;
+  t.replaceChildren();
+  t.append(h("span", "toast-msg", msg));
+  if (link) {
+    const a = h("a", "", link.text);
+    a.href = link.href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    t.append(a);
+  }
+  const close = h("button", "toast-x", "\u2715");
+  close.addEventListener("click", () => t.hidden = true);
+  t.append(close);
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  if (kind === "ok") toastTimer = window.setTimeout(() => t.hidden = true, 8e3);
+}
+var saveChain = Promise.resolve();
+function commitVersion(message) {
+  const run = saveChain.then(() => doCommit(message));
+  saveChain = run.catch(() => void 0);
+  return run;
+}
+async function doCommit(message) {
+  const target = targetBranch();
+  toast("Saving to GitHub\u2026", "busy");
+  $("#commit").disabled = true;
+  $("#commit").textContent = "Saving\u2026";
+  docRef.model = model;
+  docRef.meta = { ...docRef.meta ?? {}, version: toDisplayVersion(version) };
+  const dir = `content/${slug2}`;
+  const files = [
+    { path: `${dir}/guideline.json`, content: JSON.stringify(docRef, null, 2) + "\n" },
+    { path: `${dir}/guideline.md`, content: renderGuidelineMd(model, docRef.meta ?? {}) },
+    { path: `${dir}/review/suggestions.json`, content: JSON.stringify(review.suggestions, null, 2) + "\n" },
+    { path: `${dir}/review/history.json`, content: JSON.stringify(review.history, null, 2) + "\n" },
+    { path: `${dir}/review/state.json`, content: JSON.stringify(review.state, null, 2) + "\n" }
+  ];
+  for (const [path, p] of pending) files.push({ path, base64: p.b64 });
+  if (mainIndex.length && !mainIndex.some((g2) => g2.slug === slug2)) files.push({ path: "content/index.json", content: JSON.stringify([...mainIndex, { slug: slug2, title: title() }], null, 2) + "\n" });
+  const r = await commitFiles(target, files, message, baseRef);
+  branch = r.branch;
+  baseRef = MAIN;
+  for (const [p2, v] of pending) recent.set(p2, v.url);
+  pending.clear();
+  dirty = false;
+  store.set(draftKey(), "");
+  if (newDraft?.slug === slug2) newDraft = null;
+  const g = guidelines.find((x) => x.slug === slug2);
+  if (g) g.draft = false;
+  imgBust = Date.now();
+  logAct("saved");
+  $("#saved").textContent = `Saved to GitHub ${stamp()} \xB7 ${branch}`;
+  const short = r.sha.slice(0, 7);
+  lastCommitUrl = `https://github.com/${REPO}/commit/${r.sha}`;
+  store.set(`commit:${branch}`, lastCommitUrl);
+  toast(
+    `Saved to GitHub at ${stamp()}. Version ${short} is on branch ${branch}.`,
+    "ok",
+    { href: `https://github.com/${REPO}/commit/${r.sha}`, text: "See the change on GitHub" }
+  );
+  renderBar();
+}
+function saveFailed(e) {
+  const msg = `Could not save. ${e.message}`;
+  toast(msg, "err");
+  $("#saved").textContent = msg;
+  renderBar();
+}
+function fixOf(f) {
+  const onText = (kind, v, fn) => {
+    if (kind === "plain") return fn(v);
+    const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+    const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) w.currentNode.nodeValue = fn(w.currentNode.nodeValue ?? "");
+    return clean(doc.body.innerHTML, kind === "inline");
+  };
+  if (f.rule === "terminology") {
+    const m = f.message.match(/^Use "(.+?)", not "(.+?)"/);
+    if (!m) return null;
+    const re = new RegExp(`\\b${m[2].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi");
+    return (v, k) => onText(k, v, (t) => t.replace(re, (x) => /^[A-Z]/.test(x) ? m[1][0].toUpperCase() + m[1].slice(1) : m[1]));
+  }
+  if (f.rule === "heading-ampersand") return (v, k) => onText(k, v, (t) => t.replace(/\s*&\s*/g, " and "));
+  if (f.rule === "heading-punctuation") return (v, k) => onText(k, v, (t) => t.replace(/[.:;,]+$/, ""));
+  if (f.rule === "link-protocol") return (v) => v.replace(/href="http:\/\//g, 'href="https://');
+  if (f.rule === "space-before-punctuation") return (v, k) => onText(k, v, (t) => t.replace(/\s+([,;.!?])(?=\s|$)/g, "$1"));
+  if (f.rule === "missing-space-after-comma") return (v, k) => onText(k, v, (t) => t.replace(/([a-z])([,;])([A-Za-z])/g, "$1$2 $3"));
+  if (f.rule === "double-space") return (v, k) => onText(k, v, (t) => t.replace(/([^\s ]) {2,}(?=[^\s])/g, "$1 "));
+  if (f.rule === "repeated-word") return (v, k) => onText(k, v, (t) => t.replace(/\b([A-Za-z]{2,})(\s+\1\b)+/gi, "$1"));
+  if (f.rule === "missing-comma-after-opener") return (v, k) => onText(k, v, (t) => t.replace(/(^|[.!?]\s+)(However|Therefore|Moreover|Furthermore|For example|For instance|In addition)\s+(?=[a-z])/g, "$1$2, "));
+  if (f.rule === "missing-full-stop") return (v, k) => {
+    if (k === "plain") return /[.!?:)]$/.test(v.trim()) ? v : `${v.trim()}.`;
+    const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+    const blocks = [...doc.body.querySelectorAll("p, li")];
+    if (!blocks.length) blocks.push(doc.body);
+    for (const b of blocks) {
+      const text = (b.textContent ?? "").trim();
+      if (text.split(/\s+/).length < 4 || /[.!?:)"”’]$/.test(text)) continue;
+      const w = doc.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      let last = null, n;
+      while (n = w.nextNode()) if ((n.nodeValue ?? "").trim()) last = n;
+      if (last) last.nodeValue = (last.nodeValue ?? "").replace(/\s+$/, "") + ".";
+    }
+    return clean(doc.body.innerHTML, k === "inline");
+  };
+  return null;
+}
+function applyFix(f) {
+  const fx = fixOf(f);
+  if (!fx) return;
+  for (const k of keysAt(f)) {
+    const fl = F.get(k);
+    const v = fx(fl.get(), fl.kind);
+    if (v !== fl.get()) commit(k, v, "fix");
+  }
+}
+var errors = () => findings.filter((f) => f.severity === "error").length;
+var opens = () => review.suggestions.filter((s) => s.status === "open");
+function changesVsBaseline() {
+  if (!baseline) return [];
+  const B = collect(baseline);
+  return [...F.values()].filter((f) => B.has(f.key) && B.get(f.key).get() !== f.get()).map((f) => ({ f, old: B.get(f.key).get() }));
+}
+function card(top, body, key) {
+  const c = h("div", key ? "card click" : "card");
+  const t = h("div", "top");
+  t.append(...top);
+  c.append(t);
+  if (body) {
+    const x = h("div", "txt");
+    x.append(body);
+    c.append(x);
+  }
+  if (key) c.addEventListener("click", (e) => {
+    if (!e.target.closest("button")) jump(key);
+  });
+  return c;
+}
+var btn = (text, fn, cls = "small") => {
+  const b = h("button", cls, text);
+  b.addEventListener("click", fn);
+  return b;
+};
+function renderSide() {
+  flag();
+  const ch = changesVsBaseline();
+  const counts = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    const id = b.dataset.tab;
+    b.classList.toggle("on", id === tab);
+    b.querySelector(".n")?.remove();
+    if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
+  });
+  const db = $("#drawerBtn");
+  const dic = h("span", "dic");
+  dic.innerHTML = svg("panelRight", 20);
+  db.replaceChildren(dic);
+  db.title = "Review panel: checks, suggestions, changes";
+  db.setAttribute("aria-label", "Review panel");
+  if (checkShown() && errors()) db.append(h("span", "n bad", String(errors())));
+  else if (opens().length) db.append(h("span", "n", String(opens().length)));
+  const p = $("#panel");
+  p.replaceChildren();
+  if (tab === "checks") {
+    {
+      const top = review.state.lastCheck, dis = review.state.dismissed;
+      p.append(h("p", "muted", top ? `${top.skipped ? "Check skipped" : "Last check"}: ${top.by} (${top.role}) \xB7 ${when(top.time)}` : dis ? `Check dismissed by ${dis.by} (${dis.role}) \xB7 ${when(dis.time)}` : "Nobody has run the check yet. Click Run check in the bar."));
+    }
+    const doneAi = new Set(review.state.aiDone ?? []);
+    const aiOpen = aiReport ? aiReport.findings.filter((f) => !doneAi.has(aiKey(f))) : [];
+    const aiErr = aiOpen.filter((f) => f.severity === "error").length, aiHint = aiOpen.length - aiErr;
+    const allErr = errors() + aiErr, allWarn = findings.filter((f) => f.severity === "warning").length + aiHint;
+    const s = h("div", "sum");
+    s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at \xB7 ${findings.filter((f) => f.severity === "info").length} notes`));
+    if (checkShown()) p.append(s);
+    const order = { error: 0, warning: 1, info: 2 };
+    const lc = review.state.lastCheck;
+    renderAi(p);
+    const kinds = [["error", "Fix"], ["warning", "Look"], ["info", "Note"]];
+    const pills = h("div", "fpills");
+    for (const [sev, t] of kinds) {
+      const n = findings.filter((f) => f.severity === sev).length;
+      const b = h("button", `fpill ${sev}${checkFilter === sev ? " on" : ""}`, `${t} \xB7 ${n}`);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(checkFilter === sev));
+      b.addEventListener("click", () => {
+        checkFilter = checkFilter === sev ? "" : sev;
+        renderSide();
+      });
+      pills.append(b);
+    }
+    if (!checkShown()) p.append(h("p", "muted", "The problems are shown after the check ran. Click Run check in the bar."));
+    if (checkShown()) p.append(pills);
+    for (const f of [...findings].filter((x) => checkShown() && (!checkFilter || x.severity === checkFilter)).sort((a, b) => order[a.severity] - order[b.severity])) {
+      const keys = keysAt(f);
+      const c = card([h("span", `sev ${f.severity}`, f.severity === "error" ? "Fix" : f.severity === "warning" ? "Look" : "Note"), f.where], document.createTextNode(f.message + (f.suggestion ? `
+\u2192 ${f.suggestion}` : "")), keys[0]);
+      if (fixOf(f) && keys.length && !locked()) {
+        const r = h("div", "row");
+        r.append(btn(suggesting() ? "Suggest this fix" : "Fix", () => applyFix(f), "small primary"));
+        c.append(r);
+      }
+      p.append(c);
+    }
+  }
+  if (tab === "changes") {
+    const at = approvedAt();
+    const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
+    const s = h("div", "sum");
+    s.append(h("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} \xB7 ${F.get(selKey)?.section ?? ""}` : `${list.length} change${list.length === 1 ? "" : "s"}`));
+    if (selKey) s.append(btn("Show all", () => {
+      selKey = "";
+      flag();
+      renderSide();
+    }));
+    else if (at) s.append(h("span", "muted", `approved ${when(at)}`));
+    p.append(s);
+    if (!list.length) p.append(h("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
+    const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by", assign: "assigned by" };
+    for (const x of list) {
+      const f = F.get(x.key);
+      const body = x.kind === "assign" ? document.createTextNode(`${x.old} \u2192 ${x.new}`) : x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
+      const c = card([h("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`, at && x.time > at ? "\xB7 after approval" : ""], body, x.key);
+      if (x.kind === "image" && x.old) {
+        const a = h("a", "", "See the old picture");
+        a.href = x.old;
+        a.target = "_blank";
+        c.append(a);
+      } else if (f && x.kind !== "image" && x.kind !== "structure" && f.get() !== x.old && !locked()) {
+        const r = h("div", "row");
+        r.append(btn("Bring this old wording back", () => {
+          const cur = f.get();
+          f.set(x.old);
+          log(f, cur, x.old, "restore");
+          changed(f.key);
+        }));
+        c.append(r);
+      }
+      p.append(c);
+    }
+    if (!selKey && ch.length) {
+      p.append(h("h5", "", "Different from the published version"));
+      for (const { f, old } of ch) p.append(card([h("strong", "", f.label), f.section], diffNode(toText(old, f.kind), toText(f.get(), f.kind)), f.key));
+    }
+  }
+  if (tab === "history") {
+    const s0 = h("div", "sum");
+    s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Wording proposed by the UX writer. The designer accepts or rejects it."));
+    p.append(s0);
+    for (const sg of opens()) {
+      const f = F.get(sg.key);
+      const c = card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.author}`, `\xB7 ${when(sg.time)}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key);
+      const r = h("div", "row");
+      const role = $("#role").value;
+      if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false)));
+      if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small"));
+      c.append(r);
+      p.append(c);
+    }
+    if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
+    p.append(h("h5", "", "Decided"));
+    const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
+    if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
+    for (const sg of dec) {
+      const f = F.get(sg.key);
+      p.append(card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.status} by ${sg.by ?? "?"}`, `\xB7 ${when(sg.byTime ?? sg.time)}`], diffNode(toText(sg.old, f?.kind ?? "plain"), toText(sg.new, f?.kind ?? "plain")), sg.key));
+    }
+  }
+  if (tab === "aem") renderAem(p);
+  if (tab === "image") renderImagePanel(p);
+  if (tab === "jira") {
+    const inp = h("input", "jirakey");
+    inp.placeholder = "Jira key, for example FIORIDESIGN-17845";
+    inp.value = review.state.jira ?? "";
+    inp.addEventListener("change", () => {
+      const raw = inp.value.trim();
+      const m = raw.match(/[A-Za-z][A-Za-z0-9]+-\d+/);
+      if (!raw) {
+        review.state.jira = void 0;
+      } else if (m) {
+        review.state.jira = m[0].toUpperCase();
+      } else {
+        review.state.jira = raw;
+      }
+      save();
+      renderSide();
+    });
+    const key = review.state.jira?.match(JIRA_KEY)?.[0];
+    const jiraWrap = h("div", "jira-task");
+    jiraWrap.append(inp);
+    if (key) {
+      const a = h("a", "", `Open ${key} in Jira \u2197`);
+      a.href = `${JIRA_BASE}/${key}`;
+      a.target = "_blank";
+      a.rel = "noopener";
+      jiraWrap.append(a);
+    }
+    p.append(h("h5", "", "Jira task"), jiraWrap, h("h5", "", "Status card (one comment, always current)"), h("pre", "jira", statusCard()));
+    p.append(h("h5", "", "Sign-off lines (one comment per click)"));
+    const lines = (review.state.signoffs ?? []).map(signLine);
+    p.append(h("pre", "jira", lines.length ? lines.join("\n") : "No sign-offs yet."));
+    p.append(h("p", "muted", "Preview only. Jira is not connected yet. The GitHub pull request is the record for now."));
+  }
+}
+var aemUrl = () => String(review.state.aemUrl ?? docRef?.meta?.aemUrl ?? store.get("aem:target") ?? "");
+function setAemUrl(v) {
+  v = v.trim();
+  review.state.aemUrl = v || void 0;
+  docRef.meta = { ...docRef.meta ?? {}, aemUrl: v || void 0 };
+  store.set("aem:target", v);
+  save();
+  renderSide();
+}
+async function sendToAem() {
+  const rawMain = `https://raw.githubusercontent.com/${REPO}/${MAIN}/content/${slug2}/guideline.json`;
+  try {
+    await navigator.clipboard.writeText(rawMain);
+  } catch {
+  }
+  const url = aemUrl();
+  if (!/^https:\/\//.test(url)) {
+    tab = "aem";
+    document.body.classList.add("drawer-open");
+    renderSide();
+    toast("Add the AEM page link first (AEM tab). It is saved in the article.", "err");
+    return;
+  }
+  window.open(url, "_blank", "noopener");
+  toast("The AEM page is open. The article link is copied. In the extension, paste the article link and click Send. The extension sets Uploaded.", "ok");
+}
+function renderAem(p) {
+  const stage = review.state.status ?? "draft";
+  const ready = stage === "approved" || stage === "uploaded";
+  const link = (text, href) => {
+    const a = h("a", "", text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  };
+  const line = (...n) => {
+    const d = h("div", "aem-line");
+    d.append(...n);
+    return d;
+  };
+  p.append(h("h5", "", "Status"), h("p", "", ready ? "Approved in GitHub. Ready for AEM." : `Not ready yet. The article is "${STATUS[stage]}". The editor approves first.`));
+  if (ready) {
+    const fc = finalCheck2;
+    const t = !fc || fc.state === "none" || fc.state === "pending" ? "Final check is running." : fc.state === "success" ? "Final check passed." : fc.state === "failure" ? `Final check did not pass. ${fc.description}` : "Final check: no result.";
+    const q = h("p", "muted", t);
+    if (fc?.url && fc.state === "failure") {
+      q.append(" ");
+      q.append(link("Report", fc.url));
+    }
+    p.append(q);
+  }
+  p.append(h("h5", "", "Send to AEM (the editor)"));
+  const rawMain = `https://raw.githubusercontent.com/${REPO}/${MAIN}/content/${slug2}/guideline.json`;
+  const target = aemUrl();
+  const copyRow = (label, value, off) => {
+    const row = h("div", "aem-copy");
+    row.append(h("span", "", label));
+    const b = btn("Copy", async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        toast(`Copied: ${label}`, "ok");
+      } catch {
+        toast(`Could not copy. Select it: ${value}`, "err");
+      }
+    }, "small");
+    if (off) {
+      b.disabled = true;
+    }
+    row.append(b);
+    return row;
+  };
+  const targetIn = h("input", "jirakey");
+  targetIn.placeholder = "AEM page link: paste it once. It is saved in the article.";
+  targetIn.value = target;
+  targetIn.addEventListener("change", () => setAemUrl(targetIn.value));
+  p.append(
+    h("p", "muted", ready ? "Click Send to AEM in the bar. It opens the AEM page and copies the article link. In the extension, paste the article link and click Send. The AEM link comes from the article." : "Save the AEM page link now. After Approve, the editor clicks Send to AEM."),
+    copyRow("1. Source: the approved article in GitHub", rawMain, false),
+    copyRow("2. Target: the AEM page that will be overwritten", target, !/^https:\/\//.test(target)),
+    targetIn
+  );
+  if ($("#role").value === "editor" && stage === "approved") {
+    p.append(
+      h("h5", "", "The extension did not set the status?"),
+      h("p", "muted", "The extension sets Uploaded by itself after a good send, when it has a GitHub token. If it did not, set it here."),
+      btn("Mark uploaded here", async () => {
+        if (await gateOk()) void sign("uploaded", "uploaded");
+      }, "small")
+    );
+  }
+  p.append(h("h5", "", "Approved content in GitHub (main)"));
+  const rawBase2 = `https://raw.githubusercontent.com/${REPO}/${MAIN}/content/${slug2}`;
+  p.append(
+    line(link("Content (guideline.json)", `${rawBase2}/guideline.json`)),
+    line(link("Text (guideline.md)", `${rawBase2}/guideline.md`)),
+    line(link("Images folder", `https://github.com/${REPO}/tree/${MAIN}/content/${slug2}/images`))
+  );
+}
+var title = () => model.pageTitle ?? model.component;
+var approvedAt = () => (review.state.signoffs ?? []).filter((s) => s.action === "approved").pop()?.time;
+var lastSign = (role) => (review.state.signoffs ?? []).filter((s) => s.role === role).pop();
+function statusCard() {
+  const st = review.state.status ?? "draft", ed = lastSign("editor");
+  const ch = changesVsBaseline();
+  const acc = ch.some((c) => /^Accessibility/i.test(c.f.section));
+  const img = review.history.some((x) => x.kind === "image");
+  const warn = findings.filter((f) => f.severity === "warning").length;
+  const after = (...s) => s.includes(st);
+  return [
+    `[GitHub] ${title()} \xB7 ${review.state.jira || "no Jira key yet"}`,
+    `Designer       ${st === "draft" ? "\u270F\uFE0F writing" : st === "designer" ? "\u23F3 deciding on suggestions" : "\u2705 done"}`,
+    `Checks         ${errors() ? `\u274C ${errors()} to fix` : `\u2705 0 errors \xB7 ${warn} hints`}`,
+    `UX writer      ${st === "writer" ? "\u23F3 checking the text" : st === "draft" ? "\u2014 not asked yet" : "\u2705 done"}`,
+    `Accessibility  ${acc ? "\u23F3 needed (section changed)" : "\u2014 not needed (section not changed)"}`,
+    `Images         ${img ? "\u23F3 needed (images changed)" : "\u2014 not needed (images not changed)"}`,
+    `Editor         ${after("approved", "uploaded") ? `\u2705 ${ed?.name ?? ""} approved` : st === "editor" ? "\u23F3 reviewing the page" : "\u2014 waits for the designer"}`,
+    `AEM            ${st === "uploaded" ? "\u{1F680} uploaded" : st === "approved" ? "\u23F3 ready to upload" : "\u2014 not yet"}`
+  ].join("\n");
+}
+function signLine(s) {
+  const acc = review.suggestions.filter((x) => x.status === "accepted").length, rej = review.suggestions.filter((x) => x.status === "rejected").length;
+  const at = when(s.time);
+  switch (s.action) {
+    case "sent":
+    case "to-writer":
+      return `[GitHub] \u{1F4E8} Sent to UX writer by ${s.name} \xB7 ${at}`;
+    case "returned":
+      return `[GitHub] \u21A9 Returned to designer by ${s.name} \xB7 ${opens().length} open suggestions \xB7 ${at}`;
+    case "to-editor":
+      return `[GitHub] \u{1F4E8} Sent to editor by ${s.name} \xB7 ${acc + rej} suggestions decided (${acc} accepted, ${rej} rejected) \xB7 ${at}`;
+    case "back":
+      return `[GitHub] \u21A9 Sent back to designer by ${s.name} \xB7 ${at}`;
+    case "approved":
+      return `[GitHub] \u2705 Approved by ${s.name}. The article is done in GitHub \xB7 ${at}`;
+    case "uploaded":
+      return `[GitHub] \u{1F680} Uploaded to AEM by ${s.name} \xB7 ${at}`;
+    default:
+      return `[GitHub] ${s.action} by ${s.name} \xB7 ${at}`;
+  }
+}
+var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
+var STATUS_HINT = { draft: "Work in progress. Not sent to anyone yet.", writer: "The UX writer is reviewing the text.", designer: "The designer decides on the suggestions.", editor: "The editor is reviewing the article.", approved: "Approved by the editor. Ready to upload to AEM.", uploaded: "Uploaded to AEM." };
+var LEGACY = { review: "writer", changes: "designer", ready: "editor", shipped: "approved" };
+async function sign(action, status) {
+  if (action === "approved" && $("#role").value !== "editor") {
+    toast("Only the editor can approve. Approve opens the pull request and merges it.", "err");
+    return;
+  }
+  if (!$("#name").value.trim()) {
+    $("#name").focus();
+    $("#saved").textContent = "Type your name first";
+    return;
+  }
+  const who = me(), prevStatus = review.state.status, n0 = review.state.signoffs?.length ?? 0;
+  try {
+    (review.state.signoffs ??= []).push({ role: $("#role").value, name: who, action, time: now() });
+    review.state.status = status;
+    const said = { "assign-designer": "assigned to designer", "assign-writer": "assigned to UX writer", "assign-editor": "assigned to editor", "assign-back": "taken back", sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+    await commitVersion(`${title()}: ${said[action] ?? action} by ${who}`);
+    if (action === "approved") {
+      const lc = review.state.lastCheck;
+      let pr = review.state.pr ?? await findPR(targetBranch());
+      const created = !pr;
+      if (!pr) pr = await openPR(
+        targetBranch(),
+        `${title()} update${review.state.jira ? ` (${review.state.jira})` : ""}`,
+        `Approved by ${who} (editor).
+
+${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}: ${lcErr(lc)} errors, ${lcHints(lc)} recommendations, ${lc.fixes} fixes made.` : "No check was run."}`
+      );
+      review.state.pr = pr;
+      if (created) await commitVersion(`${title()}: pull request #${pr.number}`);
+      try {
+        await merge(pr.number);
+      } catch (e) {
+        throw new Error(`The merge into main failed: ${e.message}. Pull request: https://github.com/${REPO}/pull/${pr.number}`);
+      }
+    }
+  } catch (e) {
+    review.state.signoffs = (review.state.signoffs ?? []).slice(0, n0);
+    review.state.status = prevStatus;
+    saveFailed(e);
+    return;
+  }
+  logAct(ACT_LABEL[action] ?? action);
+  if (status === "approved") {
+    finalCheck2 = null;
+    pollFinalCheck();
+  }
+  const handoff = (status === "editor" || status === "approved" || status === "uploaded") && action !== "assign-back";
+  if (handoff) {
+    tab = status === "approved" ? "aem" : "jira";
+    document.body.classList.add("drawer-open");
+  } else toast(`${status === "writer" ? "Sent to the UX writer" : "Sent to the designer"}. Saved to GitHub. No Jira comment needed yet.`, "ok");
+  renderPage();
+  renderSide();
+  renderBar();
+  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
+    tab = "jira";
+    renderSide();
+  }).catch(() => void 0);
+}
+var STAGE_OF_ROLE = { designer: "designer", writer: "writer", editor: "editor" };
+var amenu = h("div", "rolemenu amenu");
+amenu.hidden = true;
+amenu.setAttribute("role", "menu");
+document.body.append(amenu);
+document.addEventListener("click", (e) => {
+  if (!amenu.hidden && !e.target.closest(".amenu, .assign")) amenu.hidden = true;
+});
+function openAssignMenu(anchor) {
+  if (!amenu.hidden) {
+    amenu.hidden = true;
+    return;
+  }
+  const mine = $("#role").value;
+  amenu.replaceChildren();
+  for (const r2 of ["designer", "writer", "editor"].filter((x) => x !== mine)) {
+    const b = h("button", "", ROLE_NAMES[r2]);
+    b.setAttribute("role", "menuitem");
+    b.addEventListener("click", () => {
+      amenu.hidden = true;
+      void assignTo(r2, false);
+    });
+    amenu.append(b);
+  }
+  amenu.append(h("hr"));
+  const back = h("button", "", "Back to me");
+  back.setAttribute("role", "menuitem");
+  back.title = `The task comes back to you (${ROLE_NAMES[mine]})`;
+  back.addEventListener("click", () => {
+    amenu.hidden = true;
+    void assignTo(mine, true);
+  });
+  amenu.append(back);
+  const r = anchor.getBoundingClientRect();
+  amenu.style.position = "fixed";
+  amenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px";
+  amenu.style.bottom = innerHeight - r.top + 6 + "px";
+  amenu.style.right = "auto";
+  amenu.style.top = "auto";
+  amenu.hidden = false;
+  amenu.querySelector("button")?.focus();
+}
+async function autoRole() {
+  try {
+    if (!getToken()) return;
+    const user = (await whoami()).toLowerCase();
+    const team2 = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+    const mine = ["designer", "writer", "editor"].filter((r) => (team2[r] ?? []).some((l) => l.toLowerCase() === user));
+    if (mine.length !== 1) return;
+    const sel = $("#role");
+    if (sel.value === mine[0]) return;
+    sel.value = mine[0];
+    sel.dispatchEvent(new Event("change"));
+    toast(`Your role is ${ROLE_NAMES[mine[0]]}. It comes from content/team.json. You can change it in the bar.`, "ok");
+  } catch {
+  }
+}
+async function assignTo(role, back) {
+  const to = STAGE_OF_ROLE[role];
+  const prev = review.state.status ?? "draft";
+  if (prev === to || (LEGACY[prev] ?? prev) === to) {
+    toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok");
+    return;
+  }
+  const entry = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
+  review.history.push(entry);
+  await sign(back ? "assign-back" : `assign-${role}`, to);
+  if (review.state.status !== to) {
+    review.history = review.history.filter((x) => x !== entry);
+    return;
+  }
+  if (back) {
+    toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok");
+    return;
+  }
+  if (role === "writer" && getToken() && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
+    tab = "checks";
+    renderSide();
+  }).catch(() => void 0);
+  const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
+  const warn = role === "editor" ? [opens().length ? `${opens().length} suggestion${opens().length === 1 ? " is" : "s are"} still open.` : "", errors() ? `The check shows ${errors()} error${errors() === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ") : "";
+  toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}${warn ? " Note: " + warn : ""}`, sent.startsWith("No email") ? "err" : "ok");
+}
+async function notifyAssignee(role, from, toStatus) {
+  const lc = review.state.lastCheck;
+  const summary = [`Changes: ${review.history.filter((x) => x.kind !== "assign").length}`, `Open suggestions: ${opens().length}`, `Check: ${lc ? `${lcErr(lc)} errors` : "not run yet"}`].join(" \xB7 ");
+  try {
+    await dispatchNotify({ event: "assign", guideline: title(), slug: slug2, version: toDisplayVersion(version), role, from, to: toStatus, by: me(), link: `${location.origin}${location.pathname}#/${version}/${slug2}`, summary });
+    return "A GitHub bot sends the notice. The next person gets an email in about a minute.";
+  } catch (e) {
+    return `${await notifyAssigneeComment(role, from, toStatus)} (The bot job did not start: ${e.message}.)`;
+  }
+}
+async function notifyAssigneeComment(role, from, toStatus) {
+  try {
+    const team2 = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+    const logins = (team2[role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+    if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
+    const tokenUser = await whoami().catch(() => "");
+    const others = logins.filter((l) => l.toLowerCase() !== tokenUser.toLowerCase());
+    if (!others.length) return `No email: the token belongs to ${tokenUser}, the same person as the ${ROLE_NAMES[role]}. GitHub does not email you about your own action. Assign with another GitHub account's token.`;
+    const link = `${location.origin}${location.pathname}#/${version}/${slug2}`;
+    const issue = await taskIssue(`${title()} ${toDisplayVersion(version)} \xB7 tasks`, `Hand-offs for **${title()}** version ${toDisplayVersion(version)}. Open it in Guideline Studio: ${link}`);
+    const lastEdit2 = [...review.history].reverse().find((x) => x.kind !== "assign");
+    const lc = review.state.lastCheck;
+    const body = [
+      `${logins.map((l) => "@" + l).join(" ")} **${title()} ${toDisplayVersion(version)}** is assigned to you as **${ROLE_NAMES[role]}**.`,
+      ``,
+      `- **From:** ${me()} (${ROLE_NAMES[$("#role").value] ?? ""})`,
+      `- **What:** ${from} \u2192 ${toStatus}`,
+      `- **Open it:** ${link}`,
+      ``,
+      `**Summary**`,
+      `- Changes in this version: ${review.history.filter((x) => x.kind !== "assign").length}${lastEdit2 ? ` (last: ${lastEdit2.label} in ${lastEdit2.section || "the page"}, by ${lastEdit2.author})` : ""}`,
+      `- Open suggestions: ${opens().length}`,
+      `- Check: ${lc ? `run by ${lc.by} on ${when(lc.time)}, ${lcErr(lc)} errors` : "not run yet"}`
+    ].join("\n");
+    await commentIssue(issue.number, body);
+    return `Notice posted on the task issue for ${others.map((l) => "@" + l).join(", ")}. GitHub emails them.`;
+  } catch (e) {
+    const m = e.message;
+    const hint = /not accessible|403|Resource/i.test(m) ? " Add Issues: Read and write to your GitHub token." : "";
+    return `No email: ${m}.${hint}`;
+  }
+}
+function renderBar() {
+  syncVerChip();
+  const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
+  const pill = $("#status");
+  pill.textContent = version ? STATUS[st] : "";
+  pill.className = version ? `pill ${st}` : "pill published";
+  pill.hidden = !version;
+  pill.title = version ? `Status: ${STATUS_HINT[st] ?? STATUS[st]}` : "";
+  const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
+  queueMicrotask(() => {
+    mark.hidden = !mark.textContent || !version;
+  });
+  const nice = (x) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const setMark = (cls, icon2, text, title2) => {
+    mark.className = `checkbadge ${cls}`;
+    mark.innerHTML = text ? `${svg(icon2, 16)}<span>${esc3(text)}</span>` : "";
+    mark.title = title2;
+  };
+  const n = lc ? lcErr(lc) : 0;
+  if (aiState.phase === "running") setMark("none", "sparkles", "AI check running", "Claude is checking the article. About a minute.");
+  else if (!lc && review.state.dismissed) setMark("none", "minus", "Check dismissed", `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`);
+  else if (!lc && aiReport) setMark("pass", "sparkles", "AI checked", `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`);
+  else if (!lc) setMark("none", "", "", "");
+  else if (stale && !lc.skipped) setMark("none", "replace", "Check again", "The text changed after the last check. Click Run check.");
+  else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
+  else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
+  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
+  const c = $("#commit");
+  c.disabled = !dirty;
+  c.textContent = "Save";
+  c.title = branch === MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
+  $("#undo").disabled = !undoStack.length || locked();
+  $("#redo").disabled = !redoStack.length || locked();
+  const cl = $("#commitlink");
+  if (!cl.querySelector("svg")) {
+    cl.innerHTML = svg("history", 20);
+    cl.setAttribute("aria-label", "Saved versions (commits) on GitHub");
+  }
+  cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
+  cl.title = `Saved versions (commits) on ${branch}`;
+  document.querySelector("#assignbtn")?.remove();
+  const a = $("#actions");
+  a.replaceChildren();
+  const add = (text, fn, cls, off = "") => {
+    const b = btn(text, fn, cls);
+    if (off) {
+      b.disabled = true;
+      b.title = off;
+    }
+    a.append(b);
+  };
+  const stage = st in LEGACY ? LEGACY[st] : st;
+  if (role === "editor" && stage === "editor") {
+    add("Approve", async () => {
+      if (await gateOk()) sign("approved", "approved");
+    }, "ok", opens().length ? "Open suggestions are still waiting for the designer" : "");
+  }
+  if (role === "editor" && stage === "approved") {
+    add("Send to AEM", async () => {
+      if (await gateOk()) void sendToAem();
+    }, "primary");
+  }
+  if (version && !locked()) {
+    const asg = btn("Assign \u25BE", () => openAssignMenu(asg), "assign");
+    asg.id = "assignbtn";
+    asg.title = "Assign this version to a role, or take it back";
+    asg.setAttribute("aria-haspopup", "true");
+    $("#status").before(asg);
+  }
+  if (role === "editor" && version) {
+    const del = btn("Delete", async () => {
+      const ok = await confirmBox(`Delete version ${toDisplayVersion(version)} of ${title()}?`, `This opens the branches page on GitHub. Delete the branch ${branchName(version, slug2)} there. The published text on main is not changed. A deleted branch is hard to bring back.`, "Open GitHub");
+      if (ok) window.open(`https://github.com/${REPO}/branches`, "_blank", "noopener");
+    }, "delete");
+    del.title = "Delete this version: asks first, then opens the branches page on GitHub.";
+    del.insertAdjacentHTML("afterbegin", svg("trash", 16));
+    a.append(del);
+  }
+  if (stage === "uploaded") add("Start a new update", () => {
+    review.state.status = "draft";
+    renderPage();
+    renderBar();
+    renderSide();
+    save();
+  }, "");
+}
+var page = $("#page");
+page.addEventListener("focusin", (e) => {
+  const el = e.target.closest("[data-key][contenteditable=true]");
+  if (!el) return;
+  before = serialize(el, F.get(el.dataset.key).kind);
+  selKey = el.dataset.key;
+  typingOrig.delete(selKey);
+  flag();
+  if (tab === "changes") renderSide();
+});
+page.addEventListener("focusout", (e) => {
+  const el = e.target.closest("[data-key][contenteditable=true]");
+  if (!el) return;
+  const f = F.get(el.dataset.key);
+  const after = serialize(el, f.kind);
+  if (after !== before) commit(f.key, after);
+  else el.classList.toggle("empty", !after);
+});
+page.addEventListener("input", (e) => e.target.closest?.("[data-key]")?.classList.remove("empty"));
+var typingTimer = 0;
+var typingOrig = /* @__PURE__ */ new Map();
+function typingStep(el) {
+  clearTimeout(typingTimer);
+  const f = F.get(el.dataset.key);
+  if (!f || locked() || suggesting() || !el.isConnected) return;
+  const val = serialize(el, f.kind);
+  if (val === f.get()) return;
+  if (!typingOrig.has(f.key)) typingOrig.set(f.key, f.get());
+  undoStack.push(lastSnap || snap());
+  if (undoStack.length > UNDO_STEPS) undoStack.shift();
+  redoStack = [];
+  f.set(val);
+  lastSnap = snap();
+  renderBar();
+  save();
+}
+page.addEventListener("input", (e) => {
+  const el = e.target.closest?.("[data-key][contenteditable=true]");
+  if (!el) return;
+  clearTimeout(typingTimer);
+  typingTimer = window.setTimeout(() => typingStep(el), 1e3);
+});
+document.addEventListener("keydown", (e) => {
+  if (onLanding || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), isUndo = k === "z" && !e.shiftKey, isRedo = k === "z" && e.shiftKey || k === "y" && e.ctrlKey && !e.metaKey;
+  if (!isUndo && !isRedo) return;
+  const t = e.target;
+  if (t.closest?.("input, textarea, select, dialog, .textdlg")) return;
+  const ed = t.closest?.("[data-key][contenteditable=true]");
+  if (ed && suggesting()) return;
+  e.preventDefault();
+  if (ed) typingStep(ed);
+  if (isUndo) undo();
+  else redo();
+});
+page.addEventListener("keydown", (e) => {
+  const el = e.target.closest("[data-key][contenteditable=true]");
+  if (!el) return;
+  if (e.key === "Escape") {
+    el.blur();
+  }
+  if (e.key === "Enter" && F.get(el.dataset.key).kind !== "html") {
+    e.preventDefault();
+    el.blur();
+  }
+});
+page.addEventListener("paste", (e) => {
+  if (!e.target.closest("[contenteditable=true]")) return;
+  e.preventDefault();
+  document.execCommand("insertText", false, e.clipboardData?.getData("text/plain") ?? "");
+});
+page.addEventListener("click", (e) => {
+  const t = e.target;
+  const act = t.closest("[data-act]");
+  if (act) {
+    if (act.dataset.act === "edit") return editSuggestion(act.dataset.id);
+    if (act.dataset.act === "cancel") return cancelSuggestion(act.dataset.id);
+    return decide(act.dataset.id, act.dataset.act === "accept");
+  }
+  const a = t.closest("a");
+  if (a && t.closest("[contenteditable=true]")) e.preventDefault();
+  const ins = t.closest(".ins");
+  if (ins) {
+    openPicker(JSON.parse(ins.dataset.t));
+    return;
+  }
+  const blk = t.closest("#content [data-bid]");
+  if (blk) {
+    if (blk.dataset.bid !== selBid) selectBlock(blk.dataset.bid);
+    return;
+  }
+  const hd = t.closest('#content [data-key$=":title"]');
+  const sec = hd?.closest("[data-sid]");
+  if (sec) {
+    if (sec.dataset.sid !== selSid) selectSection(sec.dataset.sid);
+    return;
+  }
+  if (t.closest("#content")) clearSel();
+});
+var pickFor = "";
+var findImage = (id) => {
+  let hit;
+  const walk = (bs) => bs.forEach((b) => {
+    if (b.id === id) hit = b;
+    if (b.type === "columns") b.columns.forEach(walk);
+  });
+  model.sections.forEach((s) => walk(s.blocks));
+  return hit;
+};
+async function upload(id, file) {
+  const b = findImage(id);
+  if (!b || !file) return;
+  if (file.type !== "image/png") {
+    $("#saved").textContent = "Use a PNG file";
+    return;
+  }
+  const oldFile = imageFile(b);
+  const base = file.name.replace(/[\\/]/g, "-").replace(/\.png$/i, "").trim() || "picture";
+  const used = new Set(imagesOf(model).filter((x) => x !== b).map((x) => imageFile(x)));
+  let fname = `${base}.png`;
+  for (let i = 2; used.has(`images/${fname}`); i++) fname = `${base} ${i}.png`;
+  b.file = fname;
+  const name = fname;
+  const path = `content/${slug2}/${imageFile(b)}`;
+  const oldPath = `content/${slug2}/${oldFile}`;
+  const oldUrl = pending.get(oldPath) ? "" : `${rawBase(branch)}/${oldPath}`;
+  if (oldPath !== path) pending.delete(oldPath);
+  pending.set(path, { b64: toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
+  const f = F.get(`${id}:caption`);
+  review.history.push({ key: `${id}:caption`, label: "Image", section: f.section, old: oldUrl, new: name, author: me(), time: now(), kind: "image" });
+  changed();
+}
+$("#file").addEventListener("change", (e) => {
+  const inp = e.target;
+  upload(pickFor, inp.files?.[0]);
+  inp.value = "";
+});
+page.addEventListener("dragover", (e) => {
+  const box = e.target.closest(".imgbox");
+  if (box) {
+    e.preventDefault();
+    box.classList.add("drop");
+  }
+});
+page.addEventListener("dragleave", (e) => e.target.closest(".imgbox")?.classList.remove("drop"));
+page.addEventListener("drop", (e) => {
+  const box = e.target.closest(".imgbox");
+  if (!box) return;
+  e.preventDefault();
+  box.classList.remove("drop");
+  if (!locked()) upload(box.dataset.img, e.dataTransfer?.files[0]);
+});
+$("#tools").addEventListener("mousedown", (e) => {
+  const b = e.target.closest("[data-cmd]");
+  if (!b) return;
+  e.preventDefault();
+  const el = document.activeElement?.closest("[data-key][contenteditable=true]");
+  if (!el) return;
+  const kind = F.get(el.dataset.key).kind;
+  if (kind === "plain" || kind === "inline" && b.dataset.cmd.startsWith("insert")) return;
+  if (b.dataset.cmd === "link") {
+    const url = window.prompt("Link address (https://\u2026). Leave empty to remove the link.");
+    if (url === null) return;
+    if (!url.trim()) document.execCommand("unlink");
+    else if (/^https?:\/\//i.test(url.trim())) document.execCommand("createLink", false, url.trim());
+  } else document.execCommand(b.dataset.cmd);
+});
+$("#checkbadge").addEventListener("click", () => {
+  tab = "checks";
+  document.body.classList.add("drawer-open");
+  renderSide();
+});
+$("#drawerBtn").addEventListener("click", () => document.body.classList.toggle("drawer-open"));
+$("#drawerClose").addEventListener("click", () => document.body.classList.remove("drawer-open"));
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() !== "p" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest?.("[contenteditable=true], input, textarea, select, dialog")) return;
+  if (onLanding) return;
+  e.preventDefault();
+  document.body.classList.toggle("drawer-open");
+  if (document.body.classList.contains("drawer-open")) renderSide();
+  schedulePlace();
+});
+$("#hints").addEventListener("change", (e) => document.body.classList.toggle("no-hints", !e.target.checked));
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]");
+  if (!b) return;
+  tab = b.dataset.tab;
+  store.set("tab", tab);
+  renderSide();
+});
+var TOOL_ICON = { bold: "bold", italic: "italic", underline: "underline", superscript: "superscript", subscript: "subscript", insertUnorderedList: "bullets", insertOrderedList: "numbers", link: "link" };
+document.querySelectorAll("#tools [data-cmd]").forEach((b) => {
+  const i = TOOL_ICON[b.dataset.cmd];
+  if (i) {
+    b.innerHTML = svg(i, 20);
+    b.setAttribute("aria-label", b.title);
+  }
+});
+$("#undo").innerHTML = svg("undo", 20);
+$("#redo").innerHTML = svg("redo", 20);
+var selBid = "";
+var selSid = "";
+var KIND_LABEL = { title: "Title", text: "Text", image: "Image", table: "Table", "message-strip": "Message Strip", info: "Info box", columns: "Columns", "when-to-use": "Do / Don't" };
+var chip = h("div", "blkchip");
+chip.hidden = true;
+var grip = h("span", "grip");
+grip.innerHTML = svg("grip", 14);
+grip.draggable = true;
+grip.title = "Drag to move";
+var chipBtn = h("button", "chipbtn");
+chipBtn.type = "button";
+chipBtn.title = "Actions";
+chip.append(grip, chipBtn);
+var bar = h("div", "blkbar");
+bar.hidden = true;
+bar.setAttribute("role", "toolbar");
+bar.setAttribute("aria-label", "Block actions");
+var bmenu = h("div", "rolemenu vermenu blkmenu");
+bmenu.hidden = true;
+bmenu.setAttribute("role", "menu");
+var dropline = h("div", "dropline");
+dropline.hidden = true;
+document.body.append(chip, bar, bmenu, dropline);
+var selEl = () => {
+  const c = $("#content");
+  if (!c) return null;
+  return selBid ? c.querySelector(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector(`[data-sid="${CSS.escape(selSid)}"]`) : null;
+};
+var selBox = () => {
+  const el = selEl();
+  if (!el || !selSid) return el;
+  return el.querySelector(`[data-key="${CSS.escape(selSid + ":title")}"]`) ?? el;
+};
+var secOf = (bid) => {
+  const hit = findBlock(model, bid);
+  return hit ? model.sections[hit.si] : null;
+};
+var secName = (s) => s ? s.noTitle ? "Top of the page" : s.title : "";
+function h2Of(sid) {
+  let i = sectionIndex(model, sid);
+  const secs = model.sections;
+  while (i > 0 && (secs[i].titleLevel === "h3" || secs[i].titleLevel === "h4")) i--;
+  return secs[i];
+}
+function selectBlock(bid) {
+  selBid = bid;
+  selSid = "";
+  showSel();
+}
+function selectSection(sid) {
+  selSid = sid;
+  selBid = "";
+  showSel();
+}
+function clearSel() {
+  selBid = selSid = "";
+  showSel();
+}
+function markSel() {
+  document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
+  const el = selBox();
+  document.body.classList.toggle("editing", !!el);
+  if (!el) {
+    if (selBid || selSid) {
+      selBid = selSid = "";
+    }
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  el.classList.add("selected");
+  place();
+  followSel();
+}
+function showSel() {
+  bmenu.hidden = true;
+  if (onLanding || !model) {
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  const el = selEl();
+  if (!el) {
+    selBid = selSid = "";
+    markSel();
+    if (tab === "image") renderSide();
+    return;
+  }
+  let label = "Section";
+  if (selBid) {
+    const hit = findBlock(model, selBid);
+    label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block";
+  } else {
+    const s = model.sections[sectionIndex(model, selSid)];
+    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
+  }
+  chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
+  const fresh = bar.hidden;
+  buildBar();
+  if (fresh) {
+    markSel();
+    place();
+    appear();
+  } else {
+    glide();
+    markSel();
+  }
+  const img = selBid && findBlock(model, selBid)?.block.type === "image";
+  if (img) {
+    tab = "image";
+    document.body.classList.add("drawer-open");
+    renderSide();
+  } else if (tab === "image") renderSide();
+}
+var placing = 0;
+function place() {
+  const el = selBox();
+  if (!el) {
+    chip.hidden = bar.hidden = true;
+    return;
+  }
+  const r = el.getBoundingClientRect(), vh = window.innerHeight - 64;
+  const off = r.bottom < 20 || r.top > vh || locked();
+  chip.hidden = bar.hidden = off;
+  if (off) return;
+  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
+  const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
+  const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
+  const op = document.querySelector(".onpage");
+  const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
+  const gapMid = opr && opr.left > r.right + bw + 24 ? (r.right + opr.left) / 2 - bw / 2 : r.right + 24;
+  const bx = Math.min(r.right + 28, edge - bw);
+  const top = Math.min(Math.max(r.top, 12), Math.max(r.top, r.bottom - bh));
+  bar.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(Math.min(top, vh - bh))}px, 0)`;
+}
+var glideTimer = 0;
+function appear() {
+  for (const x of [chip, bar]) {
+    x.classList.remove("appear");
+    void x.offsetWidth;
+    x.classList.add("appear");
+  }
+}
+function glide() {
+  chip.classList.add("glide");
+  bar.classList.add("glide");
+  clearTimeout(glideTimer);
+  glideTimer = window.setTimeout(() => {
+    chip.classList.remove("glide");
+    bar.classList.remove("glide");
+  }, 220);
+}
+var schedulePlace = () => {
+  if (!placing) placing = requestAnimationFrame(() => {
+    placing = 0;
+    place();
+  });
+};
+var following = false;
+function followSel() {
+  if (following) return;
+  following = true;
+  const tick = () => {
+    if (!(selBid || selSid) || onLanding) {
+      following = false;
+      return;
+    }
+    place();
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+window.addEventListener("scroll", schedulePlace, { passive: true });
+window.addEventListener("resize", schedulePlace);
+function barBtn(glyph, title2, fn, cls = "") {
+  const b = h("button", cls);
+  b.type = "button";
+  b.title = title2;
+  b.setAttribute("aria-label", title2);
+  b.innerHTML = svg(glyph, 20);
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    fn();
+  });
+  return b;
+}
+function buildBar() {
+  bar.replaceChildren();
+  if (selBid) {
+    const hit = findBlock(model, selBid);
+    if (!hit) return;
+    const t = hit.block.type;
+    bar.append(
+      barBtn("add", "Add below", () => openPicker({ after: selBid })),
+      h("hr"),
+      barBtn("duplicate", "Duplicate (\u2318D)", () => dupBlock(selBid)),
+      barBtn("copy", "Copy (\u2318C)", () => copyBlock(selBid)),
+      barBtn("up", "Move up (\u2325\u2191)", () => moveBlk(selBid, "up")),
+      barBtn("down", "Move down (\u2325\u2193)", () => moveBlk(selBid, "down"))
+    );
+    if (t === "image") bar.append(barBtn("image", "Image", () => {
+      tab = "image";
+      document.body.classList.add("drawer-open");
+      renderSide();
+    }));
+    else if (["text", "title", "info", "message-strip"].includes(t)) bar.append(barBtn("edit", "Edit in the Text dialog (double-click)", () => openTextDialog(blockKey(hit.block))));
+    bar.append(barBtn("trash", "Delete (\u21E7\u232B)", () => delBlock(selBid), "danger"));
+  } else if (selSid) {
+    bar.append(
+      barBtn("add", "Add a block at the start of this section", () => openPicker({ start: selSid })),
+      barBtn("addSection", "Add a section below", () => openPicker({ afterSection: selSid }, "Default Content")),
+      h("hr"),
+      barBtn("duplicate", "Duplicate section", () => dupSection(selSid)),
+      barBtn("up", "Move section up", () => moveSec(selSid, "up")),
+      barBtn("down", "Move section down", () => moveSec(selSid, "down")),
+      barBtn("trash", "Delete section", () => delSection(selSid), "danger")
+    );
+  }
+}
+var blockKey = (b) => b.type === "title" ? `${b.id}:text` : `${b.id}:html`;
+function guard() {
+  if (locked()) {
+    toast("This version is approved and locked. Start a new update to change its structure.", "err");
+    return false;
+  }
+  return true;
+}
+function structChange(what, section, key, mutate) {
+  if (!guard()) return false;
+  if (mutate() === false) return false;
+  review.history.push({ key, label: "Structure", section, old: "", new: what, author: me(), time: now(), kind: "structure" });
+  changed();
+  return true;
+}
+function confirmBox(title2, msg, ok = "Delete") {
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.className = "gate confirm";
+    const row = h("div", "row");
+    const end = (v) => {
+      d.close();
+      d.remove();
+      resolve(v);
+    };
+    const no = btn("Cancel", () => end(false), "small"), yes = btn(ok, () => end(true), "small dangerfill");
+    row.append(no, yes);
+    d.append(h("h3", "", title2), h("p", "", msg), row);
+    d.addEventListener("cancel", () => end(false));
+    document.body.append(d);
+    d.showModal();
+    no.focus();
+  });
+}
+function hasContent(b) {
+  if (b.type === "image") return true;
+  if (b.type === "columns") return b.columns.flat().some(hasContent);
+  const raw = b.type === "title" ? b.text : b.type === "table" ? b.rows.flat().join(" ") : b.type === "when-to-use" ? b.items.map((i) => i.html).join(" ") : b.html ?? "";
+  return !!String(raw ?? "").replace(/<[^>]+>/g, "").trim();
+}
+function imageNameFor(b) {
+  let n = 0;
+  for (const s of model.sections) {
+    const walk = (bs) => bs.forEach((x) => {
+      if (x.type === "image") n++;
+      if (x.type === "columns") x.columns.forEach(walk);
+    });
+    walk(s.blocks);
+  }
+  return `${String(n + 1).padStart(2, "0")}_${title()}_New image ${b.id}_v${shownVersion() || "1.000"}`;
+}
+async function copyImageFile(from, to) {
+  const p = `content/${slug2}/${imageFile(to)}`;
+  const have = pending.get(from.path);
+  const buf = have ? null : await readBinary(from.path, from.ref).catch(() => void 0);
+  if (!have && !buf) return;
+  pending.set(p, have ? { ...have } : { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  renderPage();
+}
+function renameImages(b, fromSlug, fromRef) {
+  const walk = (x) => {
+    if (x.type === "image") {
+      const src = { path: `content/${fromSlug}/${imageFile(x)}`, ref: fromRef };
+      x.figmaName = imageNameFor(x);
+      void copyImageFile(src, x);
+    }
+    if (x.type === "columns") x.columns.flat().forEach(walk);
+  };
+  walk(b);
+}
+function dupBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It is not copied.", "err");
+    return;
+  }
+  const copy = cloneBlock(hit.block);
+  if (structChange(`duplicated a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${copy.id}:block`, () => {
+    hit.list.splice(hit.index + 1, 0, copy);
+    renameImages(copy, slug2, branch);
+  })) selectBlock(copy.id);
+}
+var CLIP = "blockclip";
+function copyBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  store.set(CLIP, JSON.stringify({ slug: slug2, ref: branch, block: hit.block }));
+  toast(`${KIND_LABEL[hit.block.type] ?? "Block"} copied. Use Paste (\u2318V or the picker) to put it in.`, "ok");
+}
+var clip = () => {
+  try {
+    return JSON.parse(store.get(CLIP) || "null");
+  } catch {
+    return null;
+  }
+};
+function pasteBlock(t) {
+  const c = clip();
+  if (!c) {
+    toast("Nothing copied yet. Select a block and use Copy.", "err");
+    return;
+  }
+  const b = cloneBlock(c.block);
+  renameImages(b, c.slug, c.ref);
+  const where = t.after ? secOf(t.after) : model.sections[sectionIndex(model, t.start ?? t.afterSection)];
+  if (structChange(`pasted a ${KIND_LABEL[b.type] ?? "block"}`, secName(where), `${b.id}:block`, () => putBlock(b, t))) selectBlock(b.id);
+}
+function putBlock(b, t) {
+  if (t.after) return insertAfter(model, t.after, b);
+  if (t.start) return insertAtStart(model, t.start, b);
+  const si = sectionIndex(model, t.afterSection);
+  if (si < 0) return false;
+  model.sections[si].blocks.push(b);
+  return true;
+}
+async function delBlock(bid) {
+  const hit = findBlock(model, bid);
+  if (!hit || !guard()) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It cannot be deleted.", "err");
+    return;
+  }
+  const name = KIND_LABEL[hit.block.type] ?? "block";
+  if (!await confirmBox(`Delete this ${name.toLowerCase()}?`, hasContent(hit.block) ? `The ${name.toLowerCase()} and its content are removed from the page. You can bring it back with Undo.` : `The empty ${name.toLowerCase()} is removed from the page. You can bring it back with Undo.`)) return;
+  const ids = idsIn(hit.block);
+  const next = hit.list[hit.index + 1]?.id ?? hit.list[hit.index - 1]?.id ?? "";
+  structChange(`deleted a ${name}`, secName(model.sections[hit.si]), `${bid}:block`, () => {
+    removeBlock(model, bid);
+    const gone = review.suggestions.filter((s) => s.status === "open" && ids.some((id) => s.key.startsWith(`${id}:`)));
+    gone.forEach((s) => {
+      s.status = "rejected";
+      s.by = me();
+      s.byTime = now();
+    });
+  });
+  if (next) selectBlock(next);
+  else clearSel();
+}
+function moveBlk(bid, dir) {
+  const hit = findBlock(model, bid);
+  if (!hit) return;
+  if (isMarker(hit.block)) {
+    toast("This marker belongs to the Related Links layout. It stays in place.", "err");
+    return;
+  }
+  const words = { up: "up", down: "down", top: "to the top", bottom: "to the bottom" }[dir];
+  if (!structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"} ${words}`, secName(model.sections[hit.si]), `${bid}:block`, () => moveBlock(model, bid, dir))) {
+    toast("It cannot move further.", "err");
+    return;
+  }
+  selectBlock(bid);
+}
+async function delSection(sid) {
+  const si = sectionIndex(model, sid);
+  if (si < 0 || !guard()) return;
+  const s = model.sections[si];
+  const required = (rules2?.requiredSections ?? []).some((r) => r.toLowerCase() === String(s.title).toLowerCase());
+  if (!await confirmBox(`Delete the section \u201C${s.title}\u201D?`, `${s.titleLevel === "h2" || !s.titleLevel ? "The section, its sub-sections and all their content are removed from the page." : "The sub-section and its content are removed from the page."}${required ? " This is a required section, so the check will show an error." : ""} You can bring it back with Undo.`)) return;
+  structChange(`deleted the section "${s.title}"`, s.title, `${sid}:section`, () => {
+    const [a, e] = groupRange(model, si);
+    const gone = model.sections.splice(a, e - a);
+    const ids = gone.flatMap((g) => [g.id, ...g.blocks.flatMap(idsIn)]);
+    review.suggestions.filter((x) => x.status === "open" && ids.some((id) => x.key.startsWith(`${id}:`))).forEach((x) => {
+      x.status = "rejected";
+      x.by = me();
+      x.byTime = now();
+    });
+  });
+  clearSel();
+}
+function dupSection(sid) {
+  const s = model.sections[sectionIndex(model, sid)];
+  if (!s) return;
+  let copy = null;
+  if (structChange(`duplicated the section "${s.title}"`, s.title, `${sid}:section`, () => {
+    copy = duplicateSection(model, sid);
+    if (!copy) return false;
+    copy.blocks.forEach((b) => renameImages(b, slug2, branch));
+  })) selectSection(copy.id);
+}
+function moveSec(sid, dir) {
+  const s = model.sections[sectionIndex(model, sid)];
+  if (!s) return;
+  if (!structChange(`moved the section "${s.title}" ${dir}`, s.title, `${sid}:section`, () => moveSection(model, sid, dir))) {
+    toast("It cannot move further.", "err");
+    return;
+  }
+  selectSection(sid);
+}
+function openBlockMenu() {
+  if (!bmenu.hidden) {
+    bmenu.hidden = true;
+    return;
+  }
+  const r = chip.getBoundingClientRect();
+  bmenu.style.left = `${r.left}px`;
+  bmenu.style.top = `${r.bottom + 4}px`;
+  bmenu.style.bottom = "auto";
+  bmenu.replaceChildren(h("div", "mhead", "Actions"));
+  const item = (icon2, text, keys, fn, cls = "") => {
+    const b = h("button", cls);
+    b.type = "button";
+    const ic = h("span", "mi");
+    ic.innerHTML = svg(icon2, 18);
+    b.append(ic, h("span", "mt", text), h("kbd", "", keys));
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      bmenu.hidden = true;
+      fn();
+    });
+    bmenu.append(b);
+  };
+  if (selBid) {
+    const bid = selBid, b = findBlock(model, bid)?.block;
+    item("add", "Add below\u2026", "", () => openPicker({ after: bid }));
+    if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2\xD7 click", () => openTextDialog(blockKey(b)));
+    if (b?.type === "image") item("image", "Image", "", () => {
+      tab = "image";
+      document.body.classList.add("drawer-open");
+      renderSide();
+    });
+    bmenu.append(h("hr"));
+    item("duplicate", "Duplicate", "\u2318D", () => dupBlock(bid));
+    item("copy", "Copy", "\u2318C", () => copyBlock(bid));
+    if (clip()) item("paste", "Paste below", "\u2318V", () => pasteBlock({ after: bid }));
+    item("trash", "Delete", "\u21E7\u232B", () => void delBlock(bid), "danger");
+    bmenu.append(h("hr"));
+    item("up", "Move up", "\u2325\u2191", () => moveBlk(bid, "up"));
+    item("down", "Move down", "\u2325\u2193", () => moveBlk(bid, "down"));
+    item("top", "Move to top", "\u21E7\u2325\u2191", () => moveBlk(bid, "top"));
+    item("bottom", "Move to bottom", "\u21E7\u2325\u2193", () => moveBlk(bid, "bottom"));
+  } else if (selSid) {
+    const sid = selSid;
+    item("add", "Add a block at the start\u2026", "", () => openPicker({ start: sid }));
+    item("addSection", "Add a section below\u2026", "", () => openPicker({ afterSection: sid }, "Default Content"));
+    if (clip()) item("paste", "Paste at the end", "\u2318V", () => pasteBlock({ afterSection: sid }));
+    bmenu.append(h("hr"));
+    item("rename", "Rename", "", () => {
+      const el = $("#content").querySelector(`[data-key="${CSS.escape(`${sid}:title`)}"]`);
+      el?.focus();
+    });
+    item("edit", "Edit heading", "2\xD7 click", () => openTextDialog(`${sid}:title`));
+    item("duplicate", "Duplicate section", "", () => dupSection(sid));
+    item("trash", "Delete section", "", () => void delSection(sid), "danger");
+    bmenu.append(h("hr"));
+    item("up", "Move section up", "\u2325\u2191", () => moveSec(sid, "up"));
+    item("down", "Move section down", "\u2325\u2193", () => moveSec(sid, "down"));
+  }
+  bmenu.hidden = false;
+  const room = window.innerHeight - 64 - r.bottom;
+  if (bmenu.offsetHeight > room && r.top > room) {
+    bmenu.style.top = "auto";
+    bmenu.style.bottom = `${window.innerHeight - r.top + 4}px`;
+  }
+}
+chipBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  openBlockMenu();
+});
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (!t.closest(".blkmenu")) bmenu.hidden = true;
+  if ((selBid || selSid) && !t.closest("#content, .blkbar, .blkchip, .blkmenu, dialog, #bar, #side, .rolemenu, .toast")) clearSel();
+});
+var picker = document.createElement("dialog");
+picker.className = "picker";
+document.body.append(picker);
+function openPicker(t, group = "All") {
+  if (!guard()) return;
+  let g = group, q = "";
+  const search = h("input");
+  search.type = "search";
+  search.placeholder = "Search component";
+  search.id = "pick-search";
+  search.setAttribute("aria-label", "Search component");
+  const tabs = h("div", "ptabs"), list = h("div", "plist");
+  const draw = () => {
+    const match = (c) => !q || c.name.toLowerCase().includes(q);
+    tabs.replaceChildren();
+    for (const name of ["All", "Default Content", "Blocks"]) {
+      const n = COMPONENTS.filter((c) => (name === "All" || c.group === name) && match(c)).length;
+      const b = h("button", name === g ? "on" : "");
+      b.type = "button";
+      b.append(h("span", "", name), h("span", "cnt", String(n)));
+      b.addEventListener("click", () => {
+        g = name;
+        draw();
+      });
+      tabs.append(b);
+    }
+    list.replaceChildren();
+    const c0 = clip();
+    if (c0 && (!q || "paste".includes(q))) {
+      const p = h("button", "pitem");
+      p.type = "button";
+      p.append(h("strong", "", `Paste copied ${KIND_LABEL[c0.block.type] ?? "block"}`), h("span", "phint", "From your last Copy"));
+      p.addEventListener("click", () => {
+        picker.close();
+        pasteBlock(t);
+      });
+      list.append(p);
+    }
+    for (const c of COMPONENTS.filter((x) => (g === "All" || x.group === g) && match(x))) {
+      const b = h("button", c.kind ? "pitem" : "pitem off");
+      b.type = "button";
+      b.append(h("strong", "", c.name), h("span", "phint", c.kind ? c.hint ?? "" : "Not in the AEM sender yet"));
+      if (c.kind) b.addEventListener("click", () => {
+        picker.close();
+        addKind(c.kind, c.name, t);
+      });
+      else {
+        b.disabled = true;
+        b.title = "The GitHub\u2192AEM sender cannot write this component yet.";
+      }
+      list.append(b);
+    }
+    if (!list.children.length) list.append(h("p", "muted", "No component with this name."));
+  };
+  search.addEventListener("input", () => {
+    q = search.value.trim().toLowerCase();
+    draw();
+  });
+  const head = h("div", "phead");
+  head.append(search, btn("\u2715", () => picker.close(), "small"));
+  const body = h("div", "pbody");
+  body.append(tabs, list);
+  picker.replaceChildren(head, body);
+  draw();
+  picker.showModal();
+  search.focus();
+}
+picker.addEventListener("click", (e) => {
+  if (e.target === picker) picker.close();
+});
+function addKind(kind, name, t) {
+  const anchorSid = t.after ? secOf(t.after)?.id : t.start ?? t.afterSection;
+  if (kind === "section-h2" || kind === "section-h3") {
+    if (kind === "section-h3" && /^related links/i.test(h2Of(anchorSid)?.title ?? "")) {
+      toast("Related Links has a fixed layout without sub-sections. Add links inside its columns.", "err");
+      return;
+    }
+    const s = newSection(kind === "section-h2" ? "h2" : "h3", kind === "section-h2" ? "New section" : "New sub-section");
+    if (structChange(`added ${name}`, s.title, `${s.id}:section`, () => insertSectionAfter(model, anchorSid, s))) {
+      selectSection(s.id);
+      $("#content").querySelector(`[data-key="${CSS.escape(`${s.id}:title`)}"]`)?.focus();
+    }
+    return;
+  }
+  const b = newBlock(kind);
+  const walk = (x) => {
+    if (x.type === "image") x.figmaName = imageNameFor(x);
+    if (x.type === "columns") x.columns.flat().forEach(walk);
+  };
+  walk(b);
+  if (!structChange(`added ${name}`, secName(model.sections[sectionIndex(model, anchorSid)]), `${b.id}:block`, () => putBlock(b, t))) return;
+  selectBlock(b.id);
+  if (b.type !== "image") $("#content").querySelector(`[data-bid="${CSS.escape(b.id)}"] [data-key]`)?.focus();
+}
+var drag = null;
+var dropTo = null;
+function endDrag() {
+  drag = null;
+  dropTo = null;
+  dropline.hidden = true;
+  document.body.classList.remove("dragging");
+}
+grip.addEventListener("dragstart", (e) => {
+  if (!guard()) {
+    e.preventDefault();
+    return;
+  }
+  drag = selBid ? { bid: selBid } : { sid: selSid };
+  bmenu.hidden = true;
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "guideline-move");
+  document.body.classList.add("dragging");
+});
+grip.addEventListener("dragend", endDrag);
+function showLine(r, y) {
+  dropline.hidden = false;
+  dropline.style.left = `${r.left}px`;
+  dropline.style.width = `${r.width}px`;
+  dropline.style.top = `${y - 2}px`;
+}
+function nextGroupSid(sid) {
+  const si = sectionIndex(model, sid);
+  const [, e] = groupRange(model, si);
+  return model.sections[e]?.id ?? null;
+}
+var contentEl = $("#content");
+contentEl.addEventListener("dragover", (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const t = e.target;
+  const dragged = selEl();
+  if (drag.bid) {
+    const tb = t.closest("[data-bid]");
+    if (tb && dragged && (tb === dragged || dragged.contains(tb))) {
+      dropTo = null;
+      dropline.hidden = true;
+      e.dataTransfer.dropEffect = "none";
+      return;
+    }
+    if (tb) {
+      const r = tb.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+      dropTo = before2 ? { beforeId: tb.dataset.bid } : { afterId: tb.dataset.bid };
+      showLine(r, before2 ? r.top : r.bottom);
+      return;
+    }
+    const ts = t.closest("[data-sid]");
+    if (ts) {
+      const r = ts.getBoundingClientRect();
+      dropTo = { sectionEnd: ts.dataset.sid };
+      showLine(r, r.bottom);
+      return;
+    }
+  } else if (drag.sid) {
+    const ts = t.closest("section.sec[data-sid], .sub[data-sid]");
+    if (ts && ts.dataset.sid !== drag.sid) {
+      const r = ts.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+      dropTo = { beforeSid: before2 ? ts.dataset.sid : nextGroupSid(ts.dataset.sid) };
+      showLine(r, before2 ? r.top : r.bottom);
+      return;
+    }
+  }
+  dropTo = null;
+  dropline.hidden = true;
+});
+contentEl.addEventListener("drop", (e) => {
+  if (!drag) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const d = drag, to = dropTo;
+  endDrag();
+  if (!to) return;
+  if (d.bid) {
+    const hit = findBlock(model, d.bid);
+    if (!hit) return;
+    if (isMarker(hit.block)) {
+      toast("This marker belongs to the Related Links layout. It stays in place.", "err");
+      return;
+    }
+    if (structChange(`moved a ${KIND_LABEL[hit.block.type] ?? "block"}`, secName(model.sections[hit.si]), `${d.bid}:block`, () => moveBlockTo(model, d.bid, to))) selectBlock(d.bid);
+  } else if (d.sid && to.beforeSid !== void 0) {
+    const s = model.sections[sectionIndex(model, d.sid)];
+    if (structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => moveSectionTo(model, d.sid, to.beforeSid ?? null))) selectSection(d.sid);
+  }
+});
+var navList = $("#onpage-list");
+navList.addEventListener("dragstart", (e) => {
+  const a = e.target.closest(".op-item");
+  if (!a || !guard()) {
+    e.preventDefault();
+    return;
+  }
+  drag = { sid: a.dataset.sid };
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", "guideline-move");
+});
+navList.addEventListener("dragover", (e) => {
+  if (!drag?.sid) return;
+  e.preventDefault();
+  const a = e.target.closest(".op-item");
+  if (!a || a.dataset.sid === drag.sid) {
+    dropTo = null;
+    dropline.hidden = true;
+    return;
+  }
+  const r = a.getBoundingClientRect(), before2 = e.clientY < r.top + r.height / 2;
+  dropTo = { beforeSid: before2 ? a.dataset.sid : nextGroupSid(a.dataset.sid) };
+  showLine(r, before2 ? r.top : r.bottom);
+});
+navList.addEventListener("drop", (e) => {
+  if (!drag?.sid) return;
+  e.preventDefault();
+  const d = drag, to = dropTo;
+  endDrag();
+  if (!to || to.beforeSid === void 0) return;
+  const s = model.sections[sectionIndex(model, d.sid)];
+  structChange(`moved the section "${s?.title}"`, s?.title ?? "", `${d.sid}:section`, () => moveSectionTo(model, d.sid, to.beforeSid ?? null));
+});
+navList.addEventListener("dragend", endDrag);
+document.addEventListener("keydown", (e) => {
+  if (!selBid && !selSid) return;
+  const typing = !!e.target.closest?.("[contenteditable=true], input, textarea, select, dialog");
+  if (e.key === "Escape" && !typing) {
+    clearSel();
+    return;
+  }
+  if (typing || onLanding) return;
+  const cmd = e.metaKey || e.ctrlKey;
+  if (selBid) {
+    if (cmd && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      dupBlock(selBid);
+    } else if (cmd && e.key.toLowerCase() === "c" && !String(getSelection() ?? "")) {
+      e.preventDefault();
+      copyBlock(selBid);
+    } else if (cmd && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      pasteBlock({ after: selBid });
+    } else if (e.shiftKey && (e.key === "Backspace" || e.key === "Delete")) {
+      e.preventDefault();
+      void delBlock(selBid);
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      moveBlk(selBid, e.shiftKey ? "top" : "up");
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      moveBlk(selBid, e.shiftKey ? "bottom" : "down");
+    } else if (e.key === "Enter") {
+      const el = selEl()?.querySelector("[data-key][contenteditable=true]") ?? (selEl()?.matches("[data-key]") ? selEl() : null);
+      if (el) {
+        e.preventDefault();
+        el.focus();
+      }
+    }
+  } else if (selSid) {
+    if (cmd && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      pasteBlock({ afterSection: selSid });
+    } else if (e.altKey && e.key === "ArrowUp") {
+      e.preventDefault();
+      moveSec(selSid, "up");
+    } else if (e.altKey && e.key === "ArrowDown") {
+      e.preventDefault();
+      moveSec(selSid, "down");
+    }
+  }
+});
+var tdlg = document.createElement("dialog");
+tdlg.className = "textdlg";
+document.body.append(tdlg);
+var SPECIAL = ["\u2013", "\u2014", "\u201C", "\u201D", "\u2018", "\u2019", "\u2026", "\xD7", "\u2192", "\u2190", "\u2191", "\u2193", "\u2022", "\xA9", "\xAE", "\u2122", "\xB0", "\xB1", "\u2264", "\u2265", "\u20AC", "\xA7"];
+var FORMATS = [["p", "Paragraph"], ["h2", "H2 | Small heading"], ["h3", "H3 | XS heading"], ["h4", "H4 | XXS heading"], ["h5", "H5 | XXXS heading"], ["h6", "H6 | XXXXS heading"]];
+function openTextDialog(key) {
+  const f = F.get(key);
+  if (!f || !guard()) return;
+  if (openSug(key)) {
+    toast("This text has an open suggestion. Accept or reject it first.", "err");
+    return;
+  }
+  const km = key.match(/^(.+):(title|text)$/);
+  const sec = km && km[2] === "title" ? model.sections.find((s) => s.id === km[1] && !s.noTitle) : null;
+  const tblk = km && km[2] === "text" ? findBlock(model, km[1])?.block : null;
+  const isTitle = tblk?.type === "title";
+  const level0 = sec ? sec.titleLevel ?? "h2" : isTitle ? `h${tblk.level}` : key === "page:title" ? "h1" : "";
+  let level2 = level0;
+  const area = h("div", "tarea");
+  area.contentEditable = "true";
+  area.spellcheck = true;
+  const styleArea = () => {
+    area.className = level2 ? `tarea as-${level2}` : "tarea";
+  };
+  if (f.kind === "plain") area.textContent = f.get();
+  else area.innerHTML = clean(f.get(), f.kind === "inline") || "<p><br></p>";
+  styleArea();
+  let range = null;
+  const keep = () => {
+    const s = getSelection();
+    if (s && s.rangeCount && area.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange();
+  };
+  ["keyup", "mouseup", "input"].forEach((ev) => area.addEventListener(ev, keep));
+  const back = () => {
+    area.focus();
+    if (range) {
+      const s = getSelection();
+      s.removeAllRanges();
+      s.addRange(range);
+    }
+  };
+  const run = (cmd, val) => {
+    back();
+    document.execCommand(cmd, false, val);
+    keep();
+  };
+  const tools = h("div", "ttools");
+  const tb = (icon2, title2, fn) => {
+    const b = h("button");
+    b.type = "button";
+    b.title = title2;
+    b.setAttribute("aria-label", title2);
+    b.innerHTML = svg(icon2, 18);
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", fn);
+    tools.append(b);
+    return b;
+  };
+  const sep = () => tools.append(h("span", "tsep"));
+  if ((sec || isTitle) && key !== "page:title") {
+    const lv = h("select");
+    lv.id = "tfmt";
+    lv.setAttribute("aria-label", "Heading level");
+    const opts = sec ? [["h2", "H2 | Section"], ["h3", "H3 | Sub-section"], ["h4", "H4 | Sub-section, small"]] : FORMATS.slice(1);
+    opts.forEach(([v, t2]) => lv.add(new Option(t2, v)));
+    lv.value = level2;
+    lv.addEventListener("change", () => {
+      level2 = lv.value;
+      styleArea();
+      area.focus();
+    });
+    tools.append(lv);
+  } else if (f.kind === "html") {
+    const fmt = h("select");
+    fmt.id = "tfmt";
+    fmt.setAttribute("aria-label", "Paragraph style");
+    FORMATS.forEach(([v, t2]) => fmt.add(new Option(t2, v)));
+    fmt.addEventListener("change", () => {
+      run("formatBlock", `<${fmt.value}>`);
+    });
+    tools.append(fmt);
+  }
+  if (f.kind !== "plain") {
+    if (f.kind === "html") {
+      tb("bullets", "Bulleted list", () => run("insertUnorderedList"));
+      tb("numbers", "Numbered list", () => run("insertOrderedList"));
+      sep();
+      tb("indent", "Indent", () => run("indent"));
+      tb("outdent", "Outdent", () => run("outdent"));
+      sep();
+    }
+    tb("bold", "Bold", () => run("bold"));
+    tb("italic", "Italic", () => run("italic"));
+    tb("underline", "Underline", () => run("underline"));
+    sep();
+    tb("superscript", "Superscript", () => run("superscript"));
+    tb("subscript", "Subscript", () => run("subscript"));
+    sep();
+    tb("link", "Add or change a link", () => {
+      back();
+      const url = window.prompt("Link address (https://\u2026). Leave empty to remove the link.");
+      if (url === null) return;
+      if (!url.trim()) run("unlink");
+      else if (/^(https?:\/\/|mailto:)/i.test(url.trim())) run("createLink", url.trim());
+      else toast("Links start with https:// or mailto:", "err");
+    });
+  }
+  const chars = h("div", "tchars");
+  chars.hidden = true;
+  SPECIAL.forEach((c) => {
+    const b = h("button", "", c);
+    b.type = "button";
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => {
+      chars.hidden = true;
+      run("insertText", c);
+    });
+    chars.append(b);
+  });
+  if (f.kind !== "plain") {
+    const owrap = h("span", "twrap");
+    const omega = tb("omega", "Special character", () => {
+      chars.hidden = !chars.hidden;
+    });
+    owrap.append(omega, chars);
+    tools.append(owrap);
+  }
+  if (f.kind !== "plain") tb("clear", "Clear format", () => {
+    run("removeFormat");
+    run("formatBlock", "<p>");
+  });
+  const head = h("div", "thead");
+  const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
+  head.append(ttl);
+  if (suggesting()) head.append(h("span", "tmode", "Suggest mode"));
+  const done = () => {
+    const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline");
+    tdlg.close();
+    if (level2 !== level0 && (sec || isTitle)) structChange(`changed a heading to ${level2.toUpperCase()}`, sec ? sec.title : secName(secOf(tblk.id)), sec ? `${sec.id}:section` : `${tblk.id}:block`, () => {
+      if (sec) sec.titleLevel = level2;
+      else tblk.level = Number(level2.slice(1));
+    });
+    commit(key, val);
+  };
+  head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done, "tbtn primary"));
+  if (f.kind === "plain") area.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      done();
+    }
+  });
+  tdlg.replaceChildren(head, ...tools.children.length ? [tools] : [], area);
+  tdlg.showModal();
+  area.focus();
+}
+page.addEventListener("dblclick", (e) => {
+  const el = e.target.closest("#content [data-key], #hero h1[data-key]");
+  if (!el || el.classList.contains("sug")) return;
+  e.preventDefault();
+  document.activeElement?.blur?.();
+  openTextDialog(el.dataset.key);
+});
+function renderImagePanel(p) {
+  const hit = selBid ? findBlock(model, selBid) : null;
+  const b = hit?.block;
+  if (!b || b.type !== "image") {
+    p.append(h("p", "muted", "Click a picture on the page to see its settings and alt text here."));
+    return;
+  }
+  const ro = locked();
+  const prev = h("img", "iprev");
+  prev.src = imgSrc(b);
+  prev.alt = b.alt ?? "";
+  p.append(prev, h("p", "muted ifile", imageFile(b).split("/").pop()));
+  const altL = h("label", "ilabel", "Alt text *");
+  altL.setAttribute("for", "img-alt");
+  const alt = h("textarea");
+  alt.id = "img-alt";
+  alt.rows = 4;
+  alt.value = b.alt ?? "";
+  alt.disabled = ro || !!openSug(`${b.id}:alt`);
+  alt.placeholder = "Say what the picture shows, in one or two sentences.";
+  const cnt = h("span", "icount");
+  const count = () => {
+    const n = alt.value.trim().length;
+    cnt.textContent = `${n} character${n === 1 ? "" : "s"}`;
+    cnt.classList.toggle("bad", n === 0);
+  };
+  alt.addEventListener("input", count);
+  count();
+  alt.addEventListener("change", () => commit(`${b.id}:alt`, alt.value.replace(/\s+/g, " ").trim()));
+  const capL = h("label", "ilabel", "Caption");
+  capL.setAttribute("for", "img-cap");
+  const cap = h("input");
+  cap.id = "img-cap";
+  cap.type = "text";
+  cap.value = b.caption ?? "";
+  cap.disabled = ro || !!openSug(`${b.id}:caption`);
+  cap.addEventListener("change", () => commit(`${b.id}:caption`, cap.value.replace(/\s+/g, " ").trim()));
+  const size = h("div", "isize");
+  ["large", "small"].forEach((v) => {
+    const l = h("label");
+    const r = h("input");
+    r.type = "radio";
+    r.name = "img-size";
+    r.id = `img-size-${v}`;
+    r.checked = b.variant === v;
+    r.disabled = ro;
+    r.addEventListener("change", () => {
+      structChange(`made an image ${v === "large" ? "wide" : "small"}`, secName(model.sections[hit.si]), `${b.id}:block`, () => {
+        b.variant = v;
+      });
+    });
+    l.append(r, document.createTextNode(v === "large" ? " Wide" : " Small"));
+    size.append(l);
+  });
+  const acts = h("div", "iacts");
+  const rep = h("button", "small");
+  rep.type = "button";
+  rep.innerHTML = `${svg("replace", 16)}<span>Replace image</span>`;
+  rep.disabled = ro;
+  rep.addEventListener("click", () => {
+    if (!guard()) return;
+    pickFor = b.id;
+    $("#file").click();
+  });
+  const open = h("a", "iopen");
+  open.href = imgSrc(b);
+  open.target = "_blank";
+  open.rel = "noopener";
+  open.innerHTML = `<span>Open in Tab</span>${svg("external", 14)}`;
+  acts.append(rep, open);
+  if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
+  const folder = h("a", "ifolder");
+  folder.href = `https://github.com/${REPO}/tree/${encodeURI(branch)}/content/${slug2}/images`;
+  folder.target = "_blank";
+  folder.rel = "noopener";
+  folder.innerHTML = `<span>Image asset</span>${svg("external", 14)}`;
+  folder.title = `content/${slug2}/images on ${branch}`;
+  const where = h("p", "iwhere");
+  where.append(folder, h("span", "muted", ` \xB7 ${branch === MAIN ? "published" : toDisplayVersion(version)} \xB7 content/${slug2}/images`));
+  p.append(altL, alt, cnt, capL, cap, acts, where);
+}
+var DEFAULT_NAMES = { designer: "Veni", writer: "Alex", editor: "Krisi" };
+var namesByRole = () => {
+  try {
+    return { ...DEFAULT_NAMES, ...JSON.parse(store.get("names") || "{}") };
+  } catch {
+    return { ...DEFAULT_NAMES };
+  }
+};
+var shownName = (role) => namesByRole()[role] ?? "";
+$("#name").addEventListener("change", () => {
+  const r = $("#role").value;
+  const all = namesByRole();
+  all[r] = $("#name").value.trim();
+  store.set("names", JSON.stringify(all));
+});
+$("#role").addEventListener("change", () => {
+  const r = $("#role").value;
+  store.set("role", r);
+  $("#name").value = shownName(r);
+  $("#suggest").checked = r === "writer";
+  if (onLanding || !model) return;
+  renderPage();
+  renderBar();
+  renderSide();
+});
+$("#suggest").addEventListener("change", renderSide);
+var ROLE_NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+function syncRoleChip() {
+  const r = $("#role").value;
+  const chip2 = $("#rolechip");
+  chip2.textContent = `${ROLE_NAMES[r] ?? r} \u25BE`;
+  chip2.className = `rolechip ${r}`;
+  document.querySelectorAll("#rolemenu [data-role]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.role === r)));
+}
+function closeRoleMenu() {
+  $("#rolemenu").hidden = true;
+  $("#rolechip").setAttribute("aria-expanded", "false");
+}
+$("#rolechip").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const m = $("#rolemenu");
+  m.hidden = !m.hidden;
+  $("#rolechip").setAttribute("aria-expanded", String(!m.hidden));
+});
+$("#rolemenu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-role]");
+  if (!b) return;
+  const sel = $("#role");
+  if (sel.value !== b.dataset.role) {
+    sel.value = b.dataset.role;
+    sel.dispatchEvent(new Event("change"));
+  }
+  syncRoleChip();
+  closeRoleMenu();
+});
+document.addEventListener("click", () => closeRoleMenu());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeRoleMenu();
+});
+$("#role").addEventListener("change", syncRoleChip);
+function syncVerChip() {
+  const chip2 = $("#verchip");
+  if (!chip2) return;
+  if (onLanding || !model) {
+    chip2.hidden = true;
+    return;
+  }
+  chip2.hidden = false;
+  const v = shownVersion();
+  chip2.innerHTML = `<span class="vt">${esc3(title())}</span><span class="vv">${esc3(v || "\u2014")}</span>${version ? "" : '<span class="vs">Published</span>'}${svg("chevron", 14)}`;
+  chip2.className = `verchip ${version ? "upd" : "pub"}`;
+  chip2.title = version ? `Update ${v} on branch ${branchName(version, slug2)}. Click to switch version.` : `Published version ${v || "\u2014"} (main). Click to switch version or start a new one.`;
+}
+function closeVersionMenu() {
+  const m = $("#vermenu");
+  if (m) m.hidden = true;
+}
+async function openVersionMenu(anchor, dir) {
+  const m = $("#vermenu");
+  m.classList.remove("gmenu");
+  if (!m.hidden) {
+    closeVersionMenu();
+    return;
+  }
+  closeRoleMenu();
+  const r = anchor.getBoundingClientRect();
+  m.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 260))}px`;
+  m.style.top = dir === "down" ? `${r.bottom + 6}px` : "auto";
+  m.style.bottom = dir === "up" ? `${window.innerHeight - r.top + 6}px` : "auto";
+  m.replaceChildren(h("div", "mhead muted", "Loading versions\u2026"));
+  m.hidden = false;
+  const [pub, list] = await Promise.all([publishedOf(slug2), versionsOf(slug2)]);
+  const item = (text, hash, on) => {
+    const b = h("button", "", text);
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(on));
+    b.addEventListener("click", () => {
+      closeVersionMenu();
+      location.hash = hash;
+    });
+    return b;
+  };
+  m.replaceChildren();
+  const rows = [];
+  if (pub) rows.push({ v: toBranchVersion(pub), label: "published", hash: `#/${slug2}`, on: !version });
+  for (const v of list) rows.push({ v, label: "update", hash: `#/${v}/${slug2}`, on: v === version });
+  if (version && !list.includes(version)) rows.push({ v: version, label: "not saved yet", hash: `#/${version}/${slug2}`, on: true });
+  rows.sort((x, y) => newestFirst(x.v, y.v));
+  rows.forEach((row, i) => m.append(item(`${toDisplayVersion(row.v)} \xB7 ${row.label}${i === 0 ? " \xB7 latest" : ""}`, row.hash, row.on)));
+}
+$("#verchip").addEventListener("click", (e) => {
+  e.stopPropagation();
+  openVersionMenu($("#verchip"), "up");
+});
+$("#vermenu").addEventListener("click", (e) => e.stopPropagation());
+$("#runcheck").innerHTML = `${svg("sparkles", 18)}<span>Run check</span>`;
+$("#homebtn").innerHTML = svg("home", 20);
+$("#homebtn").setAttribute("aria-label", "Start screen");
+$("#homebtn").addEventListener("click", () => {
+  location.hash = "#/";
+});
+document.addEventListener("click", () => closeVersionMenu());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeVersionMenu();
+});
+window.addEventListener("resize", () => closeVersionMenu());
+$("#guideline").addEventListener("change", () => {
+  location.hash = `#/${$("#guideline").value}`;
+});
+window.addEventListener("hashchange", route);
+$("#version").addEventListener("change", () => {
+  const v = $("#version").value.trim().toLowerCase();
+  if (!v) {
+    version = "";
+    return;
+  }
+  if (!/^[a-z0-9][a-z0-9.-]*$/.test(v)) {
+    toast("Use a version like v1-158", "err");
+    return;
+  }
+  location.hash = `#/${v}/${slug2}`;
+});
+var slugOf = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+function route() {
+  const parts = decodeURIComponent(location.hash.replace(/^#\/?/, "")).split("/").filter(Boolean);
+  let s = slugOf(parts[parts.length - 1] ?? "");
+  const v = parts.length > 1 ? parts[0].toLowerCase() : "";
+  if (!s) {
+    showLanding();
+    return;
+  }
+  if (guidelines.length && !guidelines.some((g) => g.slug === s)) {
+    const near = guidelines.filter((g) => g.slug.startsWith(s) || slugOf(g.title).startsWith(s));
+    if (near.length !== 1) {
+      showUnknown(s, v);
+      return;
+    }
+    s = near[0].slug;
+  }
+  const canon = `#/${v ? `${v}/` : ""}${s}`;
+  if (location.hash !== canon) history.replaceState(null, "", canon);
+  load(s, v).catch((e) => toast(`Could not open ${s}: ${e.message}`, "err"));
+}
+var guidelines = [];
+var prettyName = (s) => s.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+async function addBranchGuidelines() {
+  const names = await listBranches().catch(() => []);
+  for (const n of names) {
+    const s = n.match(/^v\d[\w.-]*\/([a-z0-9-]+)$/)?.[1];
+    if (s && !guidelines.some((g) => g.slug === s)) guidelines.push({ slug: s, title: prettyName(s), draft: true });
+  }
+}
+var ghLogin = store.get("ghlogin");
+var histKey = () => "hist:" + (ghLogin || "guest");
+var readHist = () => {
+  try {
+    return JSON.parse(store.get(histKey()) || "[]");
+  } catch {
+    return [];
+  }
+};
+var ACT_LABEL = { sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "marked uploaded to AEM" };
+function logAct(action) {
+  if (!slug2 || !model) return;
+  const list = readHist(), role = $("#role").value;
+  const a = { slug: slug2, title: title(), version, action, role, time: now() };
+  const last = list[0];
+  if (last && last.slug === a.slug && last.version === a.version && last.action === a.action && Date.parse(a.time) - Date.parse(last.time) < 3e5) list[0] = a;
+  else list.unshift(a);
+  store.set(histKey(), JSON.stringify(list.slice(0, 60)));
+}
+var actHref = (a) => a.version ? "#/" + a.version + "/" + a.slug : "#/" + a.slug;
+var actName = (a) => a.title + " \xB7 " + (a.version ? toDisplayVersion(a.version) + " update" : "published");
+function ago(t) {
+  const m = Math.round((Date.now() - Date.parse(t)) / 6e4);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const hr = Math.round(m / 60);
+  if (hr < 24) return hr + " h ago";
+  const d = Math.round(hr / 24);
+  return d < 8 ? d + " day" + (d === 1 ? "" : "s") + " ago" : when(t);
+}
+function openGuidelinesMenu(anchor) {
+  const m = $("#vermenu");
+  if (!m.hidden) {
+    closeVersionMenu();
+    return;
+  }
+  closeRoleMenu();
+  const r = anchor.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + "px";
+  m.style.top = r.bottom + 6 + "px";
+  m.style.bottom = "auto";
+  m.replaceChildren();
+  m.classList.add("gmenu");
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const b = h("button", "", g.title + (g.draft ? " (new)" : ""));
+    b.setAttribute("role", "menuitemradio");
+    b.setAttribute("aria-checked", String(!onLanding && g.slug === slug2));
+    b.addEventListener("click", () => {
+      closeVersionMenu();
+      location.hash = "#/" + g.slug;
+    });
+    m.append(b);
+  }
+  m.append(h("hr"));
+  const home = h("button", "homeitem");
+  home.innerHTML = `${svg("home", 18)}<span>Home</span>`;
+  home.title = "Start screen";
+  home.addEventListener("click", () => {
+    closeVersionMenu();
+    location.hash = "#/";
+  });
+  m.append(home);
+  m.hidden = false;
+}
+var labelled = (text, control) => {
+  const l = h("label");
+  l.append(h("span", "", text), control);
+  return l;
+};
+function selectOf(opts, id) {
+  const s = h("select");
+  s.id = id;
+  opts.forEach((o) => s.add(new Option(o.text, o.value)));
+  return s;
+}
+var guidelineOptions = () => guidelines.map((g) => ({ value: g.slug, text: g.draft ? `${g.title} (new, not published)` : g.title }));
+async function fillVersions(sel, s) {
+  sel.replaceChildren(new Option("Loading\u2026", ""));
+  sel.disabled = true;
+  const [pub, list] = await Promise.all([publishedOf(s), versionsOf(s)]);
+  sel.replaceChildren();
+  if (!guidelines.find((g) => g.slug === s)?.draft) sel.add(new Option(`Published ${pub || "\u2014"}`, ""));
+  for (const v of list) sel.add(new Option(`${toDisplayVersion(v)} \xB7 update`, v));
+  sel.disabled = false;
+}
+async function suggestVersion(s) {
+  const [pub, mine, all] = await Promise.all([s ? publishedOf(s) : Promise.resolve(""), s ? versionsOf(s) : Promise.resolve([]), allVersions()]);
+  const pb = pub ? toBranchVersion(pub) : "";
+  const ok = (v) => !mine.includes(v) && v !== pb && (!pb || newestFirst(v, pb) < 0);
+  const hit = all.find(ok);
+  if (hit) return toDisplayVersion(hit);
+  if (pub && isVersion(pub)) {
+    const [a, b] = vParts(toBranchVersion(pub));
+    return `${a}.${b + 1}`;
+  }
+  return all[0] ? toDisplayVersion(all[0]) : "";
+}
+var readTeam = () => {
+  try {
+    return { designer: "", writer: "", editor: "", ...JSON.parse(store.get("team") || "{}") };
+  } catch {
+    return { designer: "", writer: "", editor: "" };
+  }
+};
+async function startVersion(team2, text) {
+  store.set("team", JSON.stringify(team2));
+  review.state.team = team2;
+  review.state.status ??= "draft";
+  const nm = $("#name");
+  if (!nm.value.trim() && team2.designer) {
+    nm.value = team2.designer;
+    store.set("name", team2.designer);
+  }
+  if (!getToken()) {
+    save();
+    toast(`${text} is ready in this browser. Paste your GitHub token (bottom right) and click Save to create it on GitHub.`, "ok");
+    renderBar();
+    return;
+  }
+  try {
+    await commitVersion(`${title()}: ${text} by ${me()}`);
+  } catch (e) {
+    saveFailed(e);
+  }
+}
+var stateCache = /* @__PURE__ */ new Map();
+function stateOf(s, bv) {
+  const k = s + "|" + bv;
+  let p = stateCache.get(k);
+  if (!p) {
+    p = fetch(`${rawBase(branchName(bv, s))}/content/${s}/review/state.json`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+    stateCache.set(k, p);
+  }
+  return p;
+}
+var stageOf = (st) => {
+  const raw = st.status ?? "draft";
+  return LEGACY[raw] ?? raw;
+};
+var roleOfStage = (st) => st === "writer" ? "writer" : st === "editor" || st === "approved" ? "editor" : st === "uploaded" ? "" : "designer";
+async function pool(items, n, fn) {
+  const q = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => {
+    while (q.length) await fn(q.shift()).catch(() => void 0);
+  }));
+}
+async function peekImport(files) {
+  const json = files.find((f) => /\.json$/i.test(f.name)), md = files.find((f) => /\.md$/i.test(f.name));
+  if (!json && !md) return null;
+  let m, meta = {};
+  try {
+    if (json) {
+      const o = JSON.parse(await json.text());
+      m = o?.model ?? o;
+      meta = o?.model ? o.meta ?? {} : {};
+    } else {
+      const p = parseGuidelineMd(await md.text());
+      m = p.model;
+      meta = p.meta;
+    }
+  } catch (e) {
+    return { name: "", version: "", lines: [{ ok: false, text: `${(json ?? md).name} cannot be read: ${e.message}` }] };
+  }
+  if (!Array.isArray(m?.sections)) return { name: "", version: "", lines: [{ ok: false, text: `${(json ?? md).name} has no sections. Use the guideline.json or guideline.md from the Figma export.` }] };
+  const imgs = imagesOf(m), keys = new Set(imgs.map((b) => imageFile(b).slice("images/".length, -4)));
+  const pngs = files.filter((f) => /\.png$/i.test(f.name)), matched = new Set(pngs.map((f) => slugOf(f.name.replace(/\.png$/i, ""))).filter((k) => keys.has(k))).size;
+  const noCap = imgs.filter((b) => !(b.caption ?? "").trim()).length;
+  const lines = [{ ok: true, text: `${m.sections.length} section${m.sections.length === 1 ? "" : "s"} found` }];
+  if (imgs.length) lines.push({ ok: matched === imgs.length, text: `${matched} of ${imgs.length} images matched${pngs.length ? "" : " (add the PNG files too, or add the pictures in the page)"}` });
+  if (noCap) lines.push({ ok: false, text: `${noCap} caption${noCap === 1 ? "" : "s"} missing` });
+  return { name: m.pageTitle ?? "", version: meta.version ?? "", lines };
+}
+var tile = (id, ico, head, text) => {
+  const b = h("button", "ws-tile");
+  b.type = "button";
+  b.dataset.panel = id;
+  b.setAttribute("aria-expanded", "false");
+  b.innerHTML = `<span class="ws-ico">${svg(ico, 26)}</span><span class="ws-t"><b>${head}</b><span>${text}</span></span>`;
+  return b;
+};
+function showLanding() {
+  onLanding = true;
+  document.body.classList.add("landing");
+  document.body.classList.remove("drawer-open");
+  selBid = selSid = "";
+  chip.hidden = bar.hidden = bmenu.hidden = true;
+  document.body.classList.remove("editing");
+  closeVersionMenu();
+  syncVerChip();
+  $("#saved").textContent = "";
+  const hero = $("#hero");
+  hero.replaceChildren();
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));
+  const info = h("p", "hero-info");
+  const hl = h("a");
+  hl.href = "../help.html";
+  hl.target = "_blank";
+  hl.rel = "noopener";
+  hl.title = "Roles, token, work flow, statuses, questions and answers (opens in a new tab)";
+  hl.append(document.createTextNode("Help and manual"));
+  hl.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14));
+  info.append(hl);
+  hero.append(info);
+  $("#onpage-list").replaceChildren();
+  const box = $("#content");
+  box.replaceChildren();
+  const ws = h("div", "ws");
+  box.append(ws);
+  const first = guidelines.find((g) => g.slug === store.get("slug"))?.slug ?? guidelines[0]?.slug ?? "";
+  const cont = h("section", "ws-cont");
+  cont.hidden = true;
+  ws.append(cont);
+  const showCont = (a) => {
+    cont.replaceChildren();
+    const t = h("div", "ws-cont-t");
+    t.append(h("span", "ws-kicker", "Continue where you stopped"), h("b", "", a.title), h("span", "muted", a.line));
+    const go = h("a", "ws-go", "Continue");
+    go.href = a.href;
+    cont.append(t, go);
+    cont.hidden = false;
+  };
+  void (async () => {
+    await listBranches().catch(() => []);
+    const list2 = readHist();
+    let keep = list2.slice();
+    for (const a of list2) {
+      const exists = !guidelines.some((g) => g.slug === a.slug) ? false : a.version ? (await versionsOf(a.slug)).includes(a.version) || !!store.get(draftKey(a.slug, a.version)) : true;
+      if (!exists) {
+        keep = keep.filter((x) => x !== a);
+        continue;
+      }
+      if (cont.dataset.mine !== "1") showCont({ title: actName(a), line: `${a.action} \xB7 ${ago(a.time)}`, href: actHref(a) });
+      break;
+    }
+    if (keep.length !== list2.length) store.set(histKey(), JSON.stringify(keep));
+  })();
+  ws.append(h("h2", "ws-h", "What do you want to do?"));
+  const tiles = h("div", "ws-tiles"), panels = h("div", "ws-panels");
+  const tU = tile("update", "edit", "Update a guideline", "Change a guideline for the next release"), tN = tile("new", "newfile", "New guideline", "A guideline that does not exist yet"), tI = tile("import", "import", "Import from Figma", "A guideline.json or guideline.md export");
+  tiles.append(tU, tN, tI);
+  ws.append(tiles, panels);
+  const panel = (id) => {
+    const p = h("section", "ws-panel");
+    p.dataset.panel = id;
+    p.hidden = true;
+    panels.append(p);
+    return p;
+  };
+  const open = (id) => {
+    tiles.querySelectorAll(".ws-tile").forEach((t) => {
+      const on = t.dataset.panel === id;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-expanded", String(on));
+    });
+    panels.querySelectorAll(".ws-panel").forEach((p) => p.hidden = p.dataset.panel !== id);
+  };
+  tiles.addEventListener("click", (e) => {
+    const t = e.target.closest(".ws-tile");
+    if (t) open(t.classList.contains("on") ? "" : t.dataset.panel);
+  });
+  const pu = panel("update");
+  const uG = selectOf(guidelineOptions(), "l-edit-guide");
+  uG.value = first;
+  const uFrom = h("select");
+  uFrom.id = "l-new-from";
+  const uV = h("input");
+  uV.type = "text";
+  uV.id = "l-new-version";
+  uV.placeholder = "for example 1.158";
+  uV.setAttribute("list", "l-versions");
+  const dl = h("datalist");
+  dl.id = "l-versions";
+  void allVersions().then((vs) => {
+    vs.forEach((v) => dl.append(new Option(toDisplayVersion(v))));
+    for (const id of ["#l-new-version", "#l-g-version", "#l-i-version"]) {
+      const el = document.querySelector(id);
+      if (!el) continue;
+      if (vs.length >= 2) el.classList.add("vlist");
+      else el.removeAttribute("list");
+    }
+  });
+  const setU = () => {
+    void fillVersions(uFrom, uG.value);
+    uV.value = "";
+    void suggestVersion(uG.value).then((v) => {
+      if (!uV.value) uV.value = v;
+    });
+  };
+  uG.addEventListener("change", setU);
+  setU();
+  const uGo = btn("Start update", async () => {
+    const s = uG.value, d = uV.value.trim().replace(/^v/i, "");
+    if (!s) return;
+    if (!isVersion(d)) {
+      toast("Type the version as numbers with a dot, for example 1.158.", "err");
+      uV.focus();
+      return;
+    }
+    const bv = toBranchVersion(d);
+    if ((await versionsOf(s)).includes(bv)) {
+      toast(`Version ${d} exists already. It is opened.`, "ok");
+      location.hash = `#/${bv}/${s}`;
+      return;
+    }
+    const pub = await publishedOf(s);
+    if (pub && toBranchVersion(pub) === bv) {
+      toast(`${d} is the published version. Use the next version.`, "err");
+      uV.focus();
+      return;
+    }
+    const from = uFrom.value ? branchName(uFrom.value, s) : MAIN;
+    history.replaceState(null, "", `#/${bv}/${s}`);
+    try {
+      await load(s, bv, true, from);
+      await startVersion(readTeam(), `Started ${d}`);
+    } catch (e) {
+      toast(`Could not start ${d}: ${e.message}`, "err");
+    }
+  }, "go");
+  pu.append(h("p", "muted", "Opens a copy of a version as the start of the next one. The new version is created on GitHub at once."), h("div", "ws-row", ""), uGo);
+  pu.querySelector(".ws-row").append(labelled("Guideline", uG), labelled("Start from", uFrom), labelled("New version", uV), dl);
+  const pn = panel("new");
+  const gName = h("input");
+  gName.type = "text";
+  gName.id = "l-g-name";
+  gName.placeholder = "for example Rating Indicator";
+  const gSlug = h("input");
+  gSlug.type = "text";
+  gSlug.id = "l-g-slug";
+  gSlug.placeholder = "rating-indicator";
+  let slugTouched = false;
+  gName.addEventListener("input", () => {
+    if (!slugTouched) gSlug.value = slugOf(gName.value);
+  });
+  gSlug.addEventListener("input", () => {
+    slugTouched = true;
+  });
+  const gV = h("input");
+  gV.type = "text";
+  gV.id = "l-g-version";
+  gV.placeholder = "for example 1.158";
+  gV.setAttribute("list", "l-versions");
+  void suggestVersion("").then((v) => {
+    if (!gV.value) gV.value = v;
+  });
+  let mode = "blank";
+  const opts = h("div", "ws-opts");
+  const copyBox = h("div", "ws-sub");
+  copyBox.hidden = true;
+  [["blank", "Guideline template", "The approved AEM template: every section, with sample text and placeholder pictures to replace."], ["copy", "Copy as a new guideline", "Start a new guideline from the text and images of another one. For a new version of the same guideline, use Update a guideline."]].forEach(([val, text, hint], i) => {
+    const l = h("label", "ws-opt");
+    const r = h("input");
+    r.type = "radio";
+    r.name = "l-g-mode";
+    r.value = val;
+    r.checked = i === 0;
+    r.addEventListener("change", () => {
+      mode = val;
+      copyBox.hidden = val !== "copy";
+    });
+    const t = h("span", "ws-opt-t");
+    t.append(h("b", "", text), h("span", "muted", hint));
+    l.append(r, t);
+    opts.append(l);
+  });
+  const cG = selectOf(guidelineOptions(), "l-copy-guide");
+  cG.value = first;
+  const cV = h("select");
+  cV.id = "l-copy-version";
+  cG.addEventListener("change", () => fillVersions(cV, cG.value));
+  void fillVersions(cV, first);
+  copyBox.append(labelled("Copy this guideline", cG), labelled("Version", cV));
+  const nGo = btn("Create guideline", async () => {
+    try {
+      await createGuideline({ name: gName.value.trim(), slug: gSlug.value.trim(), version: gV.value.trim(), mode, copySlug: cG.value, copyVersion: cV.value, files: [] });
+      await startVersion(readTeam(), `Created ${gV.value.trim()}`);
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  }, "go");
+  const nRow = h("div", "ws-row");
+  nRow.append(labelled("Name", gName), labelled("Address", gSlug), labelled("Version", gV));
+  pn.append(h("p", "muted", "The template is a copy of the approved AEM template page. Replace its text and pictures. The version is created on GitHub at once."), nRow, h("span", "ws-lbl", "Start from"), opts, copyBox, nGo);
+  const pi = panel("import");
+  const files = [];
+  const list = h("ul", "filelist"), check = h("ul", "ws-check");
+  const iName = h("input");
+  iName.type = "text";
+  iName.id = "l-i-name";
+  iName.placeholder = "read from the file";
+  const iSlug = h("input");
+  iSlug.type = "text";
+  iSlug.id = "l-i-slug";
+  let iTouched = false;
+  iName.addEventListener("input", () => {
+    if (!iTouched) iSlug.value = slugOf(iName.value);
+  });
+  iSlug.addEventListener("input", () => {
+    iTouched = true;
+  });
+  const iV = h("input");
+  iV.type = "text";
+  iV.id = "l-i-version";
+  iV.setAttribute("list", "l-versions");
+  iV.placeholder = "read from the file";
+  const iRow = h("div", "ws-row");
+  iRow.append(labelled("Name", iName), labelled("Address", iSlug), labelled("Version", iV));
+  iRow.hidden = true;
+  const refresh = async () => {
+    list.replaceChildren(...files.map((f, i) => {
+      const li = h("li", "", `${f.name} `);
+      const x = btn("\u2715", () => {
+        files.splice(i, 1);
+        void refresh();
+      }, "small");
+      x.title = `Remove ${f.name}`;
+      li.append(x);
+      return li;
+    }));
+    const info2 = await peekImport(files);
+    check.replaceChildren();
+    iRow.hidden = !info2?.name && !info2?.version && !files.length;
+    for (const l of info2?.lines ?? []) {
+      const li = h("li", l.ok ? "ok" : "warn");
+      li.innerHTML = `${svg(l.ok ? "checkCircle" : "alert", 18)}<span>${esc3(l.text)}</span>`;
+      check.append(li);
+    }
+    if (info2?.name && !iName.value) {
+      iName.value = info2.name;
+      if (!iTouched) iSlug.value = slugOf(info2.name);
+    }
+    if (info2?.version && !iV.value) iV.value = info2.version;
+    else if (info2 && !iV.value) void suggestVersion("").then((v) => {
+      if (!iV.value) iV.value = v;
+    });
+  };
+  const addFiles = (fl) => {
+    for (const f of Array.from(fl ?? [])) if (/\.(json|md|png)$/i.test(f.name) && !files.some((x) => x.name === f.name)) files.push(f);
+    void refresh();
+  };
+  const pick = h("input");
+  pick.type = "file";
+  pick.multiple = true;
+  pick.accept = ".json,.md,.png,image/png";
+  pick.hidden = true;
+  pick.id = "l-import-files";
+  pick.addEventListener("change", () => {
+    addFiles(pick.files);
+    pick.value = "";
+  });
+  const drop = h("div", "dropzone");
+  drop.innerHTML = `<span class="ws-ico sm">${svg("upload", 22)}</span>`;
+  drop.append(h("p", "", "Drop guideline.json or guideline.md, and the PNG images here"), btn("Browse files\u2026", () => pick.click(), "small"));
+  drop.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    drop.classList.add("drop");
+  });
+  drop.addEventListener("dragleave", () => drop.classList.remove("drop"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("drop");
+    addFiles(e.dataTransfer?.files);
+  });
+  const iGo = btn("Import and open", async () => {
+    try {
+      await createGuideline({ name: iName.value.trim(), slug: iSlug.value.trim(), version: iV.value.trim(), mode: "import", copySlug: "", copyVersion: "", files: [...files] });
+      await startVersion(readTeam(), `Imported ${iV.value.trim()}`);
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  }, "go");
+  pi.append(h("p", "muted", "Name and version are read from the file. You can change them."), drop, pick, list, check, iRow, iGo);
+  open("update");
+  ws.append(h("h2", "ws-h", "Guidelines"));
+  const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
+  const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]];
+  const STAGES = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
+  const CHIPST = [["approved", "Approved"], ["uploaded", "In AEM"]];
+  let filter = "all", touched = false, q = "";
+  const fb = /* @__PURE__ */ new Map();
+  for (const [k, t] of FIL) {
+    const c = h("button", "ws-chip", t);
+    c.type = "button";
+    c.addEventListener("click", () => {
+      filter = filter === k && k !== "all" ? "all" : k;
+      touched = true;
+      apply();
+    });
+    fb.set(k, c);
+    fchips.append(c);
+  }
+  const search = h("input");
+  search.type = "search";
+  search.id = "l-search";
+  search.placeholder = "Search guidelines";
+  search.setAttribute("aria-label", "Search guidelines");
+  search.addEventListener("input", () => {
+    q = search.value.trim().toLowerCase();
+    apply();
+  });
+  const sel = h("select", "ws-status");
+  sel.setAttribute("aria-label", "Filter by who has it");
+  sel.add(new Option("Assigned to", "all"));
+  for (const [k, t] of STAGES) sel.add(new Option(t, "st:" + k));
+  sel.addEventListener("change", () => {
+    filter = sel.value;
+    touched = true;
+    apply();
+  });
+  const left = h("div", "ws-fleft");
+  left.append(fchips, sel);
+  bar2.append(left, search);
+  ws.append(bar2);
+  const ul = h("ul", "ws-list");
+  ws.append(ul);
+  const role = () => $("#role").value;
+  const items = /* @__PURE__ */ new Map();
+  for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
+    const li = h("li", "ws-g");
+    li.dataset.name = (g.title + " " + g.slug).toLowerCase();
+    li.dataset.loaded = "";
+    const head = h("div", "ws-gh"), a = h("a", "name");
+    a.href = "#/" + g.slug;
+    a.innerHTML = `${esc3(g.title)}${svg("arrowUpRight", 16)}`;
+    a.title = "Open the published guideline";
+    head.append(a, h("span", "muted ws-slug", g.slug));
+    const rows = h("ul", "ws-v");
+    rows.append(h("li", "ws-load muted", "Loading versions\u2026"));
+    li.append(head, rows);
+    ul.append(li);
+    items.set(g.slug, li);
+  }
+  const addRow = (li, o) => {
+    const r = h("li", "ws-vrow");
+    r.dataset.kind = o.kind;
+    r.dataset.mine = o.mine ? "1" : "";
+    r.dataset.stage = o.stage;
+    const done = o.stage === "approved" || o.stage === "uploaded";
+    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
+    const ver = h("a", "ws-ver", o.label);
+    ver.href = o.href;
+    ver.title = o.mine ? "Continue" : "Open";
+    r.append(ver, stat, h("span", "ws-who muted", o.who));
+    li.querySelector(".ws-v").append(r);
+  };
+  const apply = () => {
+    fb.forEach((c, k) => c.classList.toggle("on", k === filter));
+    let n = { mine: 0, wip: 0, pub: 0 };
+    const sc = {};
+    ul.querySelectorAll(":scope > li").forEach((li) => {
+      const hit = !q || (li.dataset.name ?? "").includes(q);
+      let shown = 0;
+      li.querySelectorAll(".ws-vrow").forEach((r) => {
+        const k0 = r.dataset.kind, mine = !!r.dataset.mine;
+        const finished = r.dataset.stage === "approved" || r.dataset.stage === "uploaded";
+        const k = k0 === "wip" && finished ? "done" : k0;
+        if (hit) {
+          const sg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage;
+          sc[sg] = (sc[sg] ?? 0) + 1;
+          if (mine) n.mine++;
+          if (k === "wip") n.wip++;
+          if (k === "pub") n.pub++;
+        }
+        const stg = r.dataset.stage === "draft" ? "designer" : r.dataset.stage;
+        const on = filter === "all" || filter === "mine" && mine || filter === "wip" && k === "wip" || filter === "pub" && k === "pub" || filter === "st:" + stg;
+        r.hidden = !on;
+        if (on) shown++;
+      });
+      const vis = [...li.querySelectorAll(".ws-vrow")].filter((r) => !r.hidden);
+      li.querySelectorAll(".ws-vrow").forEach((r) => r.classList.remove("last"));
+      vis[vis.length - 1]?.classList.add("last");
+      li.hidden = !hit || !!li.dataset.loaded && !shown;
+      const load2 = li.querySelector(".ws-load");
+      if (load2) load2.hidden = filter !== "all" && !!li.dataset.loaded;
+    });
+    fb.get("mine").textContent = `My tasks \xB7 ${n.mine}`;
+    fb.get("wip").textContent = `In progress \xB7 ${n.wip}`;
+    fb.get("pub").textContent = `Published \xB7 ${n.pub}`;
+    fb.get("all").textContent = "All";
+    for (const [k, t] of CHIPST) {
+      const c = fb.get("st:" + k);
+      c.textContent = `${t} \xB7 ${sc[k] ?? 0}`;
+      c.classList.toggle("on", filter === "st:" + k);
+    }
+    STAGES.forEach(([k, t], i) => {
+      sel.options[i + 1].text = `${t} \xB7 ${sc[k] ?? 0}`;
+    });
+    const inSel = STAGES.some(([k]) => filter === "st:" + k);
+    sel.value = inSel ? filter : "all";
+    sel.classList.toggle("on", inSel);
+  };
+  apply();
+  void (async () => {
+    await listBranches().catch(() => []);
+    await pool(guidelines, 6, async (g) => {
+      const li = items.get(g.slug);
+      const [pub, vs] = await Promise.all([publishedOf(g.slug), versionsOf(g.slug)]);
+      const sts = await Promise.all(vs.map((v) => stateOf(g.slug, v)));
+      li.querySelector(".ws-v").replaceChildren();
+      vs.forEach((v, i) => {
+        const st = stageOf(sts[i]), r = roleOfStage(st), mine = !!r && r === role();
+        addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: ((l) => l ? `${st === "approved" || st === "uploaded" ? "by" : "sent by"} ${l.name}` : "")((sts[i].signoffs ?? []).slice(-1)[0]), mine });
+        if (mine && cont.dataset.mine !== "1") {
+          cont.dataset.mine = "1";
+          showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` });
+        }
+      });
+      if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "", mine: false });
+      if (!li.querySelector(".ws-vrow")) li.querySelector(".ws-v").append(h("li", "ws-load muted", "No version yet"));
+      li.dataset.loaded = "1";
+      apply();
+    });
+    if (!touched && fb.get("mine").textContent !== "My tasks \xB7 0") filter = "mine";
+    apply();
+  })();
+}
+async function createGuideline(o) {
+  const d = o.version.replace(/^v/i, "");
+  if (!isVersion(d)) throw new Error("Type the version as numbers with a dot, for example 1.158.");
+  const images = /* @__PURE__ */ new Map();
+  let model2;
+  let meta = {};
+  if (o.mode === "import") {
+    const json = o.files.find((f) => /\.json$/i.test(f.name)), md = o.files.find((f) => /\.md$/i.test(f.name));
+    if (!json && !md) throw new Error("Add a guideline.json or a guideline.md file to import.");
+    if (json) {
+      let obj;
+      try {
+        obj = JSON.parse(await json.text());
+      } catch {
+        throw new Error(`${json.name} is not valid JSON.`);
+      }
+      const m = obj?.model ?? obj;
+      if (!Array.isArray(m?.sections)) throw new Error(`${json.name} has no "sections" list. Use the guideline.json from the Figma export.`);
+      model2 = m;
+      meta = obj?.model ? { ...obj.meta ?? {} } : {};
+    } else {
+      try {
+        const p = parseGuidelineMd(await md.text());
+        model2 = p.model;
+        meta = { ...p.meta };
+      } catch (e) {
+        throw new Error(`${md.name}: ${e.message}`);
+      }
+    }
+    try {
+      model2 = normalizeToReference(model2);
+    } catch {
+    }
+  } else if (o.mode === "copy") {
+    if (!o.copySlug) throw new Error("Pick the guideline to copy.");
+    const ref = o.copyVersion ? branchName(o.copyVersion, o.copySlug) : MAIN;
+    const src = await readJson(`content/${o.copySlug}/guideline.json`, ref, void 0);
+    if (!src?.model) throw new Error(`Could not read the guideline to copy (${o.copySlug}).`);
+    model2 = JSON.parse(JSON.stringify(src.model));
+    toast("Copying the images\u2026", "busy");
+    for (const b of imagesOf(model2)) {
+      const buf = await readBinary(`content/${o.copySlug}/${imageFile(b)}`, ref);
+      if (buf) images.set(imageFile(b), buf);
+    }
+  } else {
+    const tpl = await fetch(`../templates/guideline-template.json?v=${Date.now()}`).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (tpl?.model?.sections) {
+      model2 = JSON.parse(JSON.stringify(tpl.model));
+      toast("Copying the template pictures\u2026", "busy");
+      const ph = /* @__PURE__ */ new Map();
+      for (const b of imagesOf(model2)) {
+        const key = b.placeholder;
+        delete b.placeholder;
+        if (!key) continue;
+        if (!ph.has(key)) ph.set(key, await fetch(`../templates/images/${key}.png`).then((r) => r.ok ? r.arrayBuffer() : null).catch(() => null));
+        const buf = ph.get(key);
+        if (buf) images.set(imageFile(b), buf);
+      }
+    } else {
+      model2 = { component: "", source: "figma", sections: rules2.requiredSections.map((t) => ({ title: t, titleLevel: "h2", blocks: [{ type: "text", html: "<p></p>" }] })) };
+      try {
+        model2 = normalizeToReference(model2);
+      } catch {
+      }
+    }
+  }
+  const name = o.name || model2.pageTitle || "";
+  if (!name) throw new Error("Type the name of the guideline.");
+  const s = slugOf(o.slug || name);
+  if (!s) throw new Error("Type a short name with letters or numbers.");
+  if (guidelines.some((g) => g.slug === s)) throw new Error(`A guideline "${s}" exists already. To make the next version of it, use "Update a guideline". For a separate new guideline, type another name and address.`);
+  model2.component = s;
+  model2.pageTitle = name;
+  const notes = [];
+  if (o.mode === "import") {
+    const wanted = new Map(imagesOf(model2).map((b) => [imageFile(b).slice("images/".length, -4), imageFile(b)]));
+    for (const f of o.files.filter((x) => /\.png$/i.test(x.name))) {
+      const key = slugOf(f.name.replace(/\.png$/i, "")), path = wanted.get(key);
+      if (path) images.set(path, await f.arrayBuffer());
+      else notes.push(`${f.name} matches no image in the article`);
+    }
+    const missing = [...wanted.values()].filter((p) => !images.has(p)).length;
+    if (missing) notes.push(`${missing} image${missing === 1 ? "" : "s"} still missing: add them in the page`);
+  }
+  const bv = toBranchVersion(d);
+  newDraft = { slug: s, version: bv, doc: { meta: { ...meta, version: d }, model: model2 }, images };
+  guidelines.push({ slug: s, title: name, draft: true });
+  history.replaceState(null, "", `#/${bv}/${s}`);
+  await load(s, bv, true);
+  save();
+  toast(`New guideline "${name}" ${d} is ready in this browser. Click Save to create it on GitHub.${notes.length ? ` ${notes.join(". ")}.` : ""}`, notes.length ? "err" : "ok");
+}
+function crumbs(parts) {
+  const bc = h("div", "breadcrumb");
+  parts.forEach((p, i) => {
+    if (i) bc.append(h("span", "", "/"));
+    if (p.menu) {
+      const b = h("button", "", p.text + " \u25BE");
+      b.type = "button";
+      b.title = "All guidelines: click one to open it";
+      b.setAttribute("aria-haspopup", "true");
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openGuidelinesMenu(b);
+      });
+      bc.append(b);
+    } else if (p.href) {
+      const a = h("a", "", p.text);
+      a.href = p.href;
+      bc.append(a);
+    } else bc.append(h("span", "", p.text));
+  });
+  return bc;
+}
+function plainHeader(text = "Guideline Studio", parts = [{ text: "Home", href: "#/" }, { text: "Components", menu: true }]) {
+  const hero = $("#hero");
+  hero.replaceChildren();
+  const bc = crumbs(parts);
+  hero.append(icon("anvil-grid", 555, 172, "anvil"), bc, h("h1", "", text));
+  $("#onpage-list").replaceChildren();
+}
+function showUnknown(name, v) {
+  plainHeader();
+  $("#saved").textContent = "";
+  const box = $("#content");
+  box.replaceChildren();
+  const card2 = h("div", "missing");
+  card2.append(h("h2", "", `No guideline named "${name}"`), h("p", "", "Pick one of these:"));
+  for (const g of guidelines) {
+    const a = h("a", "", g.title);
+    a.href = `#/${v ? `${v}/` : ""}${g.slug}`;
+    card2.append(a);
+  }
+  box.append(card2);
+}
+function showMissing(s, v, pub) {
+  plainHeader("Guideline Studio", [{ text: "Home", href: "#/" }, { text: "Components", menu: true }, { text: guidelines.find((g) => g.slug === s)?.title ?? prettyName(s), href: "#/" + s }]);
+  $("#saved").textContent = "";
+  const box = $("#content");
+  box.replaceChildren();
+  const card2 = h("div", "missing");
+  const dv = toDisplayVersion(v), dp = toDisplayVersion(pub) || "\u2014";
+  card2.append(
+    h("h2", "", `Version ${dv} is not started yet`),
+    h("p", "", `This guideline has no update for ${dv}. The published version is ${dp}. Starting ${dv} copies the published version. Nothing changes on GitHub until you click Save.`)
+  );
+  const start = btn(`Start ${dv} from ${dp}`, () => {
+    load(s, v, true).catch((e) => toast(`Could not start ${dv}: ${e.message}`, "err"));
+  }, "primary");
+  const latest = h("a", "", `Show the published version (${dp})`);
+  latest.href = `#/${s}`;
+  const home = h("a", "", "Go to the start screen");
+  home.href = "#/";
+  card2.append(start, latest, home);
+  box.append(card2);
+}
+var fixesMade = () => review.history.filter((x) => x.kind === "fix").length;
+var lastEdit = () => review.history.reduce((m, x) => x.time > m ? x.time : m, "");
+var checkIsStale = () => !!review.state.lastCheck && lastEdit() > review.state.lastCheck.time;
+function skipCheck() {
+  review.state.dismissed = void 0;
+  review.state.lastCheck = { by: me(), role: $("#role").value, time: now(), errors: errors(), hints: findings.filter((f) => f.severity === "warning").length, fixes: fixesMade(), copilot: "skipped, checked by a person", skipped: true };
+  renderBar();
+  renderSide();
+  save();
+}
+function gateReason() {
+  const lc = review.state.lastCheck, fc = finalCheck2;
+  if (fc?.state === "success" || lc && !checkIsStale() && (lc.skipped || lcErr(lc) === 0)) return "";
+  if (!lc && fc?.state === "failure") return `The automatic final check found errors: ${fc.description}`;
+  if (!lc) return "Nobody has run the check on this version.";
+  if (checkIsStale()) return `The text changed after the last check (${lc.by}, ${when(lc.time)}).`;
+  return `The last check found ${lcErr(lc)} error${lcErr(lc) === 1 ? "" : "s"} (${lc.by}, ${when(lc.time)}).`;
+}
+function askCheck(reason) {
+  return new Promise((resolve) => {
+    const d = $("#gate");
+    d.replaceChildren();
+    let done = false;
+    const end = (ok) => {
+      if (done) return;
+      done = true;
+      if (d.open) d.close();
+      resolve(ok);
+    };
+    d.onclose = () => end(false);
+    d.append(h("h3", "", "Before this goes to AEM"), h("p", "", reason), h("p", "muted", "You decide: run the check now, or skip it if you checked the article yourself. Skipping is written in the record with your name."));
+    const row = h("div", "row");
+    row.append(
+      btn("Run check now", () => {
+        end(false);
+        runCheck().catch((e) => toast(`Check failed: ${e.message}`, "err"));
+      }, "small primary"),
+      btn("Skip: I checked it myself", () => {
+        skipCheck();
+        end(true);
+      }, "small"),
+      btn("Cancel", () => end(false), "small")
+    );
+    d.append(row);
+    d.showModal();
+  });
+}
+async function gateOk() {
+  const why = gateReason();
+  return why ? askCheck(why) : true;
+}
+function replaceOnce(v, kind, original, fix) {
+  if (kind === "plain") return v.includes(original) ? v.replace(original, fix) : null;
+  const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+  const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while (n = w.nextNode()) {
+    const s = n.nodeValue ?? "";
+    if (s.includes(original)) {
+      n.nodeValue = s.replace(original, fix);
+      return clean(doc.body.innerHTML, kind === "inline");
+    }
+  }
+  return null;
+}
+function aiKeyOf(f) {
+  const hits = [...F.values()].filter((fl) => toText(fl.get(), fl.kind).includes(f.original));
+  const tail = f.where.split(">").pop()?.trim().toLowerCase() ?? "";
+  return (hits.length === 1 ? hits[0] : hits.find((fl) => tail && fl.section.toLowerCase().includes(tail)) ?? hits[0])?.key;
+}
+function applyAiFix(f) {
+  const hits = [...F.values()].filter((fl) => toText(fl.get(), fl.kind).includes(f.original));
+  const tail = f.where.split(">").pop()?.trim().toLowerCase() ?? "";
+  const pick = hits.length === 1 ? hits[0] : hits.find((fl) => tail && fl.section.toLowerCase().includes(tail)) ?? hits[0];
+  const nv = pick ? replaceOnce(pick.get(), pick.kind, f.original, f.fix) : null;
+  if (!pick || nv === null) {
+    toast("This fix cannot be applied by itself (the text is split by bold or a link). Change it by hand.", "err");
+    return;
+  }
+  (review.state.aiDone ??= []).push(aiKey(f));
+  commit(pick.key, nv, "fix");
+  jump(pick.key);
+}
+function applyAllAi() {
+  const done = new Set(review.state.aiDone ?? []);
+  const todo = (aiReport?.findings ?? []).filter((f) => !done.has(aiKey(f)));
+  let applied = 0, skipped = 0;
+  for (const f of todo) {
+    const before2 = review.state.aiDone?.length ?? 0;
+    applyAiFix(f);
+    if ((review.state.aiDone?.length ?? 0) > before2) applied++;
+    else skipped++;
+  }
+  toast(`Applied ${applied} fix${applied === 1 ? "" : "es"}${skipped ? `. ${skipped} could not be applied by itself: change those by hand.` : "."}`, skipped ? "err" : "ok");
+  renderSide();
+}
+function dismissAiCheck() {
+  if (!aiReport) return;
+  recordNow(() => {
+    review.state.aiDone = aiReport.findings.map(aiKey);
+  });
+  save();
+  renderSide();
+  toast("AI check dismissed. The rule check is unchanged.", "ok");
+}
+function dismissAi(f) {
+  recordNow(() => {
+    (review.state.aiDone ??= []).push(aiKey(f));
+  });
+  save();
+  renderSide();
+}
+function renderAi(p) {
+  const box = h("div", "ai-box");
+  const done = new Set(review.state.aiDone ?? []);
+  if (aiState.phase === "running") box.append(h("p", "", "\u23F3 AI check (Claude) is running. About a minute."));
+  if (aiState.phase === "failed") {
+    box.append(h("p", "", `\u26A0 AI check: ${aiState.msg}`));
+    if (aiState.url) {
+      const a = h("a", "", "Open the job on GitHub \u2197");
+      a.href = aiState.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      box.append(a);
+    }
+  }
+  const open = aiReport ? aiReport.findings.filter((f) => !done.has(aiKey(f))) : [];
+  if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) \xB7 ${when(aiReport.time)} \xB7 ${aiReport.errors} errors, ${aiReport.hints} hints \xB7 ${open.length} still open`));
+  else if (aiState.phase === "none") box.append(h("p", "muted", "AI check: not run yet. Click Run check in the bar."));
+  p.append(box);
+  if (aiReport) {
+    const all = h("div", "row ai-all");
+    all.append(
+      btn(open.length ? `Apply all ${open.length} fixes` : "Apply all fixes", () => applyAllAi(), "small primary"),
+      btn("Dismiss AI check", () => dismissAiCheck(), "small")
+    );
+    if (!open.length) all.firstChild.disabled = true;
+    p.append(all);
+  }
+  for (const f of open) {
+    const c = card([h("span", `sev ${f.severity === "error" ? "error" : "warning"}`, f.severity === "error" ? "AI error" : "AI hint"), f.where], document.createTextNode(`${f.problem}
+Now: ${f.original}
+Fix: ${f.fix}`), aiKeyOf(f));
+    const r = h("div", "row");
+    r.append(btn("Apply fix", () => applyAiFix(f), "small primary"), btn("Dismiss", () => dismissAi(f), "small"));
+    c.append(r);
+    p.append(c);
+  }
+}
+async function startAiCheck2() {
+  if (!getToken() || !version || branch === MAIN) {
+    aiState = { phase: "failed", msg: !getToken() ? "Paste your GitHub token first." : "Save the version first. The AI reads the saved version on GitHub." };
+    renderSide();
+    toast(`The AI check did not start. ${aiState.msg}`, "err");
+    return;
+  }
+  try {
+    if (dirty) await commitVersion(`${title()}: saved before the AI check by ${me()}`);
+    const since = Date.now() - 6e4;
+    await startAiCheck(slug2, targetBranch());
+    aiState = { phase: "running" };
+    renderSide();
+    toast("The AI check is running. The report arrives in about a minute.", "busy");
+    pollAi(since);
+  } catch (e) {
+    const m = e.message, hint = /not accessible|forbidden|Not Found|403|404/i.test(m) ? " Add Actions: read and write to your GitHub token." : "";
+    aiState = { phase: "failed", msg: m + hint };
+    renderSide();
+    toast(`The AI check did not start. ${m}${hint}`, "err");
+  }
+}
+function pollAi(since, round = 0) {
+  clearTimeout(aiTimer);
+  aiTimer = window.setTimeout(async () => {
+    try {
+      const run = await latestAiRun();
+      if (run && Date.parse(run.created) >= since && run.status === "completed") {
+        if (run.conclusion === "success") {
+          aiReport = await readJson(`content/${slug2}/review/ai-report.json`, `reports/${targetBranch()}`, null);
+          aiState = { phase: "done" };
+          review.state.aiDone = [];
+          const lc = review.state.lastCheck;
+          if (lc && aiReport) lc.ai = { errors: aiReport.errors, hints: aiReport.hints, model: aiReport.model, time: aiReport.time };
+          renderBar();
+          renderSide();
+          save();
+          toast(`AI check done: ${aiReport?.errors ?? 0} errors, ${aiReport?.hints ?? 0} hints.`, aiReport?.errors ? "err" : "ok");
+        } else {
+          aiState = { phase: "failed", msg: "The AI job failed. Most likely the secret ANTHROPIC_API_KEY is missing, or the key has no credit.", url: run.url };
+          renderSide();
+          toast("AI check failed. The Checks tab has the link to the job.", "err");
+        }
+        return;
+      }
+    } catch {
+    }
+    if (round < 40) pollAi(since, round + 1);
+    else {
+      aiState = { phase: "failed", msg: "No answer after 4 minutes." };
+      renderSide();
+    }
+  }, 6e3);
+}
+async function runCheck() {
+  findings = allFindings();
+  const errs = errors(), hints = findings.filter((f) => f.severity === "warning").length;
+  let copilot = "not asked (no pull request yet)";
+  const n = review.state.pr?.number ?? (version && getToken() ? (await findPR(targetBranch()).catch(() => void 0))?.number : void 0);
+  if (n && getToken()) copilot = await requestCopilot(n).catch(() => false) ? "review requested on the pull request" : "not available for this GitHub account";
+  review.state.lastCheck = { by: me(), role: $("#role").value, time: now(), errors: errs, hints, fixes: fixesMade(), copilot };
+  review.state.dismissed = void 0;
+  tab = "checks";
+  document.body.classList.add("drawer-open");
+  renderSide();
+  renderBar();
+  save();
+  void startAiCheck2();
+  toast(`The check finished: ${errs} error${errs === 1 ? "" : "s"} and ${hints} hint${hints === 1 ? "" : "s"} to look at.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
+}
+async function load(s, v = "", allowStart = false, from = "") {
+  onLanding = false;
+  document.body.classList.remove("landing");
+  closeVersionMenu();
+  selBid = selSid = "";
+  slug2 = s;
+  store.set("slug", s);
+  selKey = "";
+  pending.clear();
+  $("#guideline").value = s;
+  $("#version").value = v;
+  version = v;
+  const exists = v ? await branchExists(branchName(v, s)) : false;
+  const fresh = !!v && !exists;
+  const draftNew = fresh && newDraft?.slug === s && newDraft.version === v ? newDraft : null;
+  const src = exists ? branchName(v, s) : from || MAIN;
+  branch = src;
+  baseRef = fresh ? src : MAIN;
+  lastCommitUrl = exists ? store.get(`commit:${branch}`) : "";
+  const mainDoc = await readJson(`content/${s}/guideline.json`, MAIN, void 0);
+  let doc = draftNew ? draftNew.doc : src === MAIN ? mainDoc : await readJson(`content/${s}/guideline.json`, src, void 0);
+  const local = store.get(draftKey(s, v));
+  if (!doc && fresh && local) {
+    try {
+      doc = { meta: { version: toDisplayVersion(v) }, model: JSON.parse(local).model };
+    } catch {
+    }
+  }
+  if (!doc) {
+    showUnknown(s, v);
+    return;
+  }
+  const pubD = mainDoc ? publishedVersion(mainDoc) : "", pub = pubD ? toBranchVersion(pubD) : "";
+  if (fresh && !draftNew && !allowStart && !local && v !== pub) {
+    showMissing(s, v, pub);
+    return;
+  }
+  if (draftNew) for (const [p, buf] of draftNew.images) pending.set(`content/${s}/${p}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  docRef = doc;
+  model = doc.model;
+  baseline = mainDoc?.model ?? null;
+  review = fresh ? { suggestions: [], history: [], state: {} } : {
+    suggestions: await readJson(`content/${s}/review/suggestions.json`, branch, []),
+    history: await readJson(`content/${s}/review/history.json`, branch, []),
+    state: await readJson(`content/${s}/review/state.json`, branch, {})
+  };
+  aiReport = exists ? await readJson(`content/${s}/review/ai-report.json`, `reports/${branch}`, null) : null;
+  aiState = { phase: "none" };
+  {
+    const old = review.state.status;
+    if (old && LEGACY[old]) review.state.status = LEGACY[old];
+  }
+  const fromLink = new URLSearchParams(location.search).get("jira")?.match(JIRA_KEY)?.[0];
+  if (fromLink && review.state.jira !== fromLink.toUpperCase()) {
+    review.state.jira = fromLink.toUpperCase();
+    save();
+  }
+  const draft = store.get(draftKey(s, v));
+  let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save creates ${branchName(v, s)}.` : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
+  if (draft) {
+    try {
+      const d = JSON.parse(draft);
+      model = d.model;
+      review = d.review;
+      dirty = true;
+      note = "Unsaved draft from this browser restored";
+    } catch {
+    }
+  } else dirty = fresh;
+  assignIds(model);
+  if (baseline) assignIds(baseline);
+  F = collect(model);
+  findings = allFindings();
+  undoStack = [];
+  redoStack = [];
+  lastSnap = snap();
+  finalCheck2 = null;
+  renderPage();
+  renderSide();
+  renderBar();
+  $("#saved").textContent = note;
+  logAct(fresh ? "started" : "opened");
+  if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
+}
+(async () => {
+  rules2 = await rules();
+  const list = await listGuidelines();
+  mainIndex = list;
+  guidelines = list.map((g) => ({ ...g }));
+  const tokenBox = $("#token");
+  tokenBox.placeholder = getToken() ? "Token saved in this browser" : "Paste GitHub token";
+  const showToken = (msg, ok) => {
+    $("#saved").textContent = msg;
+    $("#saved").style.color = ok ? "#256f3a" : "#aa0808";
+  };
+  const checkToken = async () => {
+    if (!getToken()) {
+      tokenBox.placeholder = "Paste GitHub token";
+      ghLogin = "";
+      store.set("ghlogin", "");
+      return;
+    }
+    tokenBox.placeholder = "Token saved \u2713";
+    renderBar();
+    try {
+      const who = await whoami();
+      const was = ghLogin;
+      ghLogin = who;
+      store.set("ghlogin", who);
+      if (was !== who && onLanding) showLanding();
+      showToken(`Connected to GitHub as ${who}. You can save versions now.`, true);
+    } catch (e) {
+      tokenBox.placeholder = "Token not accepted";
+      showToken(e.message, false);
+    }
+  };
+  tokenBox.addEventListener("change", () => {
+    const v = tokenBox.value.trim();
+    if (!v) return;
+    setToken(v);
+    tokenBox.value = "";
+    checkToken();
+  });
+  checkToken();
+  $("#undo").addEventListener("click", undo);
+  $("#redo").addEventListener("click", redo);
+  $("#runcheck").addEventListener("click", () => {
+    runCheck().catch((e) => toast(`Check failed: ${e.message}`, "err"));
+  });
+  $("#commit").addEventListener("click", async () => {
+    if (!getToken()) {
+      toast("Paste your GitHub token in the token box (bottom right), then press Enter.", "err");
+      return;
+    }
+    try {
+      await commitVersion(`${title()}: saved by ${me()}`);
+    } catch (e) {
+      saveFailed(e);
+    }
+  });
+  const sel = $("#guideline");
+  list.forEach((g) => sel.add(new Option(g.title, g.slug)));
+  const role = store.get("role") || "designer";
+  $("#role").value = role;
+  syncRoleChip();
+  $("#suggest").checked = role === "writer";
+  $("#name").value = shownName(role);
+  void autoRole();
+  await addBranchGuidelines();
+  route();
+  document.body.classList.add("loaded");
+  registerStudioTools({
+    guidelines: () => guidelines,
+    versionsOf,
+    publishedOf,
+    stageOf,
+    roleOfStage: (st) => roleOfStage(st),
+    STATUS,
+    STATUS_HINT,
+    ROLE_NAMES,
+    rules: () => rules2,
+    toDisplayVersion,
+    toBranchVersion,
+    current: () => ({ onLanding, slug: onLanding ? "" : slug2, title: !onLanding && model ? title() : "", version: onLanding ? "" : version, role: $("#role").value, login: ghLogin, name: me() }),
+    fields: (m) => {
+      assignIds(m);
+      return [...collect(m).values()].map((f) => ({ key: f.key, label: f.label, section: f.section, text: f.get() }));
+    },
+    open: (s, v) => {
+      location.hash = v ? `#/${v}/${s}` : `#/${s}`;
+    }
+  });
+})();
