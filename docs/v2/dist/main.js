@@ -687,6 +687,25 @@ async function commitFiles(branch2, files, message, base = MAIN) {
     }
   }
 }
+var savedText = /* @__PURE__ */ new Map();
+var savedKey = (branch2, path) => `${branch2}\0${path}`;
+var forgetBranch = (branch2) => {
+  for (const k of [...savedText.keys()]) if (k.startsWith(branch2 + "\0")) savedText.delete(k);
+};
+var BLOB_PARALLEL = 6;
+async function uploadBlobs(files) {
+  const out = new Array(files.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++, f = files[i];
+      const b = await api(`/git/blobs`, { method: "POST", json: f.base64 !== void 0 ? { content: f.base64, encoding: "base64" } : { content: f.content ?? "", encoding: "utf-8" } }, true);
+      out[i] = { path: f.path, mode: "100644", type: "blob", sha: b.sha };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(BLOB_PARALLEL, files.length) }, worker));
+  return out;
+}
 async function commitOnce(branch2, files, message, base) {
   let head;
   try {
@@ -697,17 +716,16 @@ async function commitOnce(branch2, files, message, base) {
     await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch2}`, sha: from.object.sha } }, true);
     head = from.object.sha;
     branchCache = null;
+    forgetBranch(branch2);
   }
-  const parent = await api(`/git/commits/${head}`, {}, true);
-  const tree = [];
-  for (const f of files) {
-    const b = await api(`/git/blobs`, { method: "POST", json: f.base64 !== void 0 ? { content: f.base64, encoding: "base64" } : { content: f.content ?? "", encoding: "utf-8" } }, true);
-    tree.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
-  }
+  const todo = files.filter((f) => f.base64 !== void 0 || savedText.get(savedKey(branch2, f.path)) !== (f.content ?? ""));
+  if (!todo.length) return { branch: branch2, sha: head, changed: false };
+  const [parent, tree] = await Promise.all([api(`/git/commits/${head}`, {}, true), uploadBlobs(todo)]);
   const t = await api(`/git/trees`, { method: "POST", json: { base_tree: parent.tree.sha, tree } }, true);
   const c = await api(`/git/commits`, { method: "POST", json: { message, tree: t.sha, parents: [head] } }, true);
   await api(`/git/refs/heads/${branch2}`, { method: "PATCH", json: { sha: c.sha } }, true);
-  return { branch: branch2, sha: c.sha };
+  for (const f of todo) if (f.base64 === void 0) savedText.set(savedKey(branch2, f.path), f.content ?? "");
+  return { branch: branch2, sha: c.sha, changed: true };
 }
 async function findPR(branch2) {
   const open = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
@@ -2179,7 +2197,8 @@ async function doCommit(message) {
   const short = r.sha.slice(0, 7);
   lastCommitUrl = `https://github.com/${REPO}/commit/${r.sha}`;
   store.set(`commit:${branch}`, lastCommitUrl);
-  toast(
+  if (r.changed === false) toast(`Nothing new to save. GitHub already has this version (${short}).`, "ok", { href: `https://github.com/${REPO}/commit/${r.sha}`, text: "See it on GitHub" });
+  else toast(
     `Saved to GitHub at ${stamp()}. Version ${short} is on branch ${branch}.`,
     "ok",
     { href: `https://github.com/${REPO}/commit/${r.sha}`, text: "See the change on GitHub" }
@@ -2241,6 +2260,13 @@ function applyFix(f) {
   }
 }
 var errors = () => findings.filter((f) => f.severity === "error").length;
+function openCounts() {
+  const doneAi = new Set(review.state.aiDone ?? []);
+  const aiOpen = aiReport ? aiReport.findings.filter((f) => !doneAi.has(aiKey(f))) : [];
+  const aiErr = aiOpen.filter((f) => f.severity === "error").length, aiHint = aiOpen.length - aiErr;
+  return { err: errors() + aiErr, warn: findings.filter((f) => f.severity === "warning").length + aiHint, info: findings.filter((f) => f.severity === "info").length };
+}
+var countTitle = (c) => `${c.err} to fix \xB7 ${c.warn} to look at \xB7 ${c.info} notes (rule check and AI check together)`;
 var opens = () => review.suggestions.filter((s) => s.status === "open");
 function changesVsBaseline() {
   if (!baseline) return [];
@@ -2270,12 +2296,16 @@ var btn = (text, fn, cls = "small") => {
 function renderSide() {
   flag();
   const ch = changesVsBaseline();
-  const counts = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
+  const counts = { checks: [checkShown() ? openCounts().err || openCounts().warn : 0, checkShown() && openCounts().err > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll("#tabs button").forEach((b) => {
     const id = b.dataset.tab;
     b.classList.toggle("on", id === tab);
     b.querySelector(".n")?.remove();
-    if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
+    if (counts[id][0]) {
+      const nb = h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0]));
+      if (id === "checks") nb.title = countTitle(openCounts());
+      b.append(nb);
+    }
   });
   const db = $("#drawerBtn");
   const dic = h("span", "dic");
@@ -2283,8 +2313,11 @@ function renderSide() {
   db.replaceChildren(dic);
   db.title = "Review panel: checks, suggestions, changes";
   db.setAttribute("aria-label", "Review panel");
-  if (checkShown() && errors()) db.append(h("span", "n bad", String(errors())));
-  else if (opens().length) db.append(h("span", "n", String(opens().length)));
+  if (checkShown() && openCounts().err) {
+    const nb = h("span", "n bad", String(openCounts().err));
+    nb.title = countTitle(openCounts());
+    db.append(nb);
+  } else if (opens().length) db.append(h("span", "n", String(opens().length)));
   const p = $("#panel");
   p.replaceChildren();
   if (tab === "checks") {
@@ -2292,12 +2325,9 @@ function renderSide() {
       const top = review.state.lastCheck, dis = review.state.dismissed;
       p.append(h("p", "muted", top ? `${top.skipped ? "Check skipped" : "Last check"}: ${top.by} (${top.role}) \xB7 ${when(top.time)}` : dis ? `Check dismissed by ${dis.by} (${dis.role}) \xB7 ${when(dis.time)}` : "Nobody has run the check yet. Click Run check in the bar."));
     }
-    const doneAi = new Set(review.state.aiDone ?? []);
-    const aiOpen = aiReport ? aiReport.findings.filter((f) => !doneAi.has(aiKey(f))) : [];
-    const aiErr = aiOpen.filter((f) => f.severity === "error").length, aiHint = aiOpen.length - aiErr;
-    const allErr = errors() + aiErr, allWarn = findings.filter((f) => f.severity === "warning").length + aiHint;
+    const oc = openCounts(), allErr = oc.err, allWarn = oc.warn;
     const s = h("div", "sum");
-    s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at \xB7 ${findings.filter((f) => f.severity === "info").length} notes`));
+    s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at \xB7 ${oc.info} notes`));
     if (checkShown()) p.append(s);
     const order = { error: 0, warning: 1, info: 2 };
     const lc = review.state.lastCheck;
@@ -2774,7 +2804,7 @@ function renderBar() {
     mark.innerHTML = text ? `${svg(icon2, 16)}<span>${esc3(text)}</span>` : "";
     mark.title = title2;
   };
-  const n = lc ? lcErr(lc) : 0;
+  const n = lc ? openCounts().err : 0;
   if (aiState.phase === "running") setMark("none", "sparkles", "AI check running", "Claude is checking the article. About a minute.");
   else if (!lc && review.state.dismissed) setMark("none", "minus", "Check dismissed", `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`);
   else if (!lc && aiReport) setMark("pass", "sparkles", "AI checked", `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`);
@@ -2782,7 +2812,7 @@ function renderBar() {
   else if (stale && !lc.skipped) setMark("none", "replace", "Check again", "The text changed after the last check. Click Run check.");
   else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
   else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
-  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
+  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `${countTitle(openCounts())}. Click to see them.`);
   const c = $("#commit");
   c.disabled = !dirty;
   c.textContent = "Save";

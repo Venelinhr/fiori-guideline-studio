@@ -71,7 +71,11 @@ export async function readBinary(path: string, ref: string): Promise<ArrayBuffer
 
 // One commit on the given branch with several files. Creates the branch the first time, from `base` (main by default).
 // GitHub can show an old branch head for a moment after a save. Then it refuses the commit, so we read again and retry.
-export async function commitFiles(branch: string, files: { path: string; content?: string; base64?: string }[], message: string, base = MAIN): Promise<{ branch: string; sha: string }> {
+// v2: fast save. The uploads run in parallel, the parent commit is read while they run, and a file whose text did not
+// change since this browser's last save is not sent again (the branch keeps its copy). Nothing changed = no commit.
+type CommitFile = { path: string; content?: string; base64?: string };
+type CommitResult = { branch: string; sha: string; changed?: boolean };
+export async function commitFiles(branch: string, files: CommitFile[], message: string, base = MAIN): Promise<CommitResult> {
   for (let attempt = 1; ; attempt++) {
     try { return await commitOnce(branch, files, message, base); }
     catch (e) {
@@ -81,7 +85,26 @@ export async function commitFiles(branch: string, files: { path: string; content
     }
   }
 }
-async function commitOnce(branch: string, files: { path: string; content?: string; base64?: string }[], message: string, base: string): Promise<{ branch: string; sha: string }> {
+// The text this browser saved last, per branch and path. Pictures (base64) are never kept here: they are sent once.
+const savedText = new Map<string, string>();
+const savedKey = (branch: string, path: string) => `${branch}\u0000${path}`;
+const forgetBranch = (branch: string) => { for (const k of [...savedText.keys()]) if (k.startsWith(branch + "\u0000")) savedText.delete(k); };
+const BLOB_PARALLEL = 6; // many pictures at once can trip GitHub's rate limit, so a few at a time
+
+async function uploadBlobs(files: CommitFile[]): Promise<{ path: string; mode: string; type: string; sha: string }[]> {
+  const out: { path: string; mode: string; type: string; sha: string }[] = new Array(files.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++, f = files[i];
+      const b = await api<{ sha: string }>(`/git/blobs`, { method: "POST", json: f.base64 !== undefined ? { content: f.base64, encoding: "base64" } : { content: f.content ?? "", encoding: "utf-8" } }, true);
+      out[i] = { path: f.path, mode: "100644", type: "blob", sha: b.sha };
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(BLOB_PARALLEL, files.length) }, worker));
+  return out;
+}
+async function commitOnce(branch: string, files: CommitFile[], message: string, base: string): Promise<CommitResult> {
   let head: string;
   try { head = (await api<{ object: { sha: string } }>(`/git/ref/heads/${branch}`, {}, true)).object.sha; }
   catch (e) {
@@ -89,17 +112,17 @@ async function commitOnce(branch: string, files: { path: string; content?: strin
     const from = await api<{ object: { sha: string } }>(`/git/ref/heads/${base}`, {}, true);
     await api(`/git/refs`, { method: "POST", json: { ref: `refs/heads/${branch}`, sha: from.object.sha } }, true);
     head = from.object.sha; branchCache = null; // a new branch: the version lists must read again
+    forgetBranch(branch); // it starts as a copy of `base`: every file is sent
   }
-  const parent = await api<{ tree: { sha: string } }>(`/git/commits/${head}`, {}, true);
-  const tree = [];
-  for (const f of files) {
-    const b = await api<{ sha: string }>(`/git/blobs`, { method: "POST", json: f.base64 !== undefined ? { content: f.base64, encoding: "base64" } : { content: f.content ?? "", encoding: "utf-8" } }, true);
-    tree.push({ path: f.path, mode: "100644", type: "blob", sha: b.sha });
-  }
+  const todo = files.filter((f) => f.base64 !== undefined || savedText.get(savedKey(branch, f.path)) !== (f.content ?? ""));
+  if (!todo.length) return { branch, sha: head, changed: false };
+  // The parent commit is read while the files upload.
+  const [parent, tree] = await Promise.all([api<{ tree: { sha: string } }>(`/git/commits/${head}`, {}, true), uploadBlobs(todo)]);
   const t = await api<{ sha: string }>(`/git/trees`, { method: "POST", json: { base_tree: parent.tree.sha, tree } }, true);
   const c = await api<{ sha: string }>(`/git/commits`, { method: "POST", json: { message, tree: t.sha, parents: [head] } }, true);
   await api(`/git/refs/heads/${branch}`, { method: "PATCH", json: { sha: c.sha } }, true);
-  return { branch, sha: c.sha };
+  for (const f of todo) if (f.base64 === undefined) savedText.set(savedKey(branch, f.path), f.content ?? "");
+  return { branch, sha: c.sha, changed: true };
 }
 
 // The open pull request for a branch, if there is one.

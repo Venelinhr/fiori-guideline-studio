@@ -467,7 +467,8 @@ async function doCommit(message: string): Promise<void> {
   $("#saved").textContent = `Saved to GitHub ${stamp()} · ${branch}`;
   const short = r.sha.slice(0, 7);
   lastCommitUrl = `https://github.com/${gh.REPO}/commit/${r.sha}`; store.set(`commit:${branch}`, lastCommitUrl);
-  toast(`Saved to GitHub at ${stamp()}. Version ${short} is on branch ${branch}.`, "ok",
+  if (r.changed === false) toast(`Nothing new to save. GitHub already has this version (${short}).`, "ok", { href: `https://github.com/${gh.REPO}/commit/${r.sha}`, text: "See it on GitHub" });
+  else toast(`Saved to GitHub at ${stamp()}. Version ${short} is on branch ${branch}.`, "ok",
     { href: `https://github.com/${gh.REPO}/commit/${r.sha}`, text: "See the change on GitHub" });
   renderBar();
 }
@@ -510,6 +511,15 @@ function applyFix(f: Finding) { const fx = fixOf(f); if (!fx) return; for (const
 
 // ---------- side panel ----------
 const errors = () => findings.filter((f) => f.severity === "error").length;
+// One set of numbers for every badge (bar, panel icon, Checks tab, panel headline):
+// err = rule errors + AI errors still open, warn = rule warnings + AI hints still open, info = rule notes.
+function openCounts() {
+  const doneAi = new Set(review.state.aiDone ?? []);
+  const aiOpen = aiReport ? aiReport.findings.filter((f) => !doneAi.has(aiKey(f))) : [];
+  const aiErr = aiOpen.filter((f) => f.severity === "error").length, aiHint = aiOpen.length - aiErr;
+  return { err: errors() + aiErr, warn: findings.filter((f) => f.severity === "warning").length + aiHint, info: findings.filter((f) => f.severity === "info").length };
+}
+const countTitle = (c: { err: number; warn: number; info: number }) => `${c.err} to fix · ${c.warn} to look at · ${c.info} notes (rule check and AI check together)`;
 const opens = () => review.suggestions.filter((s) => s.status === "open");
 function changesVsBaseline(): { f: Field; old: string }[] {
   if (!baseline) return []; const B = collect(baseline);
@@ -525,23 +535,20 @@ const btn = (text: string, fn: () => void, cls = "small") => { const b = h("butt
 function renderSide() {
   flag(); // markers follow the check state
   const ch = changesVsBaseline();
-  const counts: Record<string, [number, boolean]> = { checks: [checkShown() ? findings.filter((f) => f.severity !== "info").length : 0, checkShown() && errors() > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
+  const counts: Record<string, [number, boolean]> = { checks: [checkShown() ? (openCounts().err || openCounts().warn) : 0, checkShown() && openCounts().err > 0], changes: [review.history.length, false], history: [opens().length, false], jira: [0, false], aem: [0, false], image: [0, false] };
   document.querySelectorAll<HTMLElement>("#tabs button").forEach((b) => {
     const id = b.dataset.tab!; b.classList.toggle("on", id === tab); b.querySelector(".n")?.remove();
-    if (counts[id][0]) b.append(h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])));
+    if (counts[id][0]) { const nb = h("span", counts[id][1] ? "n bad" : "n", String(counts[id][0])); if (id === "checks") nb.title = countTitle(openCounts()); b.append(nb); }
   });
   const db = $("#drawerBtn"); const dic = h("span", "dic"); dic.innerHTML = svg("panelRight", 20); db.replaceChildren(dic);
   db.title = "Review panel: checks, suggestions, changes"; db.setAttribute("aria-label", "Review panel");
-  if (checkShown() && errors()) db.append(h("span", "n bad", String(errors()))); else if (opens().length) db.append(h("span", "n", String(opens().length)));
+  if (checkShown() && openCounts().err) { const nb = h("span", "n bad", String(openCounts().err)); nb.title = countTitle(openCounts()); db.append(nb); } else if (opens().length) db.append(h("span", "n", String(opens().length)));
   const p = $("#panel"); p.replaceChildren();
   if (tab === "checks") {
     { const top = review.state.lastCheck, dis = review.state.dismissed; p.append(h("p", "muted", top ? `${top.skipped ? "Check skipped" : "Last check"}: ${top.by} (${top.role}) · ${when(top.time)}` : dis ? `Check dismissed by ${dis.by} (${dis.role}) · ${when(dis.time)}` : "Nobody has run the check yet. Click Run check in the bar.")); }
     // The headline counts the rule check and the AI check that are still open, so it never says "No errors" while the AI finds some.
-    const doneAi = new Set(review.state.aiDone ?? []);
-    const aiOpen = aiReport ? aiReport.findings.filter((f) => !doneAi.has(aiKey(f))) : [];
-    const aiErr = aiOpen.filter((f) => f.severity === "error").length, aiHint = aiOpen.length - aiErr;
-    const allErr = errors() + aiErr, allWarn = findings.filter((f) => f.severity === "warning").length + aiHint;
-    const s = h("div", "sum"); s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at · ${findings.filter((f) => f.severity === "info").length} notes`)); if (checkShown()) p.append(s);
+    const oc = openCounts(), allErr = oc.err, allWarn = oc.warn;
+    const s = h("div", "sum"); s.append(h("strong", "", allErr ? `${allErr} to fix` : "No errors"), h("span", "muted", `${allWarn} to look at · ${oc.info} notes`)); if (checkShown()) p.append(s);
     const order = { error: 0, warning: 1, info: 2 };
     const lc = review.state.lastCheck;
     renderAi(p);
@@ -790,7 +797,7 @@ function renderBar() {
   queueMicrotask(() => { mark.hidden = !mark.textContent || !version; }); // the published version shows no check state (it belongs to work in progress)
   const nice = (x: string) => new Date(x).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const setMark = (cls: string, icon: string, text: string, title: string) => { mark.className = `checkbadge ${cls}`; mark.innerHTML = text ? `${svg(icon, 16)}<span>${esc(text)}</span>` : ""; mark.title = title; };
-  const n = lc ? lcErr(lc) : 0;
+  const n = lc ? openCounts().err : 0;
   if (aiState.phase === "running") setMark("none", "sparkles", "AI check running", "Claude is checking the article. About a minute.");
   else if (!lc && review.state.dismissed) setMark("none", "minus", "Check dismissed", `Dismissed ${when(review.state.dismissed.time)}. Click Run check to check again.`);
   else if (!lc && aiReport) setMark("pass", "sparkles", "AI checked", `The AI check ran ${when(aiReport.time)}: ${aiReport.errors} errors, ${aiReport.hints} hints. Click to see the report.`);
@@ -798,7 +805,7 @@ function renderBar() {
   else if (stale && !lc.skipped) setMark("none", "replace", "Check again", "The text changed after the last check. Click Run check.");
   else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
   else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
-  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `The last check found ${n} error${n === 1 ? "" : "s"}. Click to see them.`);
+  else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `${countTitle(openCounts())}. Click to see them.`);
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = "Save"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
   const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
