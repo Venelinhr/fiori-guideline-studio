@@ -4,5 +4,13 @@
     "writer": "",
     "editor": ""
   },
-  "status": "draft"
+  "status": "writer",
+  "signoffs": [
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "assign-writer",
+      "time": "2026-12-08T11:36:36.827Z"
+    }
+  ]
 }
