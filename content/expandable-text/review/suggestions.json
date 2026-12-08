@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "id": "2ob6thy3",
+    "key": "s1b0:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab. dasdfssfdsa</p>",
+    "new": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a popover.</p>",
+    "author": "Alex",
+    "time": "2026-12-08T11:38:14.247Z",
+    "status": "open"
+  }
+]
