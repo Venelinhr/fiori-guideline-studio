@@ -1,0 +1,1429 @@
+{
+  "meta": {
+    "version": "1.161"
+  },
+  "model": {
+    "component": "fsdfsddsdfs",
+    "source": "template",
+    "sections": [
+      {
+        "title": "Intro",
+        "blocks": [
+          {
+            "type": "message-strip",
+            "style": "information",
+            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines\">Learn more.</a></p>",
+            "id": "s0b0"
+          },
+          {
+            "type": "text",
+            "html": "<p>Your introduction text.</p>",
+            "id": "s0b1"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "01_Intro",
+            "alt": "",
+            "id": "s0b2"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Component availability</h3>\n<p>This component is available in the following libraries:</p>",
+            "id": "s0b3"
+          },
+          {
+            "type": "text",
+            "html": "<p>[internal_only]</p>",
+            "id": "s0b4"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>internal</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "s0b5"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/internal_only]</p>",
+            "id": "s0b6"
+          },
+          {
+            "type": "text",
+            "html": "<p>[external_only]</p>",
+            "id": "s0b7"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Fiori for Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>external</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "s0b8"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/external_only]</p>",
+            "id": "s0b9"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s0"
+      },
+      {
+        "title": "When to Use",
+        "blocks": [
+          {
+            "type": "when-to-use",
+            "items": [
+              {
+                "doOrDont": "do",
+                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+                "showDivider": false
+              },
+              {
+                "doOrDont": "dont",
+                "html": "<p>Don’t use the &lt;component&gt; to:</p>\n<ul>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n</ul>",
+                "showDivider": false
+              }
+            ],
+            "id": "s1b0"
+          },
+          {
+            "type": "info",
+            "infoClass": "toptip",
+            "html": "<ul>\n <li>Top tip 1</li>\n <li>Top tip 2</li>\n <li>Top tip 3</li>\n <li>Top tip 4</li>\n <li>Top tip 5</li>\n</ul>",
+            "id": "s1b1"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s1"
+      },
+      {
+        "title": "Anatomy / Big Components",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>",
+            "id": "s2b0"
+          },
+          {
+            "type": "text",
+            "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element (optional):</strong> LLorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n <li><strong>Element (optional):</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n</ol>",
+            "id": "s2b1"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your anatomy image caption",
+            "variant": "large",
+            "figmaName": "02_Anatomy Big Components",
+            "alt": "",
+            "id": "s2b2"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s2"
+      },
+      {
+        "title": "Anatomy / Small Components (With Subsections)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>",
+            "id": "s3b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s3"
+      },
+      {
+        "title": "First anatomy subsection",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n</ol>",
+                  "id": "s4b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your anatomy image caption",
+                  "variant": "large",
+                  "figmaName": "03_First anatomy subsection",
+                  "alt": "",
+                  "id": "s4b0c1b0"
+                }
+              ]
+            ],
+            "id": "s4b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s4"
+      },
+      {
+        "title": "Second anatomy subsection",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n</ol>",
+                  "id": "s5b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your anatomy image caption",
+                  "variant": "large",
+                  "figmaName": "04_Second anatomy subsection",
+                  "alt": "",
+                  "id": "s5b0c1b0"
+                }
+              ]
+            ],
+            "id": "s5b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s5"
+      },
+      {
+        "title": "Anatomy / Small Components (No Subsections)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>",
+            "id": "s6b0"
+          },
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n</ol>",
+                  "id": "s6b1c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your anatomy image caption",
+                  "variant": "large",
+                  "figmaName": "05_Anatomy Small Components No Subsections",
+                  "alt": "",
+                  "id": "s6b1c1b0"
+                }
+              ]
+            ],
+            "id": "s6b1"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s6"
+      },
+      {
+        "title": "Types (Without Subdivisions)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Use this section to introduce the component types (variants).</p>\n<p>Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.</p>\n<p>If annotations are needed, use letters.</p>",
+            "id": "s7b0"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 1</h3>",
+            "id": "s7b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s7b2"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "06_Types Without Subdivisions",
+            "alt": "",
+            "id": "s7b3"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 2 :badge, info, large, _, SAPUI5 Only:</h3>",
+            "id": "s7b4"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s7b5"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "07_Types Without Subdivisions",
+            "alt": "",
+            "id": "s7b6"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 3 :badge, info, large, _, SAP Web Components Only:</h3>",
+            "id": "s7b7"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "08_Types Without Subdivisions",
+            "alt": "",
+            "id": "s7b8"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s7b9"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s7"
+      },
+      {
+        "title": "Types (With Subdivisions)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Use this section to introduce the component types (variants).</p>\n<p>Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.</p>\n<p>If annotations are needed, use letters.</p>\n<p>If multiple dimensions are needed, use the following standard headings (H3, sentence case), where appropriate.</p>\n<ul>\n <li>Content types</li>\n <li>Interaction types</li>\n <li>Scale types</li>\n <li>Shape types</li>\n <li>Size types</li>\n</ul>",
+            "id": "s8b0"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Content Types</h3>",
+            "id": "s8b1"
+          },
+          {
+            "type": "text",
+            "html": "<h4>Content Type 1</h4>\n<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s8b2"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "09_Types With Subdivisions",
+            "alt": "",
+            "id": "s8b3"
+          },
+          {
+            "type": "text",
+            "html": "<h4>Content Type 2</h4>",
+            "id": "s8b4"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s8b5"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "10_Types With Subdivisions",
+            "alt": "",
+            "id": "s8b6"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Size Types (With Table)</h3>",
+            "id": "s8b7"
+          },
+          {
+            "type": "text",
+            "html": "<p>Introduce size types, e.g with an image showing all size types.</p>",
+            "id": "s8b8"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "11_Types With Subdivisions",
+            "alt": "",
+            "id": "s8b9"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Size</p>",
+                "<p>Use In</p>"
+              ],
+              [
+                "<p><strong>XS</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ],
+              [
+                "<p><strong>S</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ],
+              [
+                "<p><strong>M</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ],
+              [
+                "<p><strong>L</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ],
+              [
+                "<p><strong>XL</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ],
+              [
+                "<p><strong>Custom</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+              ]
+            ],
+            "id": "s8b10"
+          },
+          {
+            "type": "text",
+            "html": "<p>Any supplementary information on the sizes.</p>",
+            "id": "s8b11"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s8"
+      },
+      {
+        "title": "States (2-column layout)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.</p>",
+            "id": "s9b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s9"
+      },
+      {
+        "title": "Component states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>",
+                  "id": "s10b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;Your component&gt; – component states",
+                  "variant": "large",
+                  "figmaName": "12_Component states",
+                  "alt": "",
+                  "id": "s10b0c1b0"
+                }
+              ]
+            ],
+            "id": "s10b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s10"
+      },
+      {
+        "title": "Interaction states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>",
+                  "id": "s11b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;Your component&gt; – interaction states",
+                  "variant": "large",
+                  "figmaName": "13_Interaction states",
+                  "alt": "",
+                  "id": "s11b0c1b0"
+                }
+              ]
+            ],
+            "id": "s11b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s11"
+      },
+      {
+        "title": "Value states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>",
+                  "id": "s12b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;Your component&gt; – value states",
+                  "variant": "large",
+                  "figmaName": "14_Value states",
+                  "alt": "",
+                  "id": "s12b0c1b0"
+                }
+              ]
+            ],
+            "id": "s12b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s12"
+      },
+      {
+        "title": "Focus states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>",
+                  "id": "s13b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;Your component&gt; – focus states",
+                  "variant": "large",
+                  "figmaName": "15_Focus states",
+                  "alt": "",
+                  "id": "s13b0c1b0"
+                }
+              ]
+            ],
+            "id": "s13b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s13"
+      },
+      {
+        "title": "Selection states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>",
+                  "id": "s14b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;Your component&gt; – selection states",
+                  "variant": "large",
+                  "figmaName": "16_Selection states",
+                  "alt": "",
+                  "id": "s14b0c1b0"
+                }
+              ]
+            ],
+            "id": "s14b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s14"
+      },
+      {
+        "title": "States (Full Width)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.</p>",
+            "id": "s15b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s15"
+      },
+      {
+        "title": "Component states",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>",
+            "id": "s16b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "&lt;Your component&gt; – component states",
+            "variant": "large",
+            "figmaName": "17_Component states",
+            "alt": "",
+            "id": "s16b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>",
+            "id": "s16b2"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s16"
+      },
+      {
+        "title": "Interaction states",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>",
+            "id": "s17b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "&lt;Your component&gt; – interaction states",
+            "variant": "large",
+            "figmaName": "18_Interaction states",
+            "alt": "",
+            "id": "s17b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>",
+            "id": "s17b2"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s17"
+      },
+      {
+        "title": "Value states",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>",
+            "id": "s18b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "&lt;Your component&gt; – value states",
+            "variant": "large",
+            "figmaName": "19_Value states",
+            "alt": "",
+            "id": "s18b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>",
+            "id": "s18b2"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s18"
+      },
+      {
+        "title": "Focus states",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>",
+            "id": "s19b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "&lt;Your component&gt; – focus states",
+            "variant": "large",
+            "figmaName": "20_Focus states",
+            "alt": "",
+            "id": "s19b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>",
+            "id": "s19b2"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s19"
+      },
+      {
+        "title": "Selection states",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>",
+            "id": "s20b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "&lt;Your component&gt; – selection states",
+            "variant": "large",
+            "figmaName": "21_Selection states",
+            "alt": "",
+            "id": "s20b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>",
+            "id": "s20b2"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s20"
+      },
+      {
+        "title": "Behavior and Interaction",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Introductory paragraph. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>",
+            "id": "s21b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s21"
+      },
+      {
+        "title": "Subheading 1 (full-width example)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<ul>\n <li>At vero eos et accusam et justo duo dolores et ea rebum</li>\n <li>Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet</li>\n</ul>",
+            "id": "s22b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "22_Subheading 1 full width example",
+            "alt": "",
+            "id": "s22b1"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s22"
+      },
+      {
+        "title": "Subheading 2 (2-column example)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Description of the behavior/interaction. Use letters and arrows for annotations.</p>\n<p><strong>A: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>B: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>C: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>D: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "s23b0c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption",
+                  "variant": "large",
+                  "figmaName": "23_Subheading 2 2 column example",
+                  "alt": "",
+                  "id": "s23b0c1b0"
+                }
+              ]
+            ],
+            "id": "s23b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s23"
+      },
+      {
+        "title": "Subheading 3 (Text only example, with H4 subheadings)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<h4>H4 Subsection</h4>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>\n<ul>\n <li>At vero eos et accusam et justo duo dolores et ea rebum</li>\n <li>Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet</li>\n</ul>\n<h4>H4 Subsection</h4>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>",
+            "id": "s24b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s24"
+      },
+      {
+        "title": "Subheading 3 (Do/Don't example, full width)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 1,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Do</p>\n<p>Description of the recommended approach.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "s25b0c0b0"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (positive statement describing what to do)",
+                  "variant": "large",
+                  "figmaName": "24_Subheading 3 Do Don t example full width",
+                  "alt": "",
+                  "id": "s25b0c0b1"
+                }
+              ]
+            ],
+            "id": "s25b0"
+          },
+          {
+            "type": "columns",
+            "columnCount": 1,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Don't</p>\n<p>What not to do.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "s25b1c0b0"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (Don't ...)",
+                  "variant": "large",
+                  "figmaName": "25_Subheading 3 Do Don t example full width",
+                  "alt": "",
+                  "id": "s25b1c0b1"
+                }
+              ]
+            ],
+            "id": "s25b1"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s25"
+      },
+      {
+        "title": "Subheading 3 (Do/Don't example, 2 columns)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Do</p>\n<p>Description of the recommended approach.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>",
+                  "id": "s26b0c0b0"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (positive statement describing what to do)",
+                  "variant": "large",
+                  "figmaName": "26_Subheading 3 Do Don t example 2 columns",
+                  "alt": "",
+                  "id": "s26b0c0b1"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Don't</p>\n<p>What not to do.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>",
+                  "id": "s26b0c1b0"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (Don't ...)",
+                  "variant": "large",
+                  "figmaName": "27_Subheading 3 Do Don t example 2 columns",
+                  "alt": "",
+                  "id": "s26b0c1b1"
+                }
+              ]
+            ],
+            "id": "s26b0"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s26"
+      },
+      {
+        "title": "Responsiveness",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Introductory paragraph. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s27b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s27"
+      },
+      {
+        "title": "Subheading 1",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s28b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "28_Subheading 1",
+            "alt": "",
+            "id": "s28b1"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s28"
+      },
+      {
+        "title": "Subheading 2",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s29b0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "29_Subheading 2",
+            "alt": "",
+            "id": "s29b1"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "s29"
+      },
+      {
+        "title": "Accessibility (one table)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>SAP follows international standards, such as WCAG and WAI-ARIA, and strives to make our business solutions accessible and inclusive.</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/discover/sap-design-system/product-standards/accessibility-in-sap-fiori\">Accessibility in SAP Fiori</a> and the <a href=\"https://www.sap.com/documents/2023/11/bc210d8b-977e-0010-bca6-c68f7e60039b.html\">Accessibility Design Tools Handbook</a>.</p>\n<h3>Keyboard navigation</h3>\n<p>The following keyboard combinations are supported by the SAPUI5 &lt;your component&gt; component.</p>",
+            "id": "s30b0"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Key combination</p>",
+                "<p>What it does</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>\n<p>Title Case</p>\n<p>Space before and after \"+\"</p>\n<p>Related commands/pairs can be in the same row.</p>\n<p>See below for examples.</p>",
+                "<p>Use active voice in the third person. If there is a condition, place the condition first.</p>\n<p>Examples:</p>\n<p>Moves the focus to...<br>Navigates to...<br>Selects and deslects...</p>\n<p>If the focus is on X, opens...<br>If the focus is on Y, selects...</p>"
+              ],
+              [
+                "<p><strong>Tab</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Shift + Tab</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Enter/Return </strong>or<strong> Spacebar</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Up Arrow<br>Down Arrow</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr.<br>Lorem ipsum dolor sit amet, consetetur sadipscing elitr.</p>"
+              ],
+              [
+                "<p><strong>Ctrl + A</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Ctrl + Alt + F8</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Ctrl + C </strong>or<strong> Ctrl + Insert</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ]
+            ],
+            "id": "s30b1"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Screen reader support</h3><p>For details on screen reader support and Accessible Rich Internet Applications (ARIA), see the <a href=\"https://ui5.sap.com/#/topic/33fae3482358438e93daea5232527093\">UI5 Screen Reader Support</a> and <a href=\"https://www.w3.org/TR/wai-aria-1.2/\">WAI-ARIA Authoring</a>.</p>",
+            "id": "s30b2"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s30"
+      },
+      {
+        "title": "Accessibility (multiple subsections/tables)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>SAP follows international standards, such as WCAG and WAI-ARIA, and strives to make our business solutions accessible and inclusive.</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/discover/sap-design-system/product-standards/accessibility-in-sap-fiori\">Accessibility in SAP Fiori</a> and the <a href=\"https://www.sap.com/documents/2023/11/bc210d8b-977e-0010-bca6-c68f7e60039b.html\">Accessibility Design Tools Handbook</a>.</p>\n<h3>Keyboard navigation</h3>\n<p>The following keyboard combinations are supported by the SAPUI5 &lt;your component&gt; component.</p>",
+            "id": "s31b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s31"
+      },
+      {
+        "title": "General",
+        "blocks": [
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Key combination</p>",
+                "<p>What it does</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>\n<p>Title Case</p>\n<p>Space before and after \"+\"</p>\n<p>Related commands/pairs can be in the same row.</p>\n<p>See below for examples.</p>",
+                "<p>Use active voice in the third person. If there is a condition, place the condition first.</p>\n<p>Examples:</p>\n<p>Moves the focus to...<br>Navigates to...<br>Selects and deslects...</p>\n<p>If the focus is on X, opens...<br>If the focus is on Y, selects...</p>"
+              ],
+              [
+                "<p><strong>Tab</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Shift + Tab</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Enter/Return </strong>or<strong> Spacebar</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Up Arrow<br>Down Arrow</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr.<br>Lorem ipsum dolor sit amet, consetetur sadipscing elitr.</p>"
+              ],
+              [
+                "<p><strong>Ctrl + A</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Ctrl + Alt + F8</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>Ctrl + C </strong>or<strong> Ctrl + Insert</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ]
+            ],
+            "id": "s32b0"
+          }
+        ],
+        "titleLevel": "h4",
+        "id": "s32"
+      },
+      {
+        "title": "Keyboard navigation subgroup 1",
+        "blocks": [
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Key combination</p>",
+                "<p>What it does</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ]
+            ],
+            "id": "s33b0"
+          }
+        ],
+        "titleLevel": "h4",
+        "id": "s33"
+      },
+      {
+        "title": "Keyboard navigation subgroup 2",
+        "blocks": [
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Key combination</p>",
+                "<p>What it does</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ],
+              [
+                "<p><strong>&lt;Key combination&gt;</strong></p>",
+                "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</p>"
+              ]
+            ],
+            "id": "s34b0"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Screen reader support</h3><p>For details on screen reader support and Accessible Rich Internet Applications (ARIA), see the <a href=\"https://ui5.sap.com/#/topic/33fae3482358438e93daea5232527093\">UI5 Screen Reader Support</a> and <a href=\"https://www.w3.org/TR/wai-aria-1.2/\">WAI-ARIA Authoring</a>.</p>",
+            "id": "s34b1"
+          }
+        ],
+        "titleLevel": "h4",
+        "id": "s34"
+      },
+      {
+        "title": "Content",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>This section outlines the guidelines for crafting effective and consistent content within button components, ensuring clarity, accessibility, and a seamless user experience.</p>",
+            "id": "s35b0"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Text</h3>\n<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s35b1"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Truncation</h3>\n<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "s35b2"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Localization</h3><p>The calendar supports left-to-right (LTR) and right-to-left (RTL) reading directions. All features are supported in both directions.</p>",
+            "id": "s35b3"
+          },
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;component&gt; – left-to-right languages",
+                  "variant": "large",
+                  "figmaName": "30_Content",
+                  "alt": "",
+                  "id": "s35b4c0b0"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "&lt;component&gt; – right-to-left languages",
+                  "variant": "large",
+                  "figmaName": "31_Content",
+                  "alt": "",
+                  "id": "s35b4c1b0"
+                }
+              ]
+            ],
+            "id": "s35b4"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s35"
+      },
+      {
+        "title": "Component-Specific Section (Optional)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Place any additional sections between the Content section and the Framework Comparison section).</p>\n<p>Only create additional sections for content that doesn't meaningfully fit into one of the standard sections.</p>",
+            "id": "s36b0"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s36"
+      },
+      {
+        "title": "Framework Comparison",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Some behaviors differ between frameworks due to implementation specifics. The table below summarizes the differences between SAPUI5 and SAP Web Components and lists the framework-specific patterns.</p>",
+            "id": "s37b0"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Feature</p>",
+                "<p>SAPUI5</p>",
+                "<p>SAP Web Components</p>"
+              ],
+              [
+                "<p>Description of the feature. For more information, see &lt;link to the relevant section of the page&gt;.</p>",
+                "<p>Available</p>",
+                "<p>Not available</p>"
+              ],
+              [
+                "<p>Description of the feature. For more information, see &lt;link to the relevant section of the page&gt;.</p>",
+                "<p>Available</p>",
+                "<p>Not available</p>"
+              ],
+              [
+                "<p>Description of the feature. For more information, see &lt;link to the relevant section of the page&gt;.</p>",
+                "<p>Available</p>",
+                "<p>Not available</p>"
+              ]
+            ],
+            "id": "s37b1"
+          },
+          {
+            "type": "text",
+            "html": "<p><strong>[internal_only]</strong> To request one of these features for SAP Web Components, submit an InnerSource <a href=\"https://sap.sharepoint.com/sites/204212/SitePages/Request.aspx\">request</a>.<strong>[/internal_only]</strong></p>",
+            "id": "s37b2"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s37"
+      },
+      {
+        "title": "Related Links",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>[internal_only]</p>",
+            "id": "s38b0"
+          },
+          {
+            "type": "columns",
+            "columnCount": 3,
+            "columns": [
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Guidelines",
+                  "id": "s38b1c0b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p><strong>Components</strong></p>\n<p>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;</p>",
+                  "id": "s38b1c0b1"
+                }
+              ],
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Implementation",
+                  "id": "s38b1c1b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p><strong>SAPUI5</strong>&lt;Link to SAPUI5 Sample&gt; (samples)<br>&lt;Link to SAPUI5 API&gt; (API reference)</p>\n<p><strong>SAP Web Components</strong><br>&lt;Link to Web Component Documentation&gt;<br>&lt;Link to Web Component Documentation&gt;</p>",
+                  "id": "s38b1c1b1"
+                }
+              ],
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Specifications",
+                  "id": "s38b1c2b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p>&lt;Link to visual design spec&gt;<br>(visual design)</p>",
+                  "id": "s38b1c2b1"
+                },
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "SAP Web UI Kit",
+                  "id": "s38b1c2b2"
+                },
+                {
+                  "type": "text",
+                  "html": "<p>&lt;Link to Component in Figma UI Kit&gt; (Figma)</p>",
+                  "id": "s38b1c2b3"
+                }
+              ]
+            ],
+            "id": "s38b1"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/internal_only]</p>",
+            "id": "s38b2"
+          },
+          {
+            "type": "text",
+            "html": "<p>[external_only]</p>",
+            "id": "s38b3"
+          },
+          {
+            "type": "columns",
+            "columnCount": 3,
+            "columns": [
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Guidelines",
+                  "id": "s38b4c0b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p><strong>Components</strong></p>\n<p>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;<br>&lt;Link to Component Guideline&gt;</p>",
+                  "id": "s38b4c0b1"
+                }
+              ],
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "Implementation",
+                  "id": "s38b4c1b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p><strong>SAPUI5</strong>&lt;Link to SAPUI5 Sample&gt; (samples)<br>&lt;Link to SAPUI5 API&gt; (API reference)</p>\n<p><strong>SAP Web Components</strong><br>&lt;Link to Web Component Documentation&gt;<br>&lt;Link to Web Component Documentation&gt;</p>",
+                  "id": "s38b4c1b1"
+                }
+              ],
+              [
+                {
+                  "type": "title",
+                  "level": 4,
+                  "text": "UI Kit (Figma)",
+                  "id": "s38b4c2b0"
+                },
+                {
+                  "type": "text",
+                  "html": "<p><a href=\"https://www.figma.com/community/file/1494295794601744471\">SAP Fiori for Web UI Kit</a> / &lt;Component&gt;</p>",
+                  "id": "s38b4c2b1"
+                }
+              ]
+            ],
+            "id": "s38b4"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/external_only]</p>",
+            "id": "s38b5"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "s38"
+      }
+    ],
+    "pageTitle": "fsdfsddsdfs"
+  }
+}
