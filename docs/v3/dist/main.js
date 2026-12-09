@@ -1969,7 +1969,10 @@ var selKey = "";
 var before = "";
 var imgBust = Date.now();
 function allFindings() {
-  return [...auditModel(model, rules2), ...patternFindings(model)];
+  const all = [...auditModel(model, rules2), ...patternFindings(model)];
+  const building = !!nextStep(model, review.state.skipped ?? []);
+  const WIP = /* @__PURE__ */ new Set(["placeholder", "required-section", "empty-section", "image-alt"]);
+  return building ? all.map((f) => WIP.has(f.rule) && f.severity === "error" ? { ...f, severity: "info" } : f) : all;
 }
 function assignIds(m) {
   const walk = (bs, p) => bs.forEach((b, i) => {
