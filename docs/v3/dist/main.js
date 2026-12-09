@@ -4121,6 +4121,7 @@ function openPicker(t, group = "Next step", focus = "") {
     if (!one) {
       add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat muted", "Pick a layout. You can change it later. Your text and pictures stay."));
     }
+    if (one) add.append(h("span", "v3-addk", "Add"));
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
       c.type = "button";
