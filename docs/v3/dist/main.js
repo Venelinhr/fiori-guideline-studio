@@ -3315,8 +3315,7 @@ function renderBar() {
   else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `${countTitle(openCounts())}. Click to see them.`);
   const c = $("#commit");
   c.disabled = !dirty;
-  c.textContent = dirty ? "Save" : "Saved \u2713";
-  c.classList.toggle("is-saved", !dirty);
+  c.textContent = dirty ? "Save" : "Saved";
   c.title = branch === MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $("#undo").disabled = !undoStack.length || locked();
   $("#redo").disabled = !redoStack.length || locked();
