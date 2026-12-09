@@ -1472,7 +1472,7 @@ var STEPS = [
   {
     id: "types",
     title: "Types",
-    optional: true,
+    optional: false,
     match: /^types/i,
     units: { one: "type" },
     what: "Show the kinds of the component (for example sizes or styles).",
@@ -1488,7 +1488,7 @@ var STEPS = [
   {
     id: "states",
     title: "States",
-    optional: true,
+    optional: false,
     match: /^states/i,
     units: { one: "state" },
     what: "Show the states the component supports.",
@@ -6324,7 +6324,7 @@ function openInfo(stepId, anchor) {
   pop.replaceChildren();
   const x = btn("\u2715", () => pop.hidden = true, "small v3-x");
   x.setAttribute("aria-label", "Close");
-  pop.append(x, h("h3", "", st.title + (st.optional ? " (you can skip it)" : "")), h("p", "", st.what), h("h4", "", "What to add"));
+  pop.append(x, h("h3", "", st.title), h("p", "", st.what), h("h4", "", "What to add"));
   const ul = h("ul", "");
   st.needs.forEach((n) => ul.append(h("li", "", n)));
   pop.append(ul);
@@ -6381,7 +6381,7 @@ function renderGuideTab(p) {
     const b = h("button", "v3-crow");
     b.type = "button";
     const ic = h("span", "v3-ci");
-    ic.innerHTML = x.state === "done" ? svg("check", 14) : x.state === "skipped" ? svg("skip", 14) : String(x.n);
+    ic.innerHTML = x.state === "skipped" ? svg("skip", 14) : String(x.n);
     b.append(ic, h("span", "v3-cn", x.step.title), h("span", "v3-cs", x.state === "done" ? "Added" : x.state === "next" ? "Next" : x.state === "skipped" ? "Skipped" : x.step.optional ? "Optional" : ""));
     b.title = x.step.what;
     b.addEventListener("click", () => {

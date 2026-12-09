@@ -12,8 +12,8 @@ t("12 steps, every variant has its template part", () => {
   assert.equal(STEPS.length, 12);
   for (const s of STEPS) for (const v of s.variants) assert.ok(templateGroup(tpl, v.tpl).length > 0, `${s.id}/${v.id} -> ${v.tpl}`);
 });
-t("optional steps are Types, States, Component-Specific, Framework Comparison", () => {
-  assert.deepEqual(STEPS.filter((s) => s.optional).map((s) => s.id), ["types", "states", "specific", "framework"]);
+t("optional steps are only Component-Specific and Framework Comparison", () => {
+  assert.deepEqual(STEPS.filter((s) => s.optional).map((s) => s.id), ["specific", "framework"]);
 });
 t("blank page: next is Intro, all others later", () => {
   const p = progress({ component: "", source: "figma", sections: [] } as any);
@@ -32,14 +32,15 @@ t("presets: new ids, short title, step id; adding in order walks all 12 steps", 
   assert.equal(nextStep(m), null);
   assert.deepEqual(m.sections.filter((s: any) => stepOfSection(s)).map((s: any) => s.step), STEPS.map((s) => s.id));
 });
-t("skipped step: not next; added later it goes to its own place", () => {
+t("skipped optional step: not next; added later it goes to its own place", () => {
   const m: any = { component: "x", source: "figma", sections: [] };
-  for (const id of ["intro", "when", "anatomy"]) m.sections.splice(insertIndexFor(m, id), 0, ...presetFor(tpl, id, STEPS.find((s) => s.id === id)!.variants[0].id));
-  assert.equal(nextStep(m, ["types"])!.id, "states");
-  for (const id of ["states", "behavior"]) m.sections.splice(insertIndexFor(m, id), 0, ...presetFor(tpl, id, STEPS.find((s) => s.id === id)!.variants[0].id));
-  m.sections.splice(insertIndexFor(m, "types"), 0, ...presetFor(tpl, "types", "big"));
+  const add = (id: string) => m.sections.splice(insertIndexFor(m, id), 0, ...presetFor(tpl, id, STEPS.find((s) => s.id === id)!.variants[0].id));
+  for (const id of ["intro", "when", "anatomy", "types", "states", "behavior", "responsive", "a11y", "content"]) add(id);
+  assert.equal(nextStep(m, ["specific"])!.id, "framework");
+  assert.equal(nextStep({ component: "x", source: "figma", sections: [] } as any, ["intro"])!.id, "intro"); // a required step cannot be skipped
+  add("framework"); add("links"); add("specific");
   const order = m.sections.map((s: any) => s.step).filter(Boolean);
-  assert.deepEqual(order, ["intro", "when", "anatomy", "types", "states", "behavior"]);
+  assert.deepEqual(order, STEPS.map((s) => s.id));
 });
 t("old guidelines without step ids are matched by the heading", () => {
   assert.equal(stepOfSection({ title: "Behavior and Interaction", titleLevel: "h2" })?.id, "behavior");
