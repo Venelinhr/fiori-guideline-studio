@@ -728,12 +728,12 @@ async function commitOnce(branch2, files, message, base) {
   return { branch: branch2, sha: c.sha, changed: true };
 }
 async function findPR(branch2) {
-  const open = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
-  return open[0] ? { number: open[0].number, url: open[0].html_url } : void 0;
+  const open2 = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
+  return open2[0] ? { number: open2[0].number, url: open2[0].html_url } : void 0;
 }
 async function openPR(branch2, title2, body) {
-  const open = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
-  const pr = open[0] ?? await api(`/pulls`, { method: "POST", json: { title: title2, head: branch2, base: MAIN, body } }, true);
+  const open2 = await api(`/pulls?state=open&head=${encodeURIComponent(`${REPO.split("/")[0]}:${branch2}`)}`);
+  const pr = open2[0] ?? await api(`/pulls`, { method: "POST", json: { title: title2, head: branch2, base: MAIN, body } }, true);
   return { number: pr.number, url: pr.html_url };
 }
 async function merge(number) {
@@ -1610,6 +1610,7 @@ function progress(m, skipped = []) {
   });
 }
 var nextStep = (m, skipped = []) => progress(m, skipped).find((p) => p.state === "next")?.step ?? null;
+var doneCount = (m, skipped = []) => progress(m, skipped).filter((p) => p.state === "done" || p.state === "skipped").length;
 function insertIndexFor(m, stepId) {
   const want = stepIndex(stepId);
   const secs = m.sections;
@@ -1869,6 +1870,90 @@ function contentOf(group) {
   return readPieces(group).map((p) => p.k === "head" ? `H:${deco(p.html)}` : p.k === "text" ? `T:${strip(p.html)}` : p.k === "image" ? `I:${p.block.id}|${p.block.file ?? p.block.figmaName ?? ""}|${strip(p.block.caption)}` : `O:${p.block.type}:${JSON.stringify(p.block.rows ?? p.block.html ?? "")}`).filter((x) => x !== "T:");
 }
 
+// studio-v3/autosave.ts
+var AUTOSAVE_MIN = 15;
+function autoSaveDue(s) {
+  if (!s.dirtySince || !s.hasToken || s.busy || !s.canSave) return false;
+  return s.now - s.dirtySince >= s.minutes * 6e4;
+}
+function minutesLeft(dirtySince2, now2, minutes) {
+  return Math.max(1, Math.ceil((dirtySince2 + minutes * 6e4 - now2) / 6e4));
+}
+function unsavedLine(o) {
+  if (!o.hasToken) return "Changes are kept in this browser. Paste your GitHub token to save them to GitHub (also automatic).";
+  const m = minutesLeft(o.dirtySince, o.now, o.minutes);
+  return `Changes not on GitHub yet. Saved by itself in ${m} min, or click Save.`;
+}
+
+// studio-v3/idb.ts
+var DB = "studio-v3-pending";
+var STORE = "img";
+function open() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore(STORE);
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+var done = (tx) => new Promise((res, rej) => {
+  tx.oncomplete = () => res();
+  tx.onerror = () => rej(tx.error);
+  tx.onabort = () => rej(tx.error);
+});
+var imgKey = (slug3, version2, path) => `${slug3}|${version2}|${path}`;
+async function putImg(key, b64) {
+  try {
+    const db = await open();
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put(b64, key);
+    await done(tx);
+    db.close();
+  } catch {
+  }
+}
+async function allImgs(slug3, version2) {
+  try {
+    const db = await open();
+    const prefix = `${slug3}|${version2}|`;
+    const out = await new Promise((resolve, reject) => {
+      const rows = [];
+      const req = db.transaction(STORE).objectStore(STORE).openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return resolve(rows);
+        if (String(c.key).startsWith(prefix)) rows.push({ path: String(c.key).slice(prefix.length), b64: String(c.value) });
+        c.continue();
+      };
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return out;
+  } catch {
+    return [];
+  }
+}
+async function delImgs(slug3, version2) {
+  try {
+    const db = await open();
+    const prefix = `${slug3}|${version2}|`;
+    const tx = db.transaction(STORE, "readwrite");
+    const st = tx.objectStore(STORE);
+    const req = st.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (!c) return;
+      if (String(c.key).startsWith(prefix)) c.delete();
+      c.continue();
+    };
+    await done(tx);
+    db.close();
+  } catch {
+  }
+}
+
 // studio-v3/main.ts
 var $ = (s) => document.querySelector(s);
 var h = (tag, cls = "", text = "") => {
@@ -1896,6 +1981,8 @@ var branch = MAIN;
 var version = "";
 var docRef = {};
 var dirty = false;
+var dirtySince = 0;
+var saving = false;
 var lastCommitUrl = "";
 var finalCheck2 = null;
 var finalTimer = 0;
@@ -2580,26 +2667,26 @@ function editSuggestion(id) {
     ta.style.height = "auto";
     ta.style.height = ta.scrollHeight + 2 + "px";
   };
-  const done = () => refreshField(s.key);
+  const done2 = () => refreshField(s.key);
   const save2 = () => {
     const text = ta.value.trim();
-    if (!text) return done();
+    if (!text) return done2();
     if (text !== toText(s.new, f?.kind ?? "plain")) {
       s.new = f?.kind === "plain" ? text : `<p>${esc3(text)}</p>`;
       s.time = now();
       changed(s.key);
-    } else done();
+    } else done2();
   };
   const meta = h("div", "meta");
   const ok = h("button", "small ok", "Save"), no = h("button", "small", "Cancel");
   ok.addEventListener("click", save2);
-  no.addEventListener("click", done);
+  no.addEventListener("click", done2);
   meta.append(ok, no);
   ta.addEventListener("input", grow);
   ta.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      done();
+      done2();
     } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       save2();
@@ -2633,10 +2720,29 @@ function decide(id, accept) {
 var draftKey = (s = slug2, v = version) => `draft:${s}:${v || "main"}`;
 function save() {
   dirty = true;
+  if (!dirtySince) dirtySince = Date.now();
   store.set(draftKey(), JSON.stringify({ model, review }));
-  $("#saved").textContent = "Changes not saved to GitHub yet";
+  store.set(`${draftKey()}:t`, now());
+  updateSavedHint();
   renderBar();
 }
+var autoMin = () => Number(store.get("v3autosaveMin")) || AUTOSAVE_MIN;
+function updateSavedHint() {
+  if (dirty) $("#saved").textContent = unsavedLine({ hasToken: !!getToken(), dirtySince, now: Date.now(), minutes: autoMin() });
+}
+function setPending(path, v) {
+  pending.set(path, v);
+  void putImg(imgKey(slug2, version, path), v.b64);
+}
+var b64Url = (b64) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+function autoTick() {
+  if (onLanding || !model || !dirty) return;
+  updateSavedHint();
+  if (autoSaveDue({ dirtySince, now: Date.now(), minutes: autoMin(), hasToken: !!getToken(), busy: saving, canSave: !!version && !locked() })) {
+    void commitVersion(`${title()}: auto-saved by ${me()}`).catch(saveFailed);
+  }
+}
+window.setInterval(autoTick, 2e4);
 var stamp = () => (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 var toastTimer = 0;
 function toast(msg, kind, link) {
@@ -2666,6 +2772,7 @@ function commitVersion(message) {
 }
 async function doCommit(message) {
   const target = targetBranch();
+  saving = true;
   toast("Saving to GitHub\u2026", "busy");
   $("#commit").disabled = true;
   $("#commit").textContent = "Saving\u2026";
@@ -2687,7 +2794,11 @@ async function doCommit(message) {
   for (const [p2, v] of pending) recent.set(p2, v.url);
   pending.clear();
   dirty = false;
+  dirtySince = 0;
+  saving = false;
   store.set(draftKey(), "");
+  store.set(`${draftKey()}:t`, "");
+  void delImgs(slug2, version);
   if (newDraft?.slug === slug2) newDraft = null;
   const g = guidelines.find((x) => x.slug === slug2);
   if (g) g.draft = false;
@@ -2706,6 +2817,7 @@ async function doCommit(message) {
   renderBar();
 }
 function saveFailed(e) {
+  saving = false;
   const msg = `Could not save. ${e.message}`;
   toast(msg, "err");
   $("#saved").textContent = msg;
@@ -3526,7 +3638,7 @@ async function upload(id, file) {
   const oldPath = `content/${slug2}/${oldFile}`;
   const oldUrl = pending.get(oldPath) ? "" : `${rawBase(branch)}/${oldPath}`;
   if (oldPath !== path) pending.delete(oldPath);
-  pending.set(path, { b64: toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
+  setPending(path, { b64: toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
   const f = F.get(`${id}:caption`);
   review.history.push({ key: `${id}:caption`, label: "Image", section: f.section, old: oldUrl, new: name, author: me(), time: now(), kind: "image" });
   changed();
@@ -3913,7 +4025,7 @@ async function copyImageFile(from, to) {
   const have = pending.get(from.path);
   const buf = have ? null : await readBinary(from.path, from.ref).catch(() => void 0);
   if (!have && !buf) return;
-  pending.set(p, have ? { ...have } : { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  setPending(p, have ? { ...have } : { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   renderPage();
 }
 function renameImages(b, fromSlug, fromRef) {
@@ -4624,7 +4736,7 @@ function openTextDialog(key) {
   const ttl = h("h3", "", sec ? "Section heading" : isTitle ? "Title" : key === "page:title" ? "Page title" : f.label);
   head.append(ttl);
   if (suggesting()) head.append(h("span", "tmode", "Suggest mode"));
-  const done = () => {
+  const done2 = () => {
     const val = f.kind === "plain" ? (area.textContent ?? "").replace(/\s+/g, " ").trim() : clean(area.innerHTML, f.kind === "inline");
     tdlg.close();
     if (level2 !== level0 && (sec || isTitle)) structChange(`changed a heading to ${level2.toUpperCase()}`, sec ? sec.title : secName(secOf(tblk.id)), sec ? `${sec.id}:section` : `${tblk.id}:block`, () => {
@@ -4633,11 +4745,11 @@ function openTextDialog(key) {
     });
     commit(key, val);
   };
-  head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done, "tbtn primary"));
+  head.append(h("span", "grow"), btn("Cancel", () => tdlg.close(), "tbtn"), btn("Done", done2, "tbtn primary"));
   if (f.kind === "plain") area.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      done();
+      done2();
     }
   });
   tdlg.replaceChildren(head, ...tools.children.length ? [tools] : [], area);
@@ -4715,12 +4827,12 @@ function renderImagePanel(p) {
     pickFor = b.id;
     $("#file").click();
   });
-  const open = h("a", "iopen");
-  open.href = imgSrc(b);
-  open.target = "_blank";
-  open.rel = "noopener";
-  open.innerHTML = `<span>Open in Tab</span>${svg("external", 14)}`;
-  acts.append(rep, open);
+  const open2 = h("a", "iopen");
+  open2.href = imgSrc(b);
+  open2.target = "_blank";
+  open2.rel = "noopener";
+  open2.innerHTML = `<span>Open in Tab</span>${svg("external", 14)}`;
+  acts.append(rep, open2);
   if (!alt.value.trim()) p.append(h("p", "ialert", "This picture has no alt text yet. Write it in the box below."));
   const folder = h("a", "ifolder");
   folder.href = `https://github.com/${REPO}/tree/${encodeURI(branch)}/content/${slug2}/images`;
@@ -4933,6 +5045,43 @@ function logAct(action) {
   else list.unshift(a);
   store.set(histKey(), JSON.stringify(list.slice(0, 60)));
 }
+function localDrafts() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? "";
+      const m = k.match(/^draft:([^:]+):([^:]+)$/);
+      if (!m || m[2] === "main") continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      try {
+        const d = JSON.parse(raw);
+        if (!d?.model?.sections) continue;
+        out.push({ slug: m[1], version: m[2], title: d.model.pageTitle ?? prettyName(m[1]), done: doneCount(d.model, d.review?.state?.skipped ?? []), time: localStorage.getItem(`${k}:t`) ?? "" });
+      } catch {
+      }
+    }
+  } catch {
+  }
+  return out.sort((a, b) => b.time.localeCompare(a.time));
+}
+function addLocalDrafts() {
+  for (const d of localDrafts()) if (!guidelines.some((g) => g.slug === d.slug)) guidelines.push({ slug: d.slug, title: d.title, draft: true });
+}
+async function progressLine(slugX, v) {
+  const d = localDrafts().find((x) => x.slug === slugX && x.version === v);
+  if (d) return `${d.done} of ${TOTAL} steps \xB7 changes kept in this browser, not on GitHub yet${d.time ? ` (${ago(d.time)})` : ""}`;
+  if (!v) return "";
+  try {
+    const r = await fetch(`${rawBase(branchName(v, slugX))}/content/${slugX}/guideline.json`);
+    if (!r.ok) return "";
+    const doc = await r.json();
+    const st = await stateOf(slugX, v);
+    return `${doneCount(doc.model, st.skipped ?? [])} of ${TOTAL} steps \xB7 saved on GitHub`;
+  } catch {
+    return "";
+  }
+}
 var actHref = (a) => a.version ? "#/" + a.version + "/" + a.slug : "#/" + a.slug;
 var actName = (a) => a.title + " \xB7 " + (a.version ? toDisplayVersion(a.version) + " update" : "published");
 function ago(t) {
@@ -5104,11 +5253,35 @@ function showLanding() {
         keep = keep.filter((x) => x !== a);
         continue;
       }
-      if (cont.dataset.mine !== "1") showCont({ title: actName(a), line: `${a.action} \xB7 ${ago(a.time)}`, href: actHref(a) });
+      if (cont.dataset.mine !== "1") {
+        showCont({ title: actName(a), line: `${a.action} \xB7 ${ago(a.time)}`, href: actHref(a) });
+        void progressLine(a.slug, a.version).then((txt) => {
+          const m = cont.querySelector(".ws-cont-t .muted");
+          if (m && txt) m.textContent = `${txt} \xB7 ${a.action} ${ago(a.time)}`;
+        });
+      }
       break;
     }
     if (keep.length !== list.length) store.set(histKey(), JSON.stringify(keep));
   })();
+  {
+    const ds = localDrafts();
+    if (ds.length) {
+      const box2 = h("section", "v3-box v3-unf");
+      box2.append(h("h2", "ws-h", "Unfinished work"), h("p", "muted v3-sub", "Kept in this browser. Open it and go on any time. It is saved to GitHub with Save, or by itself after 15 minutes."));
+      const ul2 = h("ul", "v3-tlist");
+      for (const d of ds.slice(0, 6)) {
+        const li = h("li", "v3-ti");
+        const a = h("a", "");
+        a.href = `#/${d.version}/${d.slug}`;
+        a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tarrow", "\u2192"), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
+        li.append(a);
+        ul2.append(li);
+      }
+      box2.append(ul2);
+      ws.append(box2);
+    }
+  }
   const role0 = roleNow(), isEd = role0 === "editor";
   const feed = h("div", "v3-feed");
   ws.append(feed);
@@ -5135,7 +5308,7 @@ function showLanding() {
     pn.dataset.panel = "new";
     pn.hidden = true;
     panels.append(pv, pn);
-    const open = (id) => {
+    const open2 = (id) => {
       tiles.querySelectorAll(".ws-tile").forEach((t) => {
         const on = t.dataset.panel === id;
         t.classList.toggle("on", on);
@@ -5147,7 +5320,7 @@ function showLanding() {
       const t = e.target.closest(".ws-tile");
       if (!t) return;
       const id = t.classList.contains("on") ? "" : t.dataset.panel;
-      open(id);
+      open2(id);
       if (id === "version") newVersionWizard(pv);
       if (id === "new") newGuidelineWizard(pn);
     });
@@ -5216,8 +5389,8 @@ function showLanding() {
     r.dataset.kind = o.kind;
     r.dataset.mine = o.mine ? "1" : "";
     r.dataset.stage = o.stage;
-    const done = o.stage === "approved" || o.stage === "uploaded";
-    const stat = h("span", "ws-stat " + (done ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
+    const done2 = o.stage === "approved" || o.stage === "uploaded";
+    const stat = h("span", "ws-stat " + (done2 ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
     const ver = h("a", "ws-ver", o.label);
     ver.href = o.href;
     ver.title = o.mine ? "Continue" : "Open";
@@ -5487,10 +5660,10 @@ function askCheck(reason) {
   return new Promise((resolve) => {
     const d = $("#gate");
     d.replaceChildren();
-    let done = false;
+    let done2 = false;
     const end = (ok) => {
-      if (done) return;
-      done = true;
+      if (done2) return;
+      done2 = true;
       if (d.open) d.close();
       resolve(ok);
     };
@@ -5549,8 +5722,8 @@ function applyAiFix(f) {
   jump(pick.key);
 }
 function applyAllAi() {
-  const done = new Set(review.state.aiDone ?? []);
-  const todo = (aiReport?.findings ?? []).filter((f) => !done.has(aiKey(f)));
+  const done2 = new Set(review.state.aiDone ?? []);
+  const todo = (aiReport?.findings ?? []).filter((f) => !done2.has(aiKey(f)));
   let applied = 0, skipped = 0;
   for (const f of todo) {
     const before2 = review.state.aiDone?.length ?? 0;
@@ -5579,7 +5752,7 @@ function dismissAi(f) {
 }
 function renderAi(p) {
   const box = h("div", "ai-box");
-  const done = new Set(review.state.aiDone ?? []);
+  const done2 = new Set(review.state.aiDone ?? []);
   if (aiState.phase === "running") box.append(h("p", "", "\u23F3 AI check (Claude) is running. About a minute."));
   if (aiState.phase === "failed") {
     box.append(h("p", "", `\u26A0 AI check: ${aiState.msg}`));
@@ -5591,8 +5764,8 @@ function renderAi(p) {
       box.append(a);
     }
   }
-  const open = aiReport ? aiReport.findings.filter((f) => !done.has(aiKey(f))) : [];
-  if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) \xB7 ${when(aiReport.time)} \xB7 ${aiReport.errors} errors, ${aiReport.hints} hints \xB7 ${open.length} still open`));
+  const open2 = aiReport ? aiReport.findings.filter((f) => !done2.has(aiKey(f))) : [];
+  if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) \xB7 ${when(aiReport.time)} \xB7 ${aiReport.errors} errors, ${aiReport.hints} hints \xB7 ${open2.length} still open`));
   const running = aiState.phase === "running";
   const go = btn(aiReport ? "Run AI check again" : "Run AI check", () => {
     void startAiCheck2();
@@ -5606,13 +5779,13 @@ function renderAi(p) {
   if (aiReport) {
     const all = h("div", "row ai-all");
     all.append(
-      btn(open.length ? `Apply all ${open.length} fixes` : "Apply all fixes", () => applyAllAi(), "small primary"),
+      btn(open2.length ? `Apply all ${open2.length} fixes` : "Apply all fixes", () => applyAllAi(), "small primary"),
       btn("Dismiss AI check", () => dismissAiCheck(), "small")
     );
-    if (!open.length) all.firstChild.disabled = true;
+    if (!open2.length) all.firstChild.disabled = true;
     p.append(all);
   }
-  for (const f of open) {
+  for (const f of open2) {
     const c = card([h("span", `sev ${f.severity === "error" ? "error" : "warning"}`, f.severity === "error" ? "AI error" : "AI hint"), f.where], document.createTextNode(`${f.problem}
 Now: ${f.original}
 Fix: ${f.fix}`), aiKeyOf(f));
@@ -5731,7 +5904,7 @@ async function load(s, v = "", allowStart = false, from = "") {
     showMissing(s, v, pub);
     return;
   }
-  if (draftNew) for (const [p, buf] of draftNew.images) pending.set(`content/${s}/${p}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  if (draftNew) for (const [p, buf] of draftNew.images) setPending(`content/${s}/${p}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   docRef = doc;
   model = doc.model;
   baseline = mainDoc?.model ?? null;
@@ -5759,10 +5932,12 @@ async function load(s, v = "", allowStart = false, from = "") {
       model = d.model;
       review = d.review;
       dirty = true;
-      note = "Unsaved draft from this browser restored";
+      note = "Your last unsaved work from this browser is back";
     } catch {
     }
+    for (const r of await allImgs(s, v)) if (!pending.has(r.path)) pending.set(r.path, { b64: r.b64, url: b64Url(r.b64) });
   } else dirty = fresh2;
+  dirtySince = dirty ? Date.parse(store.get(`${draftKey(s, v)}:t`)) || Date.now() : 0;
   assignIds(model);
   if (baseline) assignIds(baseline);
   F = collect(model);
@@ -5875,6 +6050,7 @@ async function load(s, v = "", allowStart = false, from = "") {
   $("#name").value = shownName(role);
   void autoRole();
   await addBranchGuidelines();
+  addLocalDrafts();
   route();
   document.body.classList.add("loaded");
   registerStudioTools({
@@ -5945,7 +6121,7 @@ async function loadImages(list) {
       phCache.set(key, p);
     }
     const buf = await p;
-    if (buf) pending.set(`content/${slug2}/${imageFile(b)}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+    if (buf) setPending(`content/${slug2}/${imageFile(b)}`, { b64: toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   }
   if (list.length) renderPage();
 }
@@ -6236,13 +6412,13 @@ function fillGuide(g) {
   if (!model) return;
   g.replaceChildren();
   const pr = prog();
-  const done = pr.filter((p) => p.state === "done" || p.state === "skipped").length;
+  const done2 = pr.filter((p) => p.state === "done" || p.state === "skipped").length;
   const nx = pr.find((p) => p.state === "next");
   const left = h("div", "v3-gl"), right = h("div", "v3-gr");
   const at = isWriter() ? void 0 : stepAtSel();
   const cur = at ?? nx?.step;
   const head = h("div", "v3-gh");
-  head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar(cur?.id));
+  head.append(h("span", "v3-count", `${done2} of ${TOTAL} steps`), stepBar(cur?.id));
   left.append(head);
   const line = h("p", "v3-line");
   if (isWriter()) {
@@ -6434,8 +6610,8 @@ function renderGuideTab(p) {
     return;
   }
   const pr = prog();
-  const done = pr.filter((x) => x.state === "done" || x.state === "skipped").length;
-  p.append(h("h3", "v3-h", "Your guideline"), h("p", "muted", `${done} of ${TOTAL} steps done. A guideline has these sections, in this order.`));
+  const done2 = pr.filter((x) => x.state === "done" || x.state === "skipped").length;
+  p.append(h("h3", "v3-h", "Your guideline"), h("p", "muted", `${done2} of ${TOTAL} steps done. A guideline has these sections, in this order.`));
   const ol = h("ol", "v3-check");
   for (const x of pr) {
     const li = h("li", x.state);

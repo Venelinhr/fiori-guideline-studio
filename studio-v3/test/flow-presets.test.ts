@@ -121,3 +121,16 @@ t("add another part with the template: sample text and a placeholder picture, no
   assert.equal(unitNames(more2, "type").length, unitNames(types, "type").length + 1);
   assert.ok(/Lorem|placeholder/i.test(JSON.stringify(more2[0].blocks.slice(-3))));
 });
+import { autoSaveDue, minutesLeft, unsavedLine } from "../autosave";
+t("auto-save: due after 15 minutes of unsaved changes, only with a token and when a save is possible", () => {
+  const base = { dirtySince: 1000, minutes: 15, hasToken: true, busy: false, canSave: true };
+  assert.equal(autoSaveDue({ ...base, now: 1000 + 14 * 60000 }), false);
+  assert.equal(autoSaveDue({ ...base, now: 1000 + 15 * 60000 }), true);
+  assert.equal(autoSaveDue({ ...base, now: 1000 + 20 * 60000, hasToken: false }), false);
+  assert.equal(autoSaveDue({ ...base, now: 1000 + 20 * 60000, busy: true }), false);
+  assert.equal(autoSaveDue({ ...base, now: 1000 + 20 * 60000, canSave: false }), false);
+  assert.equal(autoSaveDue({ ...base, dirtySince: 0, now: 99999999 }), false);
+  assert.equal(minutesLeft(0, 5 * 60000, 15), 10); assert.equal(minutesLeft(0, 15 * 60000 - 1, 15), 1);
+  assert.match(unsavedLine({ hasToken: true, dirtySince: 0, now: 5 * 60000, minutes: 15 }), /in 10 min/);
+  assert.match(unsavedLine({ hasToken: false, dirtySince: 0, now: 0, minutes: 15 }), /token/);
+});

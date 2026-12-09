@@ -13,6 +13,8 @@ import { patternFindings } from "../checks/rules";
 import { registerStudioTools } from "./webmcp";
 import * as FL from "./flow";
 import * as P from "./presets";
+import * as AS from "./autosave";
+import * as IDB from "./idb";
 
 type Kind = "html" | "inline" | "plain";
 interface Field { key: string; kind: Kind; label: string; section: string; where: string; get(): string; set(v: string): void }
@@ -31,7 +33,7 @@ const when = (t: string) => new Date(t).toLocaleString([], { day: "numeric", mon
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // Where this update lives on GitHub. "main" until the first save creates update/<slug>.
-let branch = gh.MAIN, version = "", docRef: any = {}, dirty = false;
+let branch = gh.MAIN, version = "", docRef: any = {}, dirty = false, dirtySince = 0, saving = false;
 // Link to the last saved change on this branch. It is kept after a reload.
 let lastCommitUrl = "";
 // Result of the final check (rules and writing patterns) that GitHub runs after the editor approves.
@@ -449,10 +451,24 @@ function decide(id: string, accept: boolean) {
 // One unsaved draft per guideline AND version, so a draft of 1.157 never opens in 1.158.
 const draftKey = (s = slug, v = version) => `draft:${s}:${v || "main"}`;
 function save() {
-  dirty = true; store.set(draftKey(), JSON.stringify({ model, review }));
-  $("#saved").textContent = "Changes not saved to GitHub yet";
-  renderBar();
+  dirty = true; if (!dirtySince) dirtySince = Date.now();
+  store.set(draftKey(), JSON.stringify({ model, review })); store.set(`${draftKey()}:t`, now());
+  updateSavedHint(); renderBar();
 }
+// v3: nothing is lost. Every change is kept in this browser at once (text, pictures). It goes to GitHub with Save, or by itself after 15 minutes.
+const autoMin = () => Number(store.get("v3autosaveMin")) || AS.AUTOSAVE_MIN;
+function updateSavedHint() { if (dirty) $("#saved").textContent = AS.unsavedLine({ hasToken: !!gh.getToken(), dirtySince, now: Date.now(), minutes: autoMin() }); }
+/** A picture that is not on GitHub yet: in memory for the commit, and kept in this browser (IndexedDB) for a restart. */
+function setPending(path: string, v: { b64: string; url: string }) { pending.set(path, v); void IDB.putImg(IDB.imgKey(slug, version, path), v.b64); }
+const b64Url = (b64: string) => URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: "image/png" }));
+function autoTick() {
+  if (onLanding || !model || !dirty) return;
+  updateSavedHint();
+  if (AS.autoSaveDue({ dirtySince, now: Date.now(), minutes: autoMin(), hasToken: !!gh.getToken(), busy: saving, canSave: !!version && !locked() })) {
+    void commitVersion(`${title()}: auto-saved by ${me()}`).catch(saveFailed);
+  }
+}
+window.setInterval(autoTick, 20000);
 const stamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 // One commit on update/<slug> with the text, the Markdown, the review files and new pictures.
 // A message box that is easy to see, above the work bar. kind: busy | ok | err.
@@ -474,6 +490,7 @@ function commitVersion(message: string): Promise<void> {
 }
 async function doCommit(message: string): Promise<void> {
   const target = targetBranch(); // stops here, with a clear message, when no version is set
+  saving = true;
   toast("Saving to GitHub…", "busy");
   $<HTMLButtonElement>("#commit").disabled = true; $("#commit").textContent = "Saving…";
   docRef.model = model;
@@ -491,7 +508,7 @@ async function doCommit(message: string): Promise<void> {
   // A new guideline is added to the list of guidelines. It reaches main with the editor's Approve.
   if (mainIndex.length && !mainIndex.some((g) => g.slug === slug)) files.push({ path: "content/index.json", content: JSON.stringify([...mainIndex, { slug, title: title() }], null, 2) + "\n" });
   const r = await gh.commitFiles(target, files, message, baseRef);
-  branch = r.branch; baseRef = gh.MAIN; for (const [p2, v] of pending) recent.set(p2, v.url); pending.clear(); dirty = false; store.set(draftKey(), "");
+  branch = r.branch; baseRef = gh.MAIN; for (const [p2, v] of pending) recent.set(p2, v.url); pending.clear(); dirty = false; dirtySince = 0; saving = false; store.set(draftKey(), ""); store.set(`${draftKey()}:t`, ""); void IDB.delImgs(slug, version);
   if (newDraft?.slug === slug) newDraft = null;
   const g = guidelines.find((x) => x.slug === slug); if (g) g.draft = false;
   imgBust = Date.now(); logAct("saved");
@@ -504,7 +521,7 @@ async function doCommit(message: string): Promise<void> {
   renderBar();
 }
 // Shows a failed save in the message box, and sets the button back so it can be tried again.
-function saveFailed(e: unknown) { const msg = `Could not save. ${(e as Error).message}`; toast(msg, "err"); $("#saved").textContent = msg; renderBar(); }
+function saveFailed(e: unknown) { saving = false; const msg = `Could not save. ${(e as Error).message}`; toast(msg, "err"); $("#saved").textContent = msg; renderBar(); }
 
 // ---------- one-click fixes (safe ones only) ----------
 function fixOf(f: Finding): ((v: string, kind: Kind) => string) | null {
@@ -981,7 +998,7 @@ async function upload(id: string, file: File | undefined) {
   const oldPath = `content/${slug}/${oldFile}`;
   const oldUrl = pending.get(oldPath) ? "" : `${gh.rawBase(branch)}/${oldPath}`;
   if (oldPath !== path) pending.delete(oldPath); // a picture uploaded before and not saved yet is not needed any more
-  pending.set(path, { b64: gh.toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
+  setPending(path, { b64: gh.toBase64(await file.arrayBuffer()), url: URL.createObjectURL(file) });
   const f = F.get(`${id}:caption`)!; review.history.push({ key: `${id}:caption`, label: "Image", section: f.section, old: oldUrl, new: name, author: me(), time: now(), kind: "image" });
   changed();
 }
@@ -1208,7 +1225,7 @@ async function copyImageFile(from: { path: string; ref: string }, to: any) {
   const have = pending.get(from.path);
   const buf = have ? null : await gh.readBinary(from.path, from.ref).catch(() => undefined);
   if (!have && !buf) return;
-  pending.set(p, have ? { ...have } : { b64: gh.toBase64(buf!), url: URL.createObjectURL(new Blob([buf!], { type: "image/png" })) });
+  setPending(p, have ? { ...have } : { b64: gh.toBase64(buf!), url: URL.createObjectURL(new Blob([buf!], { type: "image/png" })) });
   renderPage();
 }
 function renameImages(b: any, fromSlug: string, fromRef: string) {
@@ -1751,6 +1768,32 @@ function logAct(action: string) {
   if (last && last.slug === a.slug && last.version === a.version && last.action === a.action && Date.parse(a.time) - Date.parse(last.time) < 300000) list[0] = a; else list.unshift(a);
   store.set(histKey(), JSON.stringify(list.slice(0, 60)));
 }
+// v3: work that is only in this browser (not on GitHub yet), and how far it is.
+interface LocalDraft { slug: string; version: string; title: string; done: number; time: string }
+function localDrafts(): LocalDraft[] {
+  const out: LocalDraft[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) ?? ""; const m = k.match(/^draft:([^:]+):([^:]+)$/); if (!m || m[2] === "main") continue;
+      const raw = localStorage.getItem(k); if (!raw) continue;
+      try { const d = JSON.parse(raw); if (!d?.model?.sections) continue; out.push({ slug: m[1], version: m[2], title: d.model.pageTitle ?? prettyName(m[1]), done: FL.doneCount(d.model, d.review?.state?.skipped ?? []), time: localStorage.getItem(`${k}:t`) ?? "" }); } catch { /* bad draft */ }
+    }
+  } catch { /* storage blocked */ }
+  return out.sort((a, b) => b.time.localeCompare(a.time));
+}
+/** Guidelines that exist only in this browser are in the list, so the start screen finds them after a restart. */
+function addLocalDrafts() { for (const d of localDrafts()) if (!guidelines.some((g) => g.slug === d.slug)) guidelines.push({ slug: d.slug, title: d.title, draft: true }); }
+/** "5 of 12 steps · changes kept in this browser (not on GitHub yet)" or "... · saved on GitHub". */
+async function progressLine(slugX: string, v: string): Promise<string> {
+  const d = localDrafts().find((x) => x.slug === slugX && x.version === v);
+  if (d) return `${d.done} of ${TOTAL} steps · changes kept in this browser, not on GitHub yet${d.time ? ` (${ago(d.time)})` : ""}`;
+  if (!v) return "";
+  try {
+    const r = await fetch(`${gh.rawBase(gh.branchName(v, slugX))}/content/${slugX}/guideline.json`); if (!r.ok) return "";
+    const doc = await r.json(); const st = await stateOf(slugX, v);
+    return `${FL.doneCount(doc.model, st.skipped ?? [])} of ${TOTAL} steps · saved on GitHub`;
+  } catch { return ""; }
+}
 const actHref = (a: Act) => (a.version ? "#/" + a.version + "/" + a.slug : "#/" + a.slug);
 const actName = (a: Act) => a.title + " · " + (a.version ? toDisplayVersion(a.version) + " update" : "published");
 function ago(t: string): string {
@@ -1878,12 +1921,28 @@ function showLanding() {
     for (const a of list) {
       const exists = !guidelines.some((g) => g.slug === a.slug) ? false : a.version ? ((await versionsOf(a.slug)).includes(a.version) || !!store.get(draftKey(a.slug, a.version))) : true;
       if (!exists) { keep = keep.filter((x) => x !== a); continue; }
-      if (cont.dataset.mine !== "1") showCont({ title: actName(a), line: `${a.action} · ${ago(a.time)}`, href: actHref(a) });
+      if (cont.dataset.mine !== "1") {
+        showCont({ title: actName(a), line: `${a.action} · ${ago(a.time)}`, href: actHref(a) });
+        // v3: how far it is, and where the latest work is (GitHub or only this browser).
+        void progressLine(a.slug, a.version).then((txt) => { const m = cont.querySelector<HTMLElement>(".ws-cont-t .muted"); if (m && txt) m.textContent = `${txt} · ${a.action} ${ago(a.time)}`; });
+      }
       break;
     }
     if (keep.length !== list.length) store.set(histKey(), JSON.stringify(keep));
   })();
 
+  // v3: work that is only in this browser. Open it and continue; Save puts it on GitHub.
+  { const ds = localDrafts();
+    if (ds.length) {
+      const box = h("section", "v3-box v3-unf"); box.append(h("h2", "ws-h", "Unfinished work"), h("p", "muted v3-sub", "Kept in this browser. Open it and go on any time. It is saved to GitHub with Save, or by itself after 15 minutes."));
+      const ul = h("ul", "v3-tlist");
+      for (const d of ds.slice(0, 6)) {
+        const li = h("li", "v3-ti"); const a = h("a", "") as HTMLAnchorElement; a.href = `#/${d.version}/${d.slug}`;
+        a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tarrow", "→"), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` · ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
+        li.append(a); ul.append(li);
+      }
+      box.append(ul); ws.append(box);
+    } }
   // v3: what changed since your last visit, and the latest suggestions and edits. Filled while the versions are read.
   const role0 = roleNow(), isEd = role0 === "editor";
   const feed = h("div", "v3-feed"); ws.append(feed);
@@ -2289,7 +2348,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   if (!doc) { showUnknown(s, v); return; }
   const pubD = mainDoc ? publishedVersion(mainDoc) : "", pub = pubD ? toBranchVersion(pubD) : "";
   if (fresh && !draftNew && !allowStart && !local && v !== pub) { showMissing(s, v, pub); return; }
-  if (draftNew) for (const [p, buf] of draftNew.images) pending.set(`content/${s}/${p}`, { b64: gh.toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+  if (draftNew) for (const [p, buf] of draftNew.images) setPending(`content/${s}/${p}`, { b64: gh.toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   docRef = doc; model = doc.model;
   baseline = mainDoc?.model ?? null;
   // A new version starts with an empty review: no old status, sign-offs, suggestions or history.
@@ -2307,8 +2366,13 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   const draft = store.get(draftKey(s, v));
   let note = fresh ? `New ${draftNew || !mainDoc ? "guideline" : "version"} ${toDisplayVersion(v)}: not on GitHub yet. Save creates ${gh.branchName(v, s)}.`
     : !v ? "Published version. To change it, click the version chip and choose New version." : `Open update: ${branch}`;
-  if (draft) { try { const d = JSON.parse(draft); model = d.model; review = d.review; dirty = true; note = "Unsaved draft from this browser restored"; } catch { /* bad draft: ignore */ } }
+  if (draft) {
+    try { const d = JSON.parse(draft); model = d.model; review = d.review; dirty = true; note = "Your last unsaved work from this browser is back"; } catch { /* bad draft: ignore */ }
+    // The pictures that were not saved yet come back too.
+    for (const r of await IDB.allImgs(s, v)) if (!pending.has(r.path)) pending.set(r.path, { b64: r.b64, url: b64Url(r.b64) });
+  }
   else dirty = fresh; // a version that is not on GitHub yet can be saved at once
+  dirtySince = dirty ? Date.parse(store.get(`${draftKey(s, v)}:t`)) || Date.now() : 0;
   assignIds(model); if (baseline) assignIds(baseline);
   F = collect(model); findings = allFindings();
   undoStack = []; redoStack = []; lastSnap = snap();
@@ -2349,6 +2413,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   const role = store.get("role") || "designer"; $<HTMLSelectElement>("#role").value = role; syncRoleChip(); $<HTMLInputElement>("#suggest").checked = role === "writer"; $<HTMLInputElement>("#name").value = shownName(role);
   void autoRole();
   await addBranchGuidelines(); // new guidelines that exist only on a version branch
+  addLocalDrafts(); // and the ones that exist only in this browser (not on GitHub yet)
   // The bare address opens the start screen. An address with a guideline opens it.
   route();
   // Shown only now: the page and its "On this page" list are ready.
@@ -2398,7 +2463,7 @@ function prepImages(sections: any[]): { b: any; key: string }[] {
 async function loadImages(list: { b: any; key: string }[]) {
   for (const { b, key } of list) {
     let p = phCache.get(key); if (!p) { p = fetch(`../templates/images/${key}.png`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); phCache.set(key, p); }
-    const buf = await p; if (buf) pending.set(`content/${slug}/${imageFile(b)}`, { b64: gh.toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
+    const buf = await p; if (buf) setPending(`content/${slug}/${imageFile(b)}`, { b64: gh.toBase64(buf), url: URL.createObjectURL(new Blob([buf], { type: "image/png" })) });
   }
   if (list.length) renderPage();
 }
