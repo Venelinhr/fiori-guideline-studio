@@ -270,3 +270,15 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 
 /* "Add" above the next card, as its own small label */
 .picker .v3-addk { display: block; margin: 0 0 6px; font: 700 12px/16px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--grey8); }
+
+/* + list: calmer sizes and spacing, also for steps with several layouts */
+.picker .plist { padding: 20px 28px 24px; }
+.picker .v3-psec.v3-phead { padding: 0; }
+.picker .v3-addk { margin: 0 0 8px; }
+.picker .v3-ph3 { margin: 0 0 4px; font: 600 20px/26px var(--font); color: #000; }
+.picker .v3-pwhat { margin: 0 0 6px; font-size: 14px; line-height: 20px; color: var(--grey9); }
+.picker .v3-phint2 { margin: 0 0 18px; font-size: 13px; line-height: 18px; color: var(--grey8); }
+.picker button.v3-vcard { margin: 0 0 8px; padding: 12px 16px; border-radius: 10px; }
+.picker .v3-vt strong { font: 600 16px/22px var(--font); }
+.picker .v3-vt .v3-vwhat { font-size: 14px; line-height: 20px; }
+.picker .v3-vt .phint { font-size: 13px; line-height: 18px; }
