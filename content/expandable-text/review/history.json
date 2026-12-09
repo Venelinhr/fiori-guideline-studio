@@ -49,5 +49,25 @@
     "time": "2026-12-08T11:40:29.378Z",
     "kind": "suggestion",
     "acceptedBy": "Veni"
+  },
+  {
+    "key": "6v320kmx:section",
+    "label": "Structure",
+    "section": "New sub-section",
+    "old": "",
+    "new": "added Sub-heading (H3)",
+    "author": "Krisi",
+    "time": "2026-12-08T11:47:30.204Z",
+    "kind": "structure"
+  },
+  {
+    "key": "6v320kmx:section",
+    "label": "Structure",
+    "section": "New sub-section",
+    "old": "",
+    "new": "deleted the section \"New sub-section\"",
+    "author": "Krisi",
+    "time": "2026-12-08T11:47:49.569Z",
+    "kind": "structure"
   }
 ]
