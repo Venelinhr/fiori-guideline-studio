@@ -223,3 +223,8 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 
 /* The guide line uses the same light blue as Top Tips */
 .v3-next { background: #ebf8ff; }
+
+/* A selected section is one framed block: heading, parts and sub-sections (the frame is drawn around all of them) */
+.v3-selframe { position: fixed; z-index: 14; pointer-events: none; border: 2px solid #4e7cf5; border-radius: 10px; }
+.v3-selframe[hidden] { display: none; }
+#content [data-sid].selected { outline: 0 !important; box-shadow: none !important; }
