@@ -289,3 +289,6 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .picker .v3-pwhat, .picker .v3-pwhat.v3-phint2 { font: 14px/20px var(--font); color: var(--grey9); }
 .picker .v3-pwhat { margin: 0 0 6px; }
 .picker .v3-pwhat.v3-phint2 { margin: 0 0 18px; }
+
+/* v3: no red or amber lines on the page. The problems are listed in the Checks tab (click one to go to the text). */
+#content [data-key].flag-error, #content [data-key].flag-warning, body #content [data-key].flag-error:hover { box-shadow: none !important; outline: 0; }
