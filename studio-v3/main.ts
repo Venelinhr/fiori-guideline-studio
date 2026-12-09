@@ -614,17 +614,16 @@ function renderSide() {
     const s0 = h("div", "sum"); s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Wording proposed by the UX writer. The designer accepts or rejects it.")); p.append(s0);
     for (const sg of opens()) { const f = F.get(sg.key); const c = card([h("strong", "", sg.label), sg.section, `· ${sg.author}`, `· ${when(sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key); const r = h("div", "row"); const role = $<HTMLSelectElement>("#role").value; if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small ok"), btn("Reject", () => decide(sg.id, false))); if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small")); c.append(r); p.append(c); }
     if (opens().length > 1 && $<HTMLSelectElement>("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
+    // v3: every change by the other people of the task, newest first. Click one to go to the place.
+    const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
+    {
+      p.append(h("h5", "", `Changes by others · ${others.length}`));
+      if (!others.length) p.append(h("p", "muted", "Nobody else changed this version yet."));
+      for (const x of others) { const f = F.get(x.key); const body = x.kind === "structure" ? document.createTextNode(x.new) : x.kind === "image" ? document.createTextNode("A picture was replaced.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain")); const isNew = !!sinceFor().time && x.time > sinceFor().time; const c = card([h("strong", "", x.author), `· ${when(x.time)}`, `· ${x.section}`, x.kind === "structure" ? "" : `· ${x.label}`, isNew ? h("span", "v3-tnew", "New") : ""], body, f ? x.key : undefined); if (isNew) c.classList.add("v3-isnew"); p.append(c); }
+    }
     p.append(h("h5", "", "Decided"));
     const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
     if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
-    // v3: every change by the other people of the task, newest first. Click one to go to the place.
-    const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
-    queueMicrotask(() => {
-      if (tab !== "history") return;
-      p.append(h("h5", "", `Changes by others · ${others.length}`));
-      if (!others.length) p.append(h("p", "muted", "Nobody else changed this version yet."));
-      for (const x of others) { const f = F.get(x.key); const body = x.kind === "structure" ? document.createTextNode(x.new) : x.kind === "image" ? document.createTextNode("A picture was replaced.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain")); p.append(card([h("strong", "", x.author), `· ${when(x.time)}`, `· ${x.section}`, x.kind === "structure" ? "" : `· ${x.label}`], body, f ? x.key : undefined)); }
-    });
     for (const sg of dec) { const f = F.get(sg.key); p.append(card([h("strong", "", sg.label), sg.section, `· ${sg.status} by ${sg.by ?? "?"}`, `· ${when(sg.byTime ?? sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key)); }
   }
   if (tab === "guide") renderGuideTab(p);
@@ -1947,7 +1946,7 @@ function showLanding() {
     if (!touched && fb.get("mine")!.textContent !== "My tasks · 0") filter = "mine"; apply();
     const offline = await gh.listBranches().then(() => false).catch(() => true);
     if (offline) sinceBox.replaceChildren(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again."));
-    else if (isEd) renderFeed(sinceBox, editsBox, isEd);
+    else if (isEd) renderSinceTasks(sinceBox);
     else renderTaskPreview(sinceBox);
     if (!isEd && !ul.querySelector('.ws-vrow[data-mine="1"]')) { const e = h("li", "v3-empty"); e.append(h("strong", "", "No task for you now."), h("span", "muted", " The editor gives you the next task. You get an email when it comes.")); ul.append(e); }
   })();
@@ -2285,7 +2284,11 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   changesOn = false; chgIdx = 0;
   { const j = store.get("v3jump"); if (j) { store.set("v3jump", ""); setTimeout(() => { const el = chgEl(j); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hl"); } }, 600); } }
   setTimeout(() => startTour(), 800);
-  { const t = store.get("v3tab"); if (t) { store.set("v3tab", ""); tab = t; document.body.classList.add("drawer-open"); renderSide(); } }
+  // Opened from the start screen: the Suggestions tab, and the new changes marked on the page (first one in view).
+  sinceOverride = store.get("v3since"); store.set("v3since", "");
+  { const t = store.get("v3tab"); if (t) { store.set("v3tab", ""); tab = t; document.body.classList.add("drawer-open"); }
+    if (t && othersChanges().length) { changesOn = true; renderPage(); setTimeout(() => goChange(othersChanges().length - 1), 400); } else if (t) renderPage();
+    if (t) renderSide(); }
   if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
 }
 (async () => {
@@ -2717,10 +2720,11 @@ function startTour(force = false) {
 
 // ---------- v3: what the others changed, and where ----------
 // "Since" = your last hand-off of this version (Assign / Send), else your last visit of it.
-let changesOn = false, chgIdx = 0, bannerHidden = "";
+let changesOn = false, chgIdx = 0, bannerHidden = "", sinceOverride = "";
 interface Chg { key: string; who: string; time: string; what: string; label: string; section: string; old: string; new: string; sug: boolean }
 const seenKey = () => `v3seenv:${ghLogin || "guest"}:${slug}:${version}`;
 function sinceFor(): { time: string; why: string } {
+  if (sinceOverride) return { time: sinceOverride, why: `since your last visit on ${when(sinceOverride)}` };
   const mine = (review.state.signoffs ?? []).filter((x) => x.role === roleNow()).pop();
   if (mine) return { time: mine.time, why: `since you sent it on ${when(mine.time)}` };
   const seen = store.get(seenKey()); if (seen) return { time: seen, why: `since your last visit on ${when(seen)}` };
@@ -2835,7 +2839,7 @@ async function feedCollect(g: { slug: string; title: string }, vs: string[], sts
     const rv = await reviewOf(g.slug, v);
     const mine = role === "editor" || roleOfStage(stage) === role || rv.history.some((x) => x.author === myName) || (st.signoffs ?? []).some((x) => x.name === myName);
     const dv = toDisplayVersion(v); const base = { slug: g.slug, title: g.title, v, mine };
-    if (roleOfStage(stage) === role) {
+    if (role === "editor" || roleOfStage(stage) === role) {
       const others = rv.history.filter((x) => x.author !== myName && x.kind !== "assign" && x.key && !x.key.startsWith("step:"));
       const sg = rv.suggestions.filter((x) => x.author !== myName);
       homeTasks.push({ slug: g.slug, title: g.title, v, stage, edits: others.length, sugs: sg.length, open: rv.suggestions.filter((x) => x.status === "open").length, times: [...others, ...sg].map((x) => x.time) });
@@ -2864,6 +2868,28 @@ function feedRow(x: FeedItem, showWhere: boolean): HTMLElement {
   if (x.who || x.time) a.append(top); a.append(h("span", "v3-ftext", x.text)); if (showWhere && x.where) a.append(h("span", "v3-fwhere muted", x.where));
   li.append(a); return li;
 }
+/** Opens a task from the start screen: the Suggestions tab, and the marks on what is new since the last visit. */
+function openFromHome(since: string) { store.set("v3tab", "history"); store.set("v3since", since); }
+/** One task line: name, version, status → counts, "N new", Open. */
+function taskRow(t: typeof homeTasks[number], since: string, onlyNew: boolean): HTMLElement {
+  const li = h("li", "v3-ti"); const a = h("a", "") as HTMLAnchorElement; a.href = `#/${t.v}/${t.slug}`;
+  a.addEventListener("click", () => openFromHome(since));
+  const n = since ? t.times.filter((x) => x > since).length : 0;
+  const parts = onlyNew ? (n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version") : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" · ");
+  a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "→"), h("span", "v3-tc", parts));
+  if (n && !onlyNew) a.append(h("span", "v3-tnew", `${n} new`));
+  a.append(h("span", "v3-topen", "Open")); li.append(a); return li;
+}
+/** Editor: "Since your last visit" = only the tasks with new changes or suggestions, with a counter and a link. */
+function renderSinceTasks(box: HTMLElement) {
+  const seen = readHomeSeen();
+  box.replaceChildren(h("h2", "ws-h", "Since your last visit"));
+  if (!seen) { box.append(h("p", "muted", "This is your first visit in this browser. From now on, this box shows the tasks with new changes or suggestions.")); return; }
+  const list = homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`));
+  if (!list.length) { box.append(h("p", "muted", `Nothing new since ${when(seen.time)}.`)); return; }
+  box.append(h("p", "muted v3-sub", `Since ${when(seen.time)}. Open a task: the new changes are marked on the page.`));
+  const ul = h("ul", "v3-tlist"); for (const t of list.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen.time, true)); box.append(ul);
+}
 /** Designer and UX writer: one line per task. "Expandable Text 1.161 → 5 changes · 2 suggestions (1 open)". */
 function renderTaskPreview(box: HTMLElement) {
   const seen = readHomeSeen();
@@ -2871,15 +2897,7 @@ function renderTaskPreview(box: HTMLElement) {
   if (!homeTasks.length) { box.append(h("p", "muted", "No task for you now. The editor gives you the next task.")); return; }
   box.append(h("p", "muted v3-sub", "Open a task to see every change and suggestion in the Suggestions tab on the right."));
   const ul = h("ul", "v3-tlist");
-  for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) {
-    const li = h("li", "v3-ti"); const a = h("a", "") as HTMLAnchorElement; a.href = `#/${t.v}/${t.slug}`;
-    a.addEventListener("click", () => store.set("v3tab", "history"));
-    const n = seen ? t.times.filter((x) => x > seen.time).length : 0;
-    const parts = [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" · ");
-    a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "→"), h("span", "v3-tc", parts));
-    if (n) a.append(h("span", "v3-tnew", `${n} new`));
-    a.append(h("span", "v3-topen", "Open")); li.append(a); ul.append(li);
-  }
+  for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen?.time ?? "", false));
   box.append(ul);
 }
 function renderFeed(sinceBox: HTMLElement, editsBox: HTMLElement, isEd: boolean) {

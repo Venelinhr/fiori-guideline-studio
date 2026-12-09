@@ -2892,20 +2892,22 @@ function renderSide() {
       p.append(c);
     }
     if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small ok"));
-    p.append(h("h5", "", "Decided"));
-    const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
-    if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
     const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
-    queueMicrotask(() => {
-      if (tab !== "history") return;
+    {
       p.append(h("h5", "", `Changes by others \xB7 ${others.length}`));
       if (!others.length) p.append(h("p", "muted", "Nobody else changed this version yet."));
       for (const x of others) {
         const f = F.get(x.key);
         const body = x.kind === "structure" ? document.createTextNode(x.new) : x.kind === "image" ? document.createTextNode("A picture was replaced.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
-        p.append(card([h("strong", "", x.author), `\xB7 ${when(x.time)}`, `\xB7 ${x.section}`, x.kind === "structure" ? "" : `\xB7 ${x.label}`], body, f ? x.key : void 0));
+        const isNew = !!sinceFor().time && x.time > sinceFor().time;
+        const c = card([h("strong", "", x.author), `\xB7 ${when(x.time)}`, `\xB7 ${x.section}`, x.kind === "structure" ? "" : `\xB7 ${x.label}`, isNew ? h("span", "v3-tnew", "New") : ""], body, f ? x.key : void 0);
+        if (isNew) c.classList.add("v3-isnew");
+        p.append(c);
       }
-    });
+    }
+    p.append(h("h5", "", "Decided"));
+    const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
+    if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
     for (const sg of dec) {
       const f = F.get(sg.key);
       p.append(card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.status} by ${sg.by ?? "?"}`, `\xB7 ${when(sg.byTime ?? sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key));
@@ -5252,7 +5254,7 @@ function showLanding() {
     apply();
     const offline = await listBranches().then(() => false).catch(() => true);
     if (offline) sinceBox.replaceChildren(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again."));
-    else if (isEd) renderFeed(sinceBox, editsBox, isEd);
+    else if (isEd) renderSinceTasks(sinceBox);
     else renderTaskPreview(sinceBox);
     if (!isEd && !ul.querySelector('.ws-vrow[data-mine="1"]')) {
       const e = h("li", "v3-empty");
@@ -5739,14 +5741,21 @@ async function load(s, v = "", allowStart = false, from = "") {
     }
   }
   setTimeout(() => startTour(), 800);
+  sinceOverride = store.get("v3since");
+  store.set("v3since", "");
   {
     const t = store.get("v3tab");
     if (t) {
       store.set("v3tab", "");
       tab = t;
       document.body.classList.add("drawer-open");
-      renderSide();
     }
+    if (t && othersChanges().length) {
+      changesOn = true;
+      renderPage();
+      setTimeout(() => goChange(othersChanges().length - 1), 400);
+    } else if (t) renderPage();
+    if (t) renderSide();
   }
   if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
 }
@@ -6468,8 +6477,10 @@ function startTour(force = false) {
 var changesOn = false;
 var chgIdx = 0;
 var bannerHidden = "";
+var sinceOverride = "";
 var seenKey = () => `v3seenv:${ghLogin || "guest"}:${slug2}:${version}`;
 function sinceFor() {
+  if (sinceOverride) return { time: sinceOverride, why: `since your last visit on ${when(sinceOverride)}` };
   const mine = (review.state.signoffs ?? []).filter((x) => x.role === roleNow()).pop();
   if (mine) return { time: mine.time, why: `since you sent it on ${when(mine.time)}` };
   const seen = store.get(seenKey());
@@ -6657,7 +6668,7 @@ async function feedCollect(g, vs, sts) {
     const mine = role === "editor" || roleOfStage(stage) === role || rv.history.some((x) => x.author === myName) || (st.signoffs ?? []).some((x) => x.name === myName);
     const dv = toDisplayVersion(v);
     const base = { slug: g.slug, title: g.title, v, mine };
-    if (roleOfStage(stage) === role) {
+    if (role === "editor" || roleOfStage(stage) === role) {
       const others = rv.history.filter((x) => x.author !== myName && x.kind !== "assign" && x.key && !x.key.startsWith("step:"));
       const sg = rv.suggestions.filter((x) => x.author !== myName);
       homeTasks.push({ slug: g.slug, title: g.title, v, stage, edits: others.length, sugs: sg.length, open: rv.suggestions.filter((x) => x.status === "open").length, times: [...others, ...sg].map((x) => x.time) });
@@ -6686,20 +6697,39 @@ function snippet(oldH, newH) {
   if (!b) return `removed \u201C${cut2(a, 60)}\u201D`;
   return `\u201C${part(a)}\u201D \u2192 \u201C${part(b)}\u201D`;
 }
-function feedRow(x, showWhere) {
-  const li = h("li", `v3-fi k-${x.kind}`);
+function openFromHome(since) {
+  store.set("v3tab", "history");
+  store.set("v3since", since);
+}
+function taskRow(t, since, onlyNew) {
+  const li = h("li", "v3-ti");
   const a = h("a", "");
-  a.href = `#/${x.v}/${x.slug}`;
-  a.addEventListener("click", () => {
-    if (x.key) store.set("v3jump", x.key);
-  });
-  const top = h("span", "v3-fwho");
-  top.append(h("strong", "", x.who || "Someone"), h("span", "muted", ` \xB7 ${x.time ? when(x.time) : ""}`));
-  if (x.who || x.time) a.append(top);
-  a.append(h("span", "v3-ftext", x.text));
-  if (showWhere && x.where) a.append(h("span", "v3-fwhere muted", x.where));
+  a.href = `#/${t.v}/${t.slug}`;
+  a.addEventListener("click", () => openFromHome(since));
+  const n = since ? t.times.filter((x) => x > since).length : 0;
+  const parts = onlyNew ? n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version" : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
+  a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "\u2192"), h("span", "v3-tc", parts));
+  if (n && !onlyNew) a.append(h("span", "v3-tnew", `${n} new`));
+  a.append(h("span", "v3-topen", "Open"));
   li.append(a);
   return li;
+}
+function renderSinceTasks(box) {
+  const seen = readHomeSeen();
+  box.replaceChildren(h("h2", "ws-h", "Since your last visit"));
+  if (!seen) {
+    box.append(h("p", "muted", "This is your first visit in this browser. From now on, this box shows the tasks with new changes or suggestions."));
+    return;
+  }
+  const list = homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`));
+  if (!list.length) {
+    box.append(h("p", "muted", `Nothing new since ${when(seen.time)}.`));
+    return;
+  }
+  box.append(h("p", "muted v3-sub", `Since ${when(seen.time)}. Open a task: the new changes are marked on the page.`));
+  const ul = h("ul", "v3-tlist");
+  for (const t of list.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen.time, true));
+  box.append(ul);
 }
 function renderTaskPreview(box) {
   const seen = readHomeSeen();
@@ -6710,61 +6740,8 @@ function renderTaskPreview(box) {
   }
   box.append(h("p", "muted v3-sub", "Open a task to see every change and suggestion in the Suggestions tab on the right."));
   const ul = h("ul", "v3-tlist");
-  for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) {
-    const li = h("li", "v3-ti");
-    const a = h("a", "");
-    a.href = `#/${t.v}/${t.slug}`;
-    a.addEventListener("click", () => store.set("v3tab", "history"));
-    const n = seen ? t.times.filter((x) => x > seen.time).length : 0;
-    const parts = [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
-    a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "\u2192"), h("span", "v3-tc", parts));
-    if (n) a.append(h("span", "v3-tnew", `${n} new`));
-    a.append(h("span", "v3-topen", "Open"));
-    li.append(a);
-    ul.append(li);
-  }
+  for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen?.time ?? "", false));
   box.append(ul);
-}
-function renderFeed(sinceBox, editsBox, isEd) {
-  const seen = readHomeSeen();
-  const mine = feedItems.filter((x) => isEd || x.mine);
-  sinceBox.replaceChildren(h("h2", "ws-h", "Since your last visit"));
-  if (!seen) sinceBox.append(h("p", "muted", "This is your first visit in this browser. From now on, this list shows what is new and what moved since you were here."));
-  else {
-    const items = mine.filter((x) => x.kind === "new" && !seen.versions.includes(`${x.slug}/${x.v}`) || x.kind === "move" && x.time > seen.time);
-    const edits = /* @__PURE__ */ new Map();
-    for (const x of mine.filter((y) => (y.kind === "edit" || y.kind === "sug") && y.time > seen.time && y.who !== me())) {
-      const k = `${x.slug}/${x.v}`;
-      const e = edits.get(k) ?? { n: 0, who: /* @__PURE__ */ new Set(), x };
-      e.n++;
-      e.who.add(x.who);
-      edits.set(k, e);
-    }
-    const ul2 = h("ul", "v3-flist");
-    for (const x of items.sort((a, b) => b.time.localeCompare(a.time)).slice(0, 12)) ul2.append(feedRow(x, false));
-    for (const e of edits.values()) ul2.append(feedRow({ ...e.x, kind: "edit", key: "", who: [...e.who].join(", "), text: `${e.x.title} ${toDisplayVersion(e.x.v)}: ${e.n} change${e.n === 1 ? "" : "s"} and suggestion${e.n === 1 ? "" : "s"}` }, false));
-    if (!ul2.children.length) sinceBox.append(h("p", "muted", `Nothing new since ${when(seen.time)}.`));
-    else sinceBox.append(ul2);
-  }
-  editsBox.replaceChildren(h("h2", "ws-h", "Suggestions and edits"));
-  const list = mine.filter((x) => x.kind === "edit" || x.kind === "sug").sort((a, b) => b.time.localeCompare(a.time));
-  if (!list.length) {
-    editsBox.append(h("p", "muted", "No suggestions or edits yet."));
-    return;
-  }
-  editsBox.append(h("p", "muted v3-sub", "Who changed what, and where. Click one to open the page at that place."));
-  const ul = h("ul", "v3-flist");
-  let shown = 6;
-  const draw = () => {
-    ul.replaceChildren(...list.slice(0, shown).map((x) => feedRow(x, true)));
-    more.hidden = shown >= list.length;
-  };
-  const more = btn("Show more", () => {
-    shown += 10;
-    draw();
-  }, "small");
-  editsBox.append(ul, more);
-  draw();
 }
 function wizard(host, steps, finishLabel, finish) {
   let i = 0;
