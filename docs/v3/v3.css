@@ -33,7 +33,7 @@ button.v3-i { display: inline-flex; align-items: center; justify-content: center
 .v3-count { font: 700 13px var(--font); color: var(--grey9); white-space: nowrap; }
 .v3-steps { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; flex: 1; max-width: 300px; }
 .v3-seg { height: 6px; border-radius: 3px; background: #c9d3dc; }
-.v3-seg.done { background: var(--do); } .v3-seg.next { background: #0070f2; } .v3-seg.skipped { background: repeating-linear-gradient(45deg, #9aa5b0 0 3px, #fff 3px 5px); }
+.v3-seg.now { background: #0070f2; }
 .content .v3-line, .content .v3-note { margin: 0; font: 15px/22px var(--font); color: var(--grey9); }
 .content .v3-note { background: #fff; border-radius: 8px; padding: 6px 10px; border: 1px solid #bcd7f5; }
 .v3-ph { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #fff3d6; color: var(--amber); font: 600 12px/20px var(--font); }
@@ -53,7 +53,7 @@ button.v3-i { display: inline-flex; align-items: center; justify-content: center
 /* "On this page": steps that are not on the page yet */
 .op-todo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 6px 16px; border: 0; background: none; text-align: left; font: 500 14px/15px var(--brand); color: #9aa5b0; border-radius: 4px; cursor: pointer; width: 100%; }
 .op-todo:disabled { cursor: default; opacity: 1; }
-.op-todo.next { color: #0057d2; background: #eaf3fb; outline: 1px dashed #9cc5f5; }
+.op-todo.next { color: #0057d2; background: #eaf3fb; }
 .op-todo.skipped { color: #6a7d90; }
 .op-todo.skipped > span:first-child { text-decoration: line-through; text-decoration-color: #c9d3dc; }
 .op-todo:hover:not(:disabled) { background: #eaf3fb; }
@@ -203,4 +203,17 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .v3-box[hidden] { display: none; }
 /* A picture that is not there yet shows the template placeholder, with a hint */
 .imgbox { min-height: 120px; }
-.imgbox.noimg::before { content: "No picture yet · click to add a PNG"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; background: rgba(255, 255, 255, .92); color: var(--grey9); font: 600 13px/20px var(--font); padding: 2px 12px; border-radius: 999px; pointer-events: none; }
+
+/* On this page: no rounded corners on hover, no dashed border */
+.op-item, .op-item:hover, .op-todo, .op-todo:hover { border-radius: 0; }
+.op-todo.next { outline: 0; }
+/* The note of the editor: its own grey line with a close icon */
+.v3-tnote { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 12px 16px; background: #eef0f2; border-radius: 12px; }
+.v3-tnote[hidden] { display: none; }
+.content .v3-tnote p { margin: 0; font: 15px/22px var(--font); color: var(--grey9); }
+.v3-tnote button.v3-nx { border: 0; background: none; padding: 4px; min-height: 0; width: 28px; height: 28px; border-radius: 50%; color: #556b82; cursor: pointer; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.v3-tnote button.v3-nx:hover { color: #0070f2; }
+.v3-guide { margin-top: 8px; }
+/* What's next card: the info icon sits top right */
+.v3-next { position: relative; }
+.v3-next button.v3-i.card-i { position: absolute; top: 14px; right: 14px; }

@@ -2349,7 +2349,7 @@ function renderPage() {
   const nav = $("#onpage-list");
   nav.replaceChildren();
   let body = null, first = true;
-  content.append(guideEl(), changesBanner());
+  content.append(noteEl(), guideEl(), changesBanner());
   if (!model.sections.some((x) => !x.noTitle)) content.append(...model.sections.flatMap((x) => x.blocks.map((b) => blockEl(b))), startCard());
   for (const s of model.sections) {
     if (s.noTitle) {
@@ -2418,8 +2418,8 @@ function insLine(t, section = false) {
   }
   const b = h("button");
   b.type = "button";
-  b.title = section ? "Add a section or block here" : "Add a block here";
-  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a section or block</span>` : svg("plus", 14);
+  b.title = section ? "Add a block or section here" : "Add a block here";
+  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a block or section</span>` : svg("plus", 14);
   d.dataset.t = JSON.stringify(t);
   d.append(b);
   return d;
@@ -4036,7 +4036,7 @@ function openBlockMenu() {
   if (selBid) {
     const bid = selBid, b = findBlock(model, bid)?.block;
     item("add", "Add below\u2026", "", () => openPicker({ after: bid }, "Elements"));
-    if (b && blockOptions(b).length) item("replace", "Replace with\u2026", "", () => openBlockReplaceBox(bid));
+    if (b && blockOptions(b, bid).length) item("replace", "Replace with\u2026", "", () => openBlockReplaceBox(bid));
     if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2\xD7 click", () => openTextDialog(blockKey(b)));
     if (b?.type === "image") item("image", "Image", "", () => {
       tab = "image";
@@ -6006,8 +6006,8 @@ function removeUnitAt(h2, index) {
   toast(`\u201C${name}\u201D is removed. Undo brings it back.`, "ok");
 }
 var BLOCK_TO_NAME = { "image-large": "Image \u2013 wide", "image-small": "Image \u2013 small", text: "Text", "ms-information": "Message Strip \u2013 information", "ms-warning": "Message Strip \u2013 warning", "info-toptip": "Info \u2013 Top tips", "columns-2": "Columns \u2013 2", "columns-3": "Columns \u2013 3" };
-function blockOptions(b) {
-  if (b.type === "image") return [b.variant === "small" ? "image-large" : "image-small"];
+function blockOptions(b, bid = "") {
+  if (b.type === "image") return bid && stepOfSection(model.sections[sectionIndex(model, h2IdOf({ bid }))])?.id === "intro" ? [] : [b.variant === "small" ? "image-large" : "image-small"];
   if (b.type === "text") return ["ms-information", "ms-warning", "info-toptip"];
   if (b.type === "message-strip") return ["text", b.style === "warning" ? "ms-information" : "ms-warning", "info-toptip"];
   if (b.type === "info") return ["text", "ms-information", "ms-warning"];
@@ -6104,7 +6104,7 @@ function openBlockReplaceBox(bid) {
   choiceBox(
     `Replace this ${(KIND_LABEL[b.type] ?? "block").toLowerCase()}`,
     "The text or the picture stays. Only the kind of block changes.",
-    blockOptions(b).map((to) => ({ name: BLOCK_TO_NAME[to], act: () => replaceBlock(bid, to) }))
+    blockOptions(b, bid).map((to) => ({ name: BLOCK_TO_NAME[to], act: () => replaceBlock(bid, to) }))
   );
 }
 var plain4 = (x) => String(x ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -6155,15 +6155,37 @@ function guideEl() {
   fillGuide(g);
   return g;
 }
-function stepBar() {
+function stepBar(currentId = "") {
   const bar2 = h("div", "v3-steps");
   bar2.setAttribute("aria-hidden", "true");
   for (const p of prog()) {
-    const d = h("span", `v3-seg ${p.state}`);
-    d.title = `${p.n}. ${p.step.title}: ${p.state === "done" ? "added" : p.state === "next" ? "next step" : p.state === "skipped" ? "skipped" : "later"}`;
+    const d = h("span", `v3-seg${p.step.id === currentId ? " now" : ""}`);
+    d.title = `${p.n}. ${p.step.title}`;
     bar2.append(d);
   }
   return bar2;
+}
+var noteKey = () => `v3note:${ghLogin || "guest"}:${slug2}:${version}`;
+function noteEl() {
+  const n = h("div", "v3-tnote");
+  const text = review.state.note;
+  if (!model || !text || store.get(noteKey()) === text) {
+    n.hidden = true;
+    return n;
+  }
+  const x = h("button", "v3-nx");
+  x.type = "button";
+  x.title = "Remove this message";
+  x.setAttribute("aria-label", "Remove this message");
+  x.innerHTML = svg("close", 16);
+  x.addEventListener("click", () => {
+    store.set(noteKey(), text);
+    n.hidden = true;
+  });
+  const t = h("p", "");
+  t.append(h("strong", "", "Task from the editor: "), document.createTextNode(text));
+  n.append(t, x);
+  return n;
 }
 function fillGuide(g) {
   if (!model) return;
@@ -6172,53 +6194,40 @@ function fillGuide(g) {
   const done = pr.filter((p) => p.state === "done" || p.state === "skipped").length;
   const nx = pr.find((p) => p.state === "next");
   const left = h("div", "v3-gl"), right = h("div", "v3-gr");
-  if (review.state.note) {
-    const n = h("p", "v3-note");
-    n.append(h("strong", "", "Task from the editor: "), document.createTextNode(review.state.note));
-    left.append(n);
-  }
+  const at = isWriter() ? void 0 : stepAtSel();
+  const cur = at ?? nx?.step;
   const head = h("div", "v3-gh");
-  head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar());
+  head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar(cur?.id));
   left.append(head);
   const line = h("p", "v3-line");
   if (isWriter()) {
-    line.append(h("strong", "", "You are the UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
+    line.append(h("strong", "", "UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
     left.append(line);
-    right.append(helpBtn());
-    g.append(left, right);
+    g.append(left);
     return;
   }
-  const at = stepAtSel();
   if (at) {
     const n = placeholderLeft(h2IdOf({ sid: selSid, bid: selBid }));
-    line.append(h("strong", "", `${at.title}: `), document.createTextNode(at.what + " "));
+    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what + " "));
     if (n) line.append(h("span", "v3-ph", `${n} sample text${n === 1 ? "" : "s"} or picture${n === 1 ? "" : "s"} left here.`));
     left.append(line);
-    right.append(infoBtn(at.id));
     if (at.variants.some((v) => v.layout) && at.variants.length > 1) right.append(btn("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
     if (nx) right.append(btn(`Next: Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
+    right.append(infoBtn(at.id));
   } else if (nx) {
-    line.append(h("strong", "", `Step ${nx.n} of ${TOTAL} \xB7 ${nx.step.title}. `), document.createTextNode(nx.step.what));
+    line.append(h("strong", "", `${nx.step.title}. `), document.createTextNode(nx.step.what));
     left.append(line);
-    right.append(infoBtn(nx.step.id));
     if (nx.step.optional) right.append(btn("Skip", () => skipStep(nx.step.id), "small"));
-    right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
+    right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"), infoBtn(nx.step.id));
   } else {
     line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
     left.append(line);
     right.append(btn("Run check", () => $("#runcheck").click(), "small primary"));
   }
-  right.append(helpBtn());
   g.append(left, right);
 }
 function placeholderLeft(h2) {
   return h2 ? placeholderCount(groupOf(h2)) : 0;
-}
-function helpBtn() {
-  const b = btn("", () => openHelp(), "small v3-help");
-  b.innerHTML = `${svg("help", 16)}<span>Guide</span>`;
-  b.title = "The full structure, what each section needs, and how the work goes (?)";
-  return b;
 }
 function openStep(stepId) {
   const st = stepById(stepId);
@@ -6256,8 +6265,8 @@ function nextCard() {
     const row = h("div", "row");
     row.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "primary"));
     if (nx.step.optional) row.append(btn("Skip this step", () => skipStep(nx.step.id), "small"));
-    row.append(infoBtn(nx.step.id));
     c.append(row);
+    c.append(infoBtn(nx.step.id, "card-i"));
   } else {
     c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
     const row = h("div", "row");
