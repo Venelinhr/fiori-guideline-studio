@@ -15,10 +15,10 @@ button.linklike { border: 0 !important; background: none !important; padding: 0 
 /* Info icon */
 /* The info icon is only the "i" in a circle: no square border, no box, in every place of the Studio. */
 button.v3-i.v3-i, button.v3-i.v3-i:hover, button.v3-i.v3-i:focus { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 50% !important; padding: 0 !important; min-height: 0 !important; }
-button.v3-i.v3-i:hover { color: var(--link); background: #eaf3fb !important; }
+/* Mouse over: only the icon turns blue. No fill, no border. */
+button.v3-i.v3-i:hover { color: #0070f2; background: none !important; border: 0 !important; }
 button.v3-i.v3-i:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 1px; }
 button.v3-i { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid transparent; background: none; border-radius: 999px; color: #556b82; cursor: pointer; flex: none; }
-button.v3-i:hover { background: #eaf3fb; color: var(--link); border-color: #bcd7f5; }
 .v3-i svg { width: 18px; height: 18px; }
 .sec { position: relative; }
 .v3-i.sec-i { position: absolute; right: 0; top: 34px; }
@@ -41,7 +41,7 @@ button.v3-i:hover { background: #eaf3fb; color: var(--link); border-color: #bcd7
 .v3-help svg, .helpbtn svg { width: 16px; height: 16px; }
 
 /* Start card and "What's next" card */
-.v3-start, .v3-next { margin: 24px 0; border: 2px dashed #9cc5f5; border-radius: 16px; padding: 24px 28px; background: #f7fbff; display: flex; flex-direction: column; gap: 12px; }
+.v3-start, .v3-next { margin: 24px 0; border: 0; border-radius: 16px; padding: 24px 28px; background: #f7fbff; display: flex; flex-direction: column; gap: 12px; }
 .v3-start[hidden], .v3-next[hidden] { display: none; }
 .content .v3-start h2 { font: 500 28px/32px var(--brand); }
 .v3-kicker { font: 700 12px/16px var(--font); letter-spacing: .04em; text-transform: uppercase; color: #0057d2; }
