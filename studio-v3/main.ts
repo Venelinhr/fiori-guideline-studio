@@ -1082,7 +1082,7 @@ function showSel() {
   if (!el) { selBid = selSid = ""; markSel(); if (tab === "image") renderSide(); return; }
   let label = "Section";
   if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
-  else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Blocks"; }
+  else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Block"; }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
   // First show: put it in place at once and fade it in. Moving between blocks: a short glide.
   const fresh = bar.hidden;
@@ -1287,7 +1287,7 @@ function openBlockMenu() {
   if (!bmenu.hidden) { bmenu.hidden = true; return; }
   const r = chip.getBoundingClientRect();
   bmenu.style.left = `${r.left}px`; bmenu.style.top = `${r.bottom + 4}px`; bmenu.style.bottom = "auto";
-  bmenu.replaceChildren(h("div", "mhead", "Actions"));
+  bmenu.replaceChildren();
   const item = (icon: string, text: string, keys: string, fn: () => void, cls = "") => {
     const b = h("button", cls) as HTMLButtonElement; b.type = "button";
     const ic = h("span", "mi"); ic.innerHTML = svg(icon, 18);
@@ -1311,16 +1311,11 @@ function openBlockMenu() {
     const sid = selSid;
     // v3: change the section as one block: add to it, add another unit, remove a part, replace its layout.
     const h2 = h2IdOf({ sid }); const g0 = groupOf(h2); const st = FL.stepOfSection(g0[0]);
-    bmenu.append(h("div", "mhead", st ? `${st.title} section` : "This section"));
-    item("add", "Add to this section…", "", () => openPicker({ afterSection: g0[g0.length - 1]?.id ?? sid }, "Elements"));
+    item("add", "Add…", "", () => openPicker({ afterSection: g0[g0.length - 1]?.id ?? sid }, "Elements"));
     if (st?.units && P.guessLayout(st.id, g0)) item("addSection", `Add another ${st.units.one}`, "", () => addAnother(h2));
-    item("trash", "Remove a part…", "", () => openRemoveBox(h2));
+    item("trash", "Remove section", "", () => openRemoveBox(h2));
     if (st && st.variants.filter((v) => v.layout).length > 1) item("replace", "Replace layout…", "", () => openReplaceBox(h2));
     if (st) item("info", "What this section needs", "", () => openInfo(st.id, chip));
-    bmenu.append(h("hr"));
-    item("add", "Add a block at the start…", "", () => openPicker({ start: sid }, "Elements"));
-    item("addSection", "Add the next section…", "", () => openPicker({ afterSection: sid }, "Next step"));
-    if (clip()) item("paste", "Paste at the end", "⌘V", () => pasteBlock({ afterSection: sid }));
     bmenu.append(h("hr"));
     item("rename", "Rename", "", () => { const el = $("#content").querySelector<HTMLElement>(`[data-key="${CSS.escape(`${sid}:title`)}"]`); el?.focus(); });
     item("edit", "Edit heading", "2× click", () => openTextDialog(`${sid}:title`));
