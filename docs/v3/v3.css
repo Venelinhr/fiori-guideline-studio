@@ -196,3 +196,4 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .v3-tnew { font: 700 12px/20px var(--font); padding: 0 8px; border-radius: 999px; background: #fff3d6; color: var(--amber); }
 .v3-topen { margin-left: auto; font: 600 14px var(--font); color: var(--link); }
 .drawer .card.v3-isnew { border-color: #f0a400; background: #fffaf0; }
+.v3-box[hidden] { display: none; }

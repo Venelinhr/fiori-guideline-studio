@@ -1865,6 +1865,8 @@ function showLanding() {
   // Editor: "Since your last visit". Designer and UX writer: one short line per task (the full list is in the task, Suggestions tab).
   const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.classList.add("one"); feed.append(sinceBox);
   sinceBox.append(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "Reading the versions…"));
+  // Editor: the box shows only when there is something new. It stays hidden while the versions are read.
+  sinceBox.hidden = isEd;
   editsBox.append(h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "Reading the versions…"));
   feedItems = []; homeVersions = []; homeTasks = [];
   // The editor starts the work: a new version of a guideline, or a new guideline. Each is a short wizard.
@@ -1945,6 +1947,7 @@ function showLanding() {
     });
     if (!touched && fb.get("mine")!.textContent !== "My tasks · 0") filter = "mine"; apply();
     const offline = await gh.listBranches().then(() => false).catch(() => true);
+    if (offline) sinceBox.hidden = false;
     if (offline) sinceBox.replaceChildren(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again."));
     else if (isEd) renderSinceTasks(sinceBox);
     else renderTaskPreview(sinceBox);
@@ -2884,9 +2887,9 @@ function taskRow(t: typeof homeTasks[number], since: string, onlyNew: boolean): 
 function renderSinceTasks(box: HTMLElement) {
   const seen = readHomeSeen();
   box.replaceChildren(h("h2", "ws-h", "Since your last visit"));
-  if (!seen) { box.append(h("p", "muted", "This is your first visit in this browser. From now on, this box shows the tasks with new changes or suggestions.")); return; }
-  const list = homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`));
-  if (!list.length) { box.append(h("p", "muted", `Nothing new since ${when(seen.time)}.`)); return; }
+  // Nothing new (or the first visit in this browser): the box is not shown at all.
+  const list = seen ? homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`)) : [];
+  box.hidden = !seen || !list.length; if (!seen || !list.length) return;
   box.append(h("p", "muted v3-sub", `Since ${when(seen.time)}. Open a task: the new changes are marked on the page.`));
   const ul = h("ul", "v3-tlist"); for (const t of list.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen.time, true)); box.append(ul);
 }
