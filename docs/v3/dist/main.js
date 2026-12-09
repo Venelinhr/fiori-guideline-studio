@@ -3687,7 +3687,7 @@ function showSel() {
     label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block";
   } else {
     const s = model.sections[sectionIndex(model, selSid)];
-    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Blocks";
+    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Block";
   }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
   const fresh2 = bar.hidden;
@@ -4021,7 +4021,7 @@ function openBlockMenu() {
   bmenu.style.left = `${r.left}px`;
   bmenu.style.top = `${r.bottom + 4}px`;
   bmenu.style.bottom = "auto";
-  bmenu.replaceChildren(h("div", "mhead", "Actions"));
+  bmenu.replaceChildren();
   const item = (icon2, text, keys, fn, cls = "") => {
     const b = h("button", cls);
     b.type = "button";
@@ -4060,16 +4060,11 @@ function openBlockMenu() {
     const h2 = h2IdOf({ sid });
     const g0 = groupOf(h2);
     const st = stepOfSection(g0[0]);
-    bmenu.append(h("div", "mhead", st ? `${st.title} section` : "This section"));
-    item("add", "Add to this section\u2026", "", () => openPicker({ afterSection: g0[g0.length - 1]?.id ?? sid }, "Elements"));
+    item("add", "Add\u2026", "", () => openPicker({ afterSection: g0[g0.length - 1]?.id ?? sid }, "Elements"));
     if (st?.units && guessLayout(st.id, g0)) item("addSection", `Add another ${st.units.one}`, "", () => addAnother(h2));
-    item("trash", "Remove a part\u2026", "", () => openRemoveBox(h2));
+    item("trash", "Remove section", "", () => openRemoveBox(h2));
     if (st && st.variants.filter((v) => v.layout).length > 1) item("replace", "Replace layout\u2026", "", () => openReplaceBox(h2));
     if (st) item("info", "What this section needs", "", () => openInfo(st.id, chip));
-    bmenu.append(h("hr"));
-    item("add", "Add a block at the start\u2026", "", () => openPicker({ start: sid }, "Elements"));
-    item("addSection", "Add the next section\u2026", "", () => openPicker({ afterSection: sid }, "Next step"));
-    if (clip()) item("paste", "Paste at the end", "\u2318V", () => pasteBlock({ afterSection: sid }));
     bmenu.append(h("hr"));
     item("rename", "Rename", "", () => {
       const el = $("#content").querySelector(`[data-key="${CSS.escape(`${sid}:title`)}"]`);
