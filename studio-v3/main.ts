@@ -106,7 +106,14 @@ let checkFilter = "";
 let F = new Map<string, Field>(), findings: Finding[] = [], tab = (store.get("tab") === "jira" ? "" : store.get("tab")) || "checks", selKey = "", before = "", imgBust = Date.now();
 
 // Rules and writing checks. The same code runs in GitHub Actions as the final check.
-function allFindings(): Finding[] { return [...auditModel(model, rules), ...patternFindings(model)]; }
+function allFindings(): Finding[] {
+  const all = [...auditModel(model, rules), ...patternFindings(model)];
+  // v3: while sections are still being added, "not finished yet" problems (sample text, a section that is not added yet,
+  // an empty part, a picture without alt text) are notes, not errors: no red lines on the page. When all steps are in, they count again.
+  const building = !!FL.nextStep(model, review.state.skipped ?? []);
+  const WIP = new Set(["placeholder", "required-section", "empty-section", "image-alt"]);
+  return building ? all.map((f) => (WIP.has(f.rule) && f.severity === "error" ? { ...f, severity: "info" as const } : f)) : all;
+}
 
 // ---------- ids and fields ----------
 // First time: ids come from the position, so the last committed version gets the same ids. Later blocks keep their id.
