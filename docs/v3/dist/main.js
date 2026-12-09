@@ -5075,6 +5075,7 @@ function showLanding() {
   feed.classList.add("one");
   feed.append(sinceBox);
   sinceBox.append(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "Reading the versions\u2026"));
+  sinceBox.hidden = isEd;
   editsBox.append(h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "Reading the versions\u2026"));
   feedItems = [];
   homeVersions = [];
@@ -5253,6 +5254,7 @@ function showLanding() {
     if (!touched && fb.get("mine").textContent !== "My tasks \xB7 0") filter = "mine";
     apply();
     const offline = await listBranches().then(() => false).catch(() => true);
+    if (offline) sinceBox.hidden = false;
     if (offline) sinceBox.replaceChildren(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again."));
     else if (isEd) renderSinceTasks(sinceBox);
     else renderTaskPreview(sinceBox);
@@ -6717,15 +6719,9 @@ function taskRow(t, since, onlyNew) {
 function renderSinceTasks(box) {
   const seen = readHomeSeen();
   box.replaceChildren(h("h2", "ws-h", "Since your last visit"));
-  if (!seen) {
-    box.append(h("p", "muted", "This is your first visit in this browser. From now on, this box shows the tasks with new changes or suggestions."));
-    return;
-  }
-  const list = homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`));
-  if (!list.length) {
-    box.append(h("p", "muted", `Nothing new since ${when(seen.time)}.`));
-    return;
-  }
+  const list = seen ? homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`)) : [];
+  box.hidden = !seen || !list.length;
+  if (!seen || !list.length) return;
   box.append(h("p", "muted v3-sub", `Since ${when(seen.time)}. Open a task: the new changes are marked on the page.`));
   const ul = h("ul", "v3-tlist");
   for (const t of list.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen.time, true));
