@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guideline Studio v3</title>
-<link rel="stylesheet" href="../studio.css?v=20261209185312">
-<link rel="stylesheet" href="./v3.css?v=20261209185312">
+<link rel="stylesheet" href="../studio.css?v=20261209185446">
+<link rel="stylesheet" href="./v3.css?v=20261209185446">
 </head>
 <body>
 <!-- The article, as on the portal. Every text is editable in place. -->
@@ -31,7 +31,6 @@
   <select id="guideline" title="Guideline" hidden></select>
   <input id="version" hidden placeholder="Version" size="7" title="Version of this update, for example v1-158. Saves go to a branch named <version>/<guideline>.">
   <button id="homebtn" class="homebtn" title="Start screen: your tasks, what changed, new versions">Start</button>
-  <button id="helpbtn" class="helpbtn" title="Guide: the 12 steps, what each section needs, how the work goes (?)" aria-label="Guide and help">Guide</button>
   <a id="commitlink" class="commit-link" target="_blank" rel="noopener" href="#" title="Saved versions (commits) on GitHub"></a>
   <span class="history-btns"><button id="undo" title="Undo the last change" aria-label="Undo" disabled>↶</button><button id="redo" title="Redo" aria-label="Redo" disabled>↷</button></span>
   <button id="verchip" class="verchip pub" aria-haspopup="true" hidden title="Guideline and version. Click to switch version.">Version ▾</button>
@@ -95,6 +94,6 @@
 <option value="v3" data-href="./">v3 · guided, new</option>
 </select></label>
 <script>(function(){var s=document.getElementById("vswitch");s.value="v3";s.addEventListener("change",function(){var o=s.options[s.selectedIndex];location.href=new URL(o.getAttribute("data-href"),location.href).pathname+location.hash;});})();</script>
-<script type="module" src="./dist/main.js?v=20261209185312"></script>
+<script type="module" src="./dist/main.js?v=20261209185446"></script>
 </body>
 </html>

@@ -3164,10 +3164,6 @@ ${lc ? `${lc.skipped ? "Check skipped" : "Check run"} by ${lc.by} on ${lc.time}:
   renderPage();
   renderSide();
   renderBar();
-  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
-    tab = "checks";
-    renderSide();
-  }).catch(() => void 0);
 }
 var STAGE_OF_ROLE = { designer: "designer", writer: "writer", editor: "editor" };
 var amenu = h("div", "rolemenu amenu");
@@ -3244,10 +3240,6 @@ async function assignTo(role, back) {
     toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok");
     return;
   }
-  if (role === "writer" && getToken() && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => {
-    tab = "checks";
-    renderSide();
-  }).catch(() => void 0);
   const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
   const warn = role === "editor" ? [opens().length ? `${opens().length} suggestion${opens().length === 1 ? " is" : "s are"} still open.` : "", errors() ? `The check shows ${errors()} error${errors() === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ") : "";
   toast(`Assigned to the ${ROLE_NAMES[role]}. Saved to GitHub. ${sent}${warn ? " Note: " + warn : ""}`, sent.startsWith("No email") ? "err" : "ok");
@@ -4828,8 +4820,6 @@ $("#homebtn").setAttribute("aria-label", "Start screen");
 $("#homebtn").addEventListener("click", () => {
   location.hash = "#/";
 });
-$("#helpbtn").innerHTML = `${svg("help", 18)}<span>Guide</span>`;
-$("#helpbtn").addEventListener("click", () => openHelp());
 document.addEventListener("click", () => closeVersionMenu());
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeVersionMenu();
@@ -5560,7 +5550,15 @@ function renderAi(p) {
   }
   const open = aiReport ? aiReport.findings.filter((f) => !done.has(aiKey(f))) : [];
   if (aiReport) box.append(h("p", "ai-line", `AI check (${aiReport.model}) \xB7 ${when(aiReport.time)} \xB7 ${aiReport.errors} errors, ${aiReport.hints} hints \xB7 ${open.length} still open`));
-  else if (aiState.phase === "none") box.append(h("p", "muted", "AI check: not run yet. Click Run check in the bar."));
+  const running = aiState.phase === "running";
+  const go = btn(aiReport ? "Run AI check again" : "Run AI check", () => {
+    void startAiCheck2();
+  }, aiReport ? "small" : "small primary");
+  go.id = "runai";
+  go.disabled = running;
+  go.title = "Claude reads the saved version and suggests fixes. Optional. It takes about a minute.";
+  if (!aiReport && aiState.phase === "none") box.append(h("p", "muted", "AI check (optional): not run. It starts only when you click the button."));
+  box.append(go);
   p.append(box);
   if (aiReport) {
     const all = h("div", "row ai-all");
@@ -5648,7 +5646,6 @@ async function runCheck() {
   renderSide();
   renderBar();
   save();
-  void startAiCheck2();
   toast(`The check finished: ${errs} error${errs === 1 ? "" : "s"} and ${hints} hint${hints === 1 ? "" : "s"} to look at.${copilot.startsWith("review requested") ? " Copilot review requested on the pull request." : ""}`, errs ? "err" : "ok");
 }
 async function load(s, v = "", allowStart = false, from = "") {
@@ -6448,7 +6445,7 @@ var TOUR = [
   { sel: "#guide", title: "This line tells you the next step", text: "It shows how many steps are done and what to add next. Click the blue button to add the next section." },
   { sel: "#onpage-list", title: "The map of your guideline", text: "All 12 sections in their order. Grey ones come later. Click a section to go to it." },
   { sel: "#content .sec h2, .v3-start .primary", title: "Click a section to change it", text: "A menu opens: add parts, add another type or state, remove a part, or replace the layout. Your text is kept." },
-  { sel: "#helpbtn", title: "Help at any moment", text: "Click Guide (or press ?) to see the full structure and what each section needs." }
+  { sel: ".v3-help", title: "Help at any moment", text: "Click Guide (or press ?) to see the full structure and what each section needs." }
 ];
 function startTour(force = false) {
   if (!force && store.get("v3tour") === "done") return;
