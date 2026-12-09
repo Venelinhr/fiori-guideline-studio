@@ -1096,10 +1096,16 @@ let placing = 0;
 function place() {
   const r = selRect(); if (!r) { chip.hidden = bar.hidden = true; selFrame.hidden = true; return; }
   const vh = window.innerHeight - 64; // above the work bar
-  if (selSid) { const pad = 10; selFrame.hidden = locked(); selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(r.top - pad)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(r.height + pad * 2)}px`; } else selFrame.hidden = true;
+  // The guide line is sticky at the top. The frame and the chip stay below it (the frame loses its top edge when it is cut).
+  const gl = document.getElementById("guide"); const floor = gl && !gl.hidden ? Math.round(gl.getBoundingClientRect().bottom) + 6 : 0;
+  if (selSid) {
+    const pad = 10; const top0 = r.top - pad, bottom = r.bottom + pad; const top = Math.max(top0, floor); const cut = top0 < floor;
+    selFrame.hidden = locked() || bottom - top < 24; selFrame.classList.toggle("cut", cut);
+    selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(top)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(Math.max(0, bottom - top))}px`;
+  } else selFrame.hidden = true;
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off; if (off) return;
-  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
+  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, floor, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
   const op = document.querySelector<HTMLElement>(".onpage"); const opr = op && op.offsetParent ? op.getBoundingClientRect() : null;
@@ -2431,7 +2437,10 @@ function addAnother(h2: string) {
   if (!guard()) return;
   const g = groupOf(h2); const st = FL.stepOfSection(g[0]); if (!st?.units) return;
   const layout = P.guessLayout(st.id, g); if (!layout) return;
-  const next = P.addUnit(g, layout, st.units.one, st.units.add);
+  // The new part is a copy of the template's part of this layout: sample text and a placeholder picture (not an empty text).
+  const vid = g[0].variant ?? st.variants.find((v) => v.layout === layout)?.id ?? st.variants[0].id;
+  const tplGroup = tplModel ? P.presetFor(tplModel, st.id, vid) : undefined;
+  const next = P.addUnit(g, layout, st.units.one, st.units.add, tplGroup);
   const imgs = prepImages(next);
   if (!replaceGroup(h2, next, `added another ${st.units.one} to "${g[0].title}"`)) return;
   void loadImages(imgs);

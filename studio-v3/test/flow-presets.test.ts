@@ -108,3 +108,16 @@ t("add another keyboard table adds a table", () => {
   assert.equal(more.length, many.length + 1); assert.equal(more[more.length - 1].blocks[0].type, "table");
 });
 console.log(`${n} checks passed in all`);
+t("add another part with the template: sample text and a placeholder picture, not an empty text", () => {
+  const small = presetFor(tpl, "anatomy", "small-sub");
+  const tplG = presetFor(tpl, "anatomy", "small-sub");
+  const more = addUnit(small, "cols-sub", "part", undefined, tplG);
+  assert.equal(more.length, small.length + 1);
+  const added = more[more.length - 1]; const col = added.blocks[0];
+  assert.equal(col.type, "columns");
+  assert.ok(/Lorem/i.test(JSON.stringify(col.columns[0])), "sample text");
+  assert.ok(col.columns[1].some((b: any) => b.type === "image" && b.placeholder), "placeholder picture");
+  const types = presetFor(tpl, "types", "big"); const more2 = addUnit(types, "full-inline", "type", undefined, presetFor(tpl, "types", "big"));
+  assert.equal(unitNames(more2, "type").length, unitNames(types, "type").length + 1);
+  assert.ok(/Lorem|placeholder/i.test(JSON.stringify(more2[0].blocks.slice(-3))));
+});
