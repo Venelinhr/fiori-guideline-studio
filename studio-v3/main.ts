@@ -1363,7 +1363,7 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
       const t = h("span", "v3-vt");
       if (one) t.append(h("strong", "", `Add ${st.title}`), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
       else t.append(h("strong", "", v.name), h("span", "phint", v.desc));
-      c.append(t, h("span", "v3-vadd", "Add")); c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
+      c.append(t); c.title = `Add ${st.variants.length === 1 ? st.title : v.name}`; c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
     }
     if (st.optional) { const row = h("div", "row"); row.append(btn("Skip this step", () => { picker.close(); skipStep(st.id); }, "small")); add.append(row); }
     list.append(add);

@@ -4127,7 +4127,8 @@ function openPicker(t, group = "Next step", focus = "") {
       const t2 = h("span", "v3-vt");
       if (one) t2.append(h("strong", "", `Add ${st.title}`), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
       else t2.append(h("strong", "", v.name), h("span", "phint", v.desc));
-      c.append(t2, h("span", "v3-vadd", "Add"));
+      c.append(t2);
+      c.title = `Add ${st.variants.length === 1 ? st.title : v.name}`;
       c.addEventListener("click", () => {
         picker.close();
         void insertStep(st.id, v.id);
