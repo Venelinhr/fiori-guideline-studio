@@ -145,7 +145,11 @@ const BLOCK = new Set(["p", "div", "ul", "ol", "h2", "h3", "h4", "h5", "h6"]);
 function clean(html: string, inline = false): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const out = (n: Node): string => {
-    if (n.nodeType === 3) return esc((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    if (n.nodeType === 3) {
+      // Blank space between <ul>/<ol> and <li> only formats the HTML (the template is pretty-printed). It is not text.
+      if (/^(ul|ol)$/i.test(n.parentNode?.nodeName ?? "") && !(n.nodeValue ?? "").trim()) return "";
+      return esc((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    }
     if (n.nodeType !== 1) return "";
     const el = n as Element, tag = el.tagName.toLowerCase();
     if (tag === "script" || tag === "style") return "";
@@ -172,6 +176,10 @@ function clean(html: string, inline = false): string {
 function toText(v: string, kind: Kind): string {
   if (kind === "plain") return v;
   const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+  // Blank space that only formats the HTML (between <p> and <ul>, between <ul> and <li>) is not text. Without this, the
+  // comparison showed a struck-through blank (it looks like a "-") before the first bullet, even for a list nobody changed.
+  const dropBlanks = (el: Element) => Array.from(el.childNodes).forEach((c) => { if (c.nodeType === 3 && !(c.nodeValue ?? "").trim()) c.remove(); });
+  dropBlanks(doc.body); doc.body.querySelectorAll("ul, ol").forEach(dropBlanks);
   doc.body.querySelectorAll("li").forEach((li) => { li.prepend("• "); li.append("\n"); });
   doc.body.querySelectorAll("p").forEach((p) => p.append("\n"));
   doc.body.querySelectorAll("br").forEach((b) => b.replaceWith("\n"));

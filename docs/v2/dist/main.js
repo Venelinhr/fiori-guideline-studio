@@ -1590,7 +1590,10 @@ var BLOCK = /* @__PURE__ */ new Set(["p", "div", "ul", "ol", "h2", "h3", "h4", "
 function clean(html, inline = false) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const out = (n) => {
-    if (n.nodeType === 3) return esc3((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    if (n.nodeType === 3) {
+      if (/^(ul|ol)$/i.test(n.parentNode?.nodeName ?? "") && !(n.nodeValue ?? "").trim()) return "";
+      return esc3((n.nodeValue ?? "").replace(/\u00a0/g, " "));
+    }
     if (n.nodeType !== 1) return "";
     const el = n, tag = el.tagName.toLowerCase();
     if (tag === "script" || tag === "style") return "";
@@ -1648,6 +1651,11 @@ function clean(html, inline = false) {
 function toText(v, kind) {
   if (kind === "plain") return v;
   const doc = new DOMParser().parseFromString(`<body>${v}</body>`, "text/html");
+  const dropBlanks = (el) => Array.from(el.childNodes).forEach((c) => {
+    if (c.nodeType === 3 && !(c.nodeValue ?? "").trim()) c.remove();
+  });
+  dropBlanks(doc.body);
+  doc.body.querySelectorAll("ul, ol").forEach(dropBlanks);
   doc.body.querySelectorAll("li").forEach((li) => {
     li.prepend("\u2022 ");
     li.append("\n");
