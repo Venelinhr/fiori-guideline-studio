@@ -21,5 +21,14 @@
     }
   ],
   "skipped": [],
-  "aiDone": []
+  "aiDone": [],
+  "lastCheck": {
+    "by": "Veni",
+    "role": "designer",
+    "time": "2026-12-09T16:51:30.813Z",
+    "errors": 7,
+    "hints": 0,
+    "fixes": 0,
+    "copilot": "not asked (no pull request yet)"
+  }
 }
