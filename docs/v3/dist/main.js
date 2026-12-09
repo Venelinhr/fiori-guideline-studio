@@ -5059,7 +5059,8 @@ function showLanding() {
   const feed = h("div", "v3-feed");
   ws.append(feed);
   const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box");
-  feed.append(sinceBox, editsBox);
+  feed.append(sinceBox);
+  if (!isEd) feed.append(editsBox);
   sinceBox.append(h("h2", "ws-h", "Since your last visit"), h("p", "muted", "Reading the versions\u2026"));
   editsBox.append(h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "Reading the versions\u2026"));
   feedItems = [];

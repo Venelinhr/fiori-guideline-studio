@@ -1854,7 +1854,8 @@ function showLanding() {
   // v3: what changed since your last visit, and the latest suggestions and edits. Filled while the versions are read.
   const role0 = roleNow(), isEd = role0 === "editor";
   const feed = h("div", "v3-feed"); ws.append(feed);
-  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.append(sinceBox, editsBox);
+  // "Suggestions and edits" is the quick overview for the designer and the UX writer. The editor does not get it.
+  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.append(sinceBox); if (!isEd) feed.append(editsBox);
   sinceBox.append(h("h2", "ws-h", "Since your last visit"), h("p", "muted", "Reading the versions…"));
   editsBox.append(h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "Reading the versions…"));
   feedItems = []; homeVersions = [];
