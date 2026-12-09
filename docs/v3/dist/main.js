@@ -4125,7 +4125,7 @@ function openPicker(t, group = "Next step", focus = "") {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
       c.type = "button";
       const t2 = h("span", "v3-vt");
-      if (one) t2.append(h("strong", "", `Add ${st.title}`), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
+      if (one) t2.append(h("strong", "", st.title), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
       else t2.append(h("strong", "", v.name), h("span", "phint", v.desc));
       c.append(t2);
       c.setAttribute("aria-label", `Add ${st.variants.length === 1 ? st.title : v.name}`);
@@ -4153,7 +4153,7 @@ function openPicker(t, group = "Next step", focus = "") {
     for (const name of ["Next step", "Sections", "Elements"]) {
       const b = h("button", name === g ? "on" : "");
       b.type = "button";
-      b.append(h("span", "", name), h("span", "cnt", String(counts[name])));
+      b.append(h("span", "", name === "Sections" ? "Blocks" : name), h("span", "cnt", String(counts[name])));
       b.addEventListener("click", () => {
         g = name;
         stepFocus = "";
