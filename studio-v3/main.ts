@@ -886,7 +886,7 @@ function renderBar() {
   else if (lc.skipped) setMark("skipped", "userCheck", "Checked by hand", `${lc.by} checked the article by hand (${nice(lc.time)}).`);
   else if (n === 0) setMark("pass", "checkCircle", "Check passed", `Checked by ${lc.by}, ${nice(lc.time)}. Click to see the report.`);
   else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `${countTitle(openCounts())}. Click to see them.`);
-  const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = dirty ? "Save" : "Saved ✓"; c.classList.toggle("is-saved", !dirty); c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
+  const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = dirty ? "Save" : "Saved"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
   const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
   document.querySelector("#assignbtn")?.remove();
