@@ -4118,10 +4118,10 @@ function openPicker(t, group = "Next step", focus = "") {
     const isNext = st.id === nxId;
     const one = st.variants.length === 1;
     const add = h("div", "v3-psec v3-phead");
+    add.append(h("span", "v3-addk", "Add"));
     if (!one) {
-      add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat muted", "Pick a layout. You can change it later. Your text and pictures stay."));
+      add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-phint2", "Pick a layout. You can change it later. Your text and pictures stay."));
     }
-    if (one) add.append(h("span", "v3-addk", "Add"));
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
       c.type = "button";

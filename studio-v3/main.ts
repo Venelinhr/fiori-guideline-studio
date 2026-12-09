@@ -1357,9 +1357,9 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
   const pickVariant = (st: FL.Step) => {
     const nxId = FL.nextStep(model, skippedList())?.id; const isNext = st.id === nxId; const one = st.variants.length === 1;
     const add = h("div", "v3-psec v3-phead");
-    if (!one) { add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat muted", "Pick a layout. You can change it later. Your text and pictures stay.")); }
-    // "Add" stands on its own line above the card, so the card text is only the section name and its lines.
-    if (one) add.append(h("span", "v3-addk", "Add"));
+    // "Add" is the small label on top. With several layouts: the section name, what it is for, and a short hint, then the cards.
+    add.append(h("span", "v3-addk", "Add"));
+    if (!one) { add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-phint2", "Pick a layout. You can change it later. Your text and pictures stay.")); }
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`) as HTMLButtonElement; c.type = "button";
       const t = h("span", "v3-vt");
