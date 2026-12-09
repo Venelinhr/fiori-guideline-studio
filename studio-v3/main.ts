@@ -101,7 +101,7 @@ const JIRA_KEY = /[A-Za-z][A-Za-z0-9]+-\d+/;
 let slug = "", model: GuidelineModel, baseline: GuidelineModel | null = null, rules: Rules;
 let review: { suggestions: Sug[]; history: Hist[]; state: State } = { suggestions: [], history: [], state: {} };
 let checkFilter = "";
-let F = new Map<string, Field>(), findings: Finding[] = [], tab = store.get("tab") || "checks", selKey = "", before = "", imgBust = Date.now();
+let F = new Map<string, Field>(), findings: Finding[] = [], tab = (store.get("tab") === "jira" ? "" : store.get("tab")) || "checks", selKey = "", before = "", imgBust = Date.now();
 
 // Rules and writing checks. The same code runs in GitHub Actions as the final check.
 function allFindings(): Finding[] { return [...auditModel(model, rules), ...patternFindings(model)]; }
@@ -617,6 +617,14 @@ function renderSide() {
     p.append(h("h5", "", "Decided"));
     const dec = review.suggestions.filter((x) => x.status !== "open").slice().reverse();
     if (!dec.length) p.append(h("p", "muted", "No decided suggestions yet."));
+    // v3: every change by the other people of the task, newest first. Click one to go to the place.
+    const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
+    queueMicrotask(() => {
+      if (tab !== "history") return;
+      p.append(h("h5", "", `Changes by others · ${others.length}`));
+      if (!others.length) p.append(h("p", "muted", "Nobody else changed this version yet."));
+      for (const x of others) { const f = F.get(x.key); const body = x.kind === "structure" ? document.createTextNode(x.new) : x.kind === "image" ? document.createTextNode("A picture was replaced.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain")); p.append(card([h("strong", "", x.author), `· ${when(x.time)}`, `· ${x.section}`, x.kind === "structure" ? "" : `· ${x.label}`], body, f ? x.key : undefined)); }
+    });
     for (const sg of dec) { const f = F.get(sg.key); p.append(card([h("strong", "", sg.label), sg.section, `· ${sg.status} by ${sg.by ?? "?"}`, `· ${when(sg.byTime ?? sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key)); }
   }
   if (tab === "guide") renderGuideTab(p);
@@ -765,11 +773,11 @@ async function sign(action: string, status: Stage) {
   // Back and forth between the designer and the UX writer needs no Jira comment: only a short confirmation.
   // The Jira text and the AEM block open only at the real hand-offs: to the editor, approved, uploaded.
   const handoff = (status === "editor" || status === "approved" || status === "uploaded") && action !== "assign-back";
-  if (handoff) { tab = status === "approved" ? "aem" : "jira"; document.body.classList.add("drawer-open"); }
+  if (handoff) { tab = status === "approved" ? "aem" : "checks"; document.body.classList.add("drawer-open"); }
   else toast(`${status === "writer" ? "Sent to the UX writer" : "Sent to the designer"}. Saved to GitHub. No Jira comment needed yet.`, "ok");
   renderPage(); renderSide(); renderBar();
   // Sent to the editor: the check runs by itself when none ran after the last change.
-  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => { tab = "jira"; renderSide(); }).catch(() => undefined);
+  if (status === "editor" && action !== "assign-back" && (!review.state.lastCheck || checkIsStale())) runCheck().then(() => { tab = "checks"; renderSide(); }).catch(() => undefined);
 }
 // ---------- assign ----------
 const STAGE_OF_ROLE: Record<string, Stage> = { designer: "designer", writer: "writer", editor: "editor" };
@@ -1855,10 +1863,11 @@ function showLanding() {
   const role0 = roleNow(), isEd = role0 === "editor";
   const feed = h("div", "v3-feed"); ws.append(feed);
   // "Suggestions and edits" is the quick overview for the designer and the UX writer. The editor does not get it.
-  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.append(sinceBox); if (!isEd) feed.append(editsBox);
-  sinceBox.append(h("h2", "ws-h", "Since your last visit"), h("p", "muted", "Reading the versions…"));
+  // Editor: "Since your last visit". Designer and UX writer: one short line per task (the full list is in the task, Suggestions tab).
+  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.classList.add("one"); feed.append(sinceBox);
+  sinceBox.append(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "Reading the versions…"));
   editsBox.append(h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "Reading the versions…"));
-  feedItems = []; homeVersions = [];
+  feedItems = []; homeVersions = []; homeTasks = [];
   // The editor starts the work: a new version of a guideline, or a new guideline. Each is a short wizard.
   if (isEd) {
     ws.append(h("h2", "ws-h", "What do you want to do?"));
@@ -1873,8 +1882,8 @@ function showLanding() {
   }
 
   // The list: every guideline with its versions, who has it, and where it is in the chain.
-  ws.append(h("h2", "ws-h", isEd ? "Guidelines" : "Your tasks"));
-  if (!isEd) ws.append(h("p", "muted v3-sub", "Only the guidelines that wait for you now. Click a version to open it."));
+  // Designer and UX writer: the task lines on top are their list. The full Guidelines list is for the editor.
+  if (isEd) ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
   const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]] as const;
   const STAGES: [string, string][] = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
@@ -1888,7 +1897,7 @@ function showLanding() {
   sel.addEventListener("change", () => { filter = sel.value; touched = true; apply(); });
   const left = h("div", "ws-fleft"); left.append(fchips, sel);
   bar2.append(left, search); if (isEd) ws.append(bar2);
-  const ul = h("ul", "ws-list"); ws.append(ul);
+  const ul = h("ul", "ws-list"); if (isEd) ws.append(ul);
   const role = () => $<HTMLSelectElement>("#role").value;
   const items = new Map<string, HTMLElement>();
   for (const g of [...guidelines].sort((x, y) => x.title.localeCompare(y.title))) {
@@ -1937,8 +1946,9 @@ function showLanding() {
     });
     if (!touched && fb.get("mine")!.textContent !== "My tasks · 0") filter = "mine"; apply();
     const offline = await gh.listBranches().then(() => false).catch(() => true);
-    if (offline) { for (const b of [sinceBox, editsBox]) { b.replaceChildren(b === sinceBox ? h("h2", "ws-h", "Since your last visit") : h("h2", "ws-h", "Suggestions and edits"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again.")); } }
-    else renderFeed(sinceBox, editsBox, isEd);
+    if (offline) sinceBox.replaceChildren(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "GitHub did not answer (too many calls without a token). Paste your GitHub token at the bottom right, then open the start screen again."));
+    else if (isEd) renderFeed(sinceBox, editsBox, isEd);
+    else renderTaskPreview(sinceBox);
     if (!isEd && !ul.querySelector('.ws-vrow[data-mine="1"]')) { const e = h("li", "v3-empty"); e.append(h("strong", "", "No task for you now."), h("span", "muted", " The editor gives you the next task. You get an email when it comes.")); ul.append(e); }
   })();
 }
@@ -2275,6 +2285,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   changesOn = false; chgIdx = 0;
   { const j = store.get("v3jump"); if (j) { store.set("v3jump", ""); setTimeout(() => { const el = chgEl(j); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hl"); } }, 600); } }
   setTimeout(() => startTour(), 800);
+  { const t = store.get("v3tab"); if (t) { store.set("v3tab", ""); tab = t; document.body.classList.add("drawer-open"); renderSide(); } }
   if (review.state.status === "approved" || review.state.status === "uploaded") refreshFinalCheck();
 }
 (async () => {
@@ -2802,6 +2813,8 @@ async function noteOnSuggestion(id: string, what: "reply" | "reason") {
 const SIGN_SAID: Record<string, string> = { "assign-designer": "sent to the designer", "assign-writer": "moved to With UX writer", "assign-editor": "moved to In editor review", "assign-back": "taken back", sent: "sent to UX writer", "to-writer": "sent to UX writer", "to-editor": "sent to editor", returned: "returned to designer", back: "sent back to designer", approved: "approved", uploaded: "uploaded to AEM" };
 interface FeedItem { slug: string; title: string; v: string; who: string; time: string; text: string; where: string; key: string; mine: boolean; kind: "new" | "move" | "edit" | "sug" }
 let feedItems: FeedItem[] = [], homeVersions: string[] = [];
+// The tasks that wait for this role now (designer / UX writer start screen).
+let homeTasks: { slug: string; title: string; v: string; stage: Stage; edits: number; sugs: number; open: number; times: string[] }[] = [];
 const homeSeenKey = () => `v3seen:${ghLogin || "guest"}`;
 function readHomeSeen(): { time: string; versions: string[] } | null { try { return JSON.parse(store.get(homeSeenKey()) || "null"); } catch { return null; } }
 function markHomeSeen() { if (homeVersions.length) store.set(homeSeenKey(), JSON.stringify({ time: now(), versions: homeVersions })); }
@@ -2822,6 +2835,11 @@ async function feedCollect(g: { slug: string; title: string }, vs: string[], sts
     const rv = await reviewOf(g.slug, v);
     const mine = role === "editor" || roleOfStage(stage) === role || rv.history.some((x) => x.author === myName) || (st.signoffs ?? []).some((x) => x.name === myName);
     const dv = toDisplayVersion(v); const base = { slug: g.slug, title: g.title, v, mine };
+    if (roleOfStage(stage) === role) {
+      const others = rv.history.filter((x) => x.author !== myName && x.kind !== "assign" && x.key && !x.key.startsWith("step:"));
+      const sg = rv.suggestions.filter((x) => x.author !== myName);
+      homeTasks.push({ slug: g.slug, title: g.title, v, stage, edits: others.length, sugs: sg.length, open: rv.suggestions.filter((x) => x.status === "open").length, times: [...others, ...sg].map((x) => x.time) });
+    }
     const first = (st.signoffs ?? [])[0]?.time ?? rv.history[0]?.time ?? "";
     feedItems.push({ ...base, who: (st.signoffs ?? [])[0]?.name ?? "", time: first, text: `${g.title} ${dv} is new · ${STATUS[stage] ?? stage}`, where: "", key: "", kind: "new" });
     for (const sg of st.signoffs ?? []) feedItems.push({ ...base, who: sg.name, time: sg.time, text: `${g.title} ${dv}: ${SIGN_SAID[sg.action] ?? sg.action}`, where: "", key: "", kind: "move" });
@@ -2845,6 +2863,24 @@ function feedRow(x: FeedItem, showWhere: boolean): HTMLElement {
   const top = h("span", "v3-fwho"); top.append(h("strong", "", x.who || "Someone"), h("span", "muted", ` · ${x.time ? when(x.time) : ""}`));
   if (x.who || x.time) a.append(top); a.append(h("span", "v3-ftext", x.text)); if (showWhere && x.where) a.append(h("span", "v3-fwhere muted", x.where));
   li.append(a); return li;
+}
+/** Designer and UX writer: one line per task. "Expandable Text 1.161 → 5 changes · 2 suggestions (1 open)". */
+function renderTaskPreview(box: HTMLElement) {
+  const seen = readHomeSeen();
+  box.replaceChildren(h("h2", "ws-h", "Your tasks"));
+  if (!homeTasks.length) { box.append(h("p", "muted", "No task for you now. The editor gives you the next task.")); return; }
+  box.append(h("p", "muted v3-sub", "Open a task to see every change and suggestion in the Suggestions tab on the right."));
+  const ul = h("ul", "v3-tlist");
+  for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) {
+    const li = h("li", "v3-ti"); const a = h("a", "") as HTMLAnchorElement; a.href = `#/${t.v}/${t.slug}`;
+    a.addEventListener("click", () => store.set("v3tab", "history"));
+    const n = seen ? t.times.filter((x) => x > seen.time).length : 0;
+    const parts = [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" · ");
+    a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "→"), h("span", "v3-tc", parts));
+    if (n) a.append(h("span", "v3-tnew", `${n} new`));
+    a.append(h("span", "v3-topen", "Open")); li.append(a); ul.append(li);
+  }
+  box.append(ul);
 }
 function renderFeed(sinceBox: HTMLElement, editsBox: HTMLElement, isEd: boolean) {
   const seen = readHomeSeen(); const mine = feedItems.filter((x) => isEd || x.mine);

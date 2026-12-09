@@ -181,3 +181,17 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .ws-panel .v3-wfoot button[hidden] { display: none; }
 .v3-addr { font-size: 13px; }
 
+
+/* The version switch stays under the side panel (the panel is z-index 25). */
+.vsw { z-index: 20; }
+/* Home preview for the designer and the UX writer: one line per task */
+.v3-feed.one { grid-template-columns: 1fr; }
+.ws ul.v3-tlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v3-ti + .v3-ti { border-top: 1px solid #eef0f2; }
+.v3-ti a { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font: 15px/22px var(--font); }
+.v3-ti a:hover { background: #eaf3fb; }
+.v3-tname { font-weight: 700; }
+.v3-tarrow { color: var(--grey8); }
+.v3-tc { font-size: 14px; color: var(--grey9); }
+.v3-tnew { font: 700 12px/20px var(--font); padding: 0 8px; border-radius: 999px; background: #fff3d6; color: var(--amber); }
+.v3-topen { margin-left: auto; font: 600 14px var(--font); color: var(--link); }
