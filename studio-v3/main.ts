@@ -1363,15 +1363,15 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
   const pickVariant = (st: FL.Step) => {
     const nxId = FL.nextStep(model, skippedList())?.id; const isNext = st.id === nxId; const one = st.variants.length === 1;
     const add = h("div", "v3-psec v3-phead");
-    // "Add" is the small label on top. With several layouts: the section name, what it is for, and a short hint, then the cards.
-    add.append(h("span", "v3-addk", "Add"));
-    if (!one) { add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-phint2", "Pick a layout. You can change it later. Your text and pictures stay.")); }
+    // The same intro for every step: its name, what it is for, one short hint. Then the card(s).
+    const hint = one ? "Add it to your page. You can change it later. Your text and pictures stay." : "Pick a layout. You can change it later. Your text and pictures stay.";
+    add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat v3-phint2", hint));
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`) as HTMLButtonElement; c.type = "button";
       const t = h("span", "v3-vt");
-      if (one) t.append(h("strong", "", st.title), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
-      else t.append(h("strong", "", v.name), h("span", "phint", v.desc));
-      c.append(t); c.setAttribute("aria-label", `Add ${st.variants.length === 1 ? st.title : v.name}`); c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
+      // One layout: the card says what you get. Several layouts: the layout name and what you get.
+      if (one) t.append(h("strong", "", v.desc)); else t.append(h("strong", "", v.name), h("span", "phint", v.desc));
+      c.append(t); c.setAttribute("aria-label", `Add ${one ? st.title : v.name}`); c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
     }
     if (st.optional) { const row = h("div", "row"); row.append(btn("Skip this step", () => { picker.close(); skipStep(st.id); }, "small")); add.append(row); }
     list.append(add);
