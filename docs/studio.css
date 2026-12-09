@@ -883,9 +883,8 @@ body:not(.loaded) .onpage { visibility: hidden; }
 .vswitch:hover { background: #ebf5ff; }
 .vswitch:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
 
-/* Version switch: v1 | v2 | v3 */
-.vsw { position: fixed; top: 10px; right: 12px; z-index: 40; display: inline-flex; background: #fff; border: 1px solid #0a6ed1; border-radius: 999px; padding: 2px; font: 600 12px/1 "72", Arial, sans-serif; box-shadow: 0 1px 4px rgba(34, 54, 73, .2); }
-.vsw a { padding: 6px 12px; border-radius: 999px; color: #0a6ed1; text-decoration: none; }
-.vsw a:hover { background: #ebf5ff; }
-.vsw a.on { background: #0a6ed1; color: #fff; }
-.vsw a:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
+/* Version switch: a drop-down with v1, v2, v3 */
+.vsw { position: fixed; top: 10px; right: 12px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #0a6ed1; border-radius: 999px; padding: 3px 4px 3px 12px; font: 600 13px/1 "72", Arial, sans-serif; color: #0a6ed1; box-shadow: 0 1px 6px rgba(34, 54, 73, .25); }
+.vsw select { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; background: #0a6ed1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; color: #fff; font: 600 13px/1 "72", Arial, sans-serif; padding: 7px 30px 7px 12px; cursor: pointer; }
+.vsw select:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
+.vsw option { color: #131e29; background: #fff; }
