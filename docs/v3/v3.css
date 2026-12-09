@@ -282,3 +282,10 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .picker .v3-vt strong { font: 600 16px/22px var(--font); }
 .picker .v3-vt .v3-vwhat { font-size: 14px; line-height: 20px; }
 .picker .v3-vt .phint { font-size: 13px; line-height: 18px; }
+
+/* The frame of a selected section stays under the guide line; when it is cut, no top edge */
+.v3-selframe.cut { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+/* The intro lines (what it is for, and the hint) have one style and one size */
+.picker .v3-pwhat, .picker .v3-pwhat.v3-phint2 { font: 14px/20px var(--font); color: var(--grey9); }
+.picker .v3-pwhat { margin: 0 0 6px; }
+.picker .v3-pwhat.v3-phint2 { margin: 0 0 18px; }

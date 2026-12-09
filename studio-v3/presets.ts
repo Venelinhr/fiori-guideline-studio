@@ -178,7 +178,25 @@ export function relayout(group: Sec[], layout: Layout, one = "part", units?: { i
 }
 
 /** One more unit (type, state, part), empty, with a placeholder picture. */
-export function addUnit(group: Sec[], layout: Layout, one = "part", kind?: "table"): Sec[] {
+export function addUnit(group: Sec[], layout: Layout, one = "part", kind?: "table", tplGroup?: Sec[]): Sec[] {
+  // With the template part of the same layout: the new part is a copy of the template's first part (with its sample text
+  // and a placeholder picture), so it looks like the others at once. Without it: an empty text and a placeholder picture.
+  if (tplGroup?.length && kind !== "table") {
+    const cap = one.charAt(0).toUpperCase() + one.slice(1); const n = unitNames(group, one).length + 1; const out: Sec[] = clone(group);
+    if (layout === "full-sub" || layout === "cols-sub") {
+      const src = tplGroup[1];
+      if (src) { const sub: Sec = clone(src); sub.id = uid(); sub.blocks.forEach(reId); sub.title = `${cap} ${n}`; out.push(sub); return out; }
+    } else {
+      const blocks: Blk[] = tplGroup[0].blocks; const isHead = (b: Blk) => b.type === "text" && /^\s*<h[34]/i.test(b.html ?? "");
+      const i = blocks.findIndex(isHead);
+      if (i >= 0) {
+        let j = blocks.findIndex((b, k) => k > i && isHead(b)); if (j < 0) j = blocks.length;
+        const unit: Blk[] = clone(blocks.slice(i, j)); unit.forEach(reId);
+        unit[0].html = String(unit[0].html).replace(/(<h[34][^>]*>)[\s\S]*?(<\/h[34]>)/i, `$1${cap} ${n}$2`);
+        out[0].blocks.push(...unit); return out;
+      }
+    }
+  }
   // The parts that are there stay as they are. Only the new part is added: at the end of the section,
   // or (Accessibility) after the last sub-section with a table.
   const out: Sec[] = clone(group);

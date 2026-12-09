@@ -1792,7 +1792,36 @@ function relayout(group, layout, one = "part", units) {
   if (!top.blocks.length) top.blocks.push(k.text("<p></p>"));
   return [top, ...subs];
 }
-function addUnit(group, layout, one = "part", kind) {
+function addUnit(group, layout, one = "part", kind, tplGroup) {
+  if (tplGroup?.length && kind !== "table") {
+    const cap2 = one.charAt(0).toUpperCase() + one.slice(1);
+    const n2 = unitNames(group, one).length + 1;
+    const out2 = clone(group);
+    if (layout === "full-sub" || layout === "cols-sub") {
+      const src = tplGroup[1];
+      if (src) {
+        const sub = clone(src);
+        sub.id = uid();
+        sub.blocks.forEach(reId);
+        sub.title = `${cap2} ${n2}`;
+        out2.push(sub);
+        return out2;
+      }
+    } else {
+      const blocks = tplGroup[0].blocks;
+      const isHead = (b) => b.type === "text" && /^\s*<h[34]/i.test(b.html ?? "");
+      const i = blocks.findIndex(isHead);
+      if (i >= 0) {
+        let j = blocks.findIndex((b, k) => k > i && isHead(b));
+        if (j < 0) j = blocks.length;
+        const unit = clone(blocks.slice(i, j));
+        unit.forEach(reId);
+        unit[0].html = String(unit[0].html).replace(/(<h[34][^>]*>)[\s\S]*?(<\/h[34]>)/i, `$1${cap2} ${n2}$2`);
+        out2[0].blocks.push(...unit);
+        return out2;
+      }
+    }
+  }
   const out = clone(group);
   const cap = one.charAt(0).toUpperCase() + one.slice(1);
   const n = unitNames(group, one).length + 1;
@@ -3716,15 +3745,21 @@ function place() {
     return;
   }
   const vh = window.innerHeight - 64;
+  const gl = document.getElementById("guide");
+  const floor = gl && !gl.hidden ? Math.round(gl.getBoundingClientRect().bottom) + 6 : 0;
   if (selSid) {
     const pad = 10;
-    selFrame.hidden = locked();
-    selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(r.top - pad)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(r.height + pad * 2)}px`;
+    const top0 = r.top - pad, bottom = r.bottom + pad;
+    const top2 = Math.max(top0, floor);
+    const cut3 = top0 < floor;
+    selFrame.hidden = locked() || bottom - top2 < 24;
+    selFrame.classList.toggle("cut", cut3);
+    selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(top2)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(Math.max(0, bottom - top2))}px`;
   } else selFrame.hidden = true;
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off;
   if (off) return;
-  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
+  chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, floor, r.top - 30))}px, 0)`;
   const bh = bar.offsetHeight || 260, bw = bar.offsetWidth || 44;
   const edge = document.body.classList.contains("drawer-open") ? window.innerWidth - 410 : window.innerWidth - 8;
   const op = document.querySelector(".onpage");
@@ -4118,18 +4153,16 @@ function openPicker(t, group = "Next step", focus = "") {
     const isNext = st.id === nxId;
     const one = st.variants.length === 1;
     const add = h("div", "v3-psec v3-phead");
-    add.append(h("span", "v3-addk", "Add"));
-    if (!one) {
-      add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-phint2", "Pick a layout. You can change it later. Your text and pictures stay."));
-    }
+    const hint = one ? "Add it to your page. You can change it later. Your text and pictures stay." : "Pick a layout. You can change it later. Your text and pictures stay.";
+    add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat v3-phint2", hint));
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
       c.type = "button";
       const t2 = h("span", "v3-vt");
-      if (one) t2.append(h("strong", "", st.title), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
+      if (one) t2.append(h("strong", "", v.desc));
       else t2.append(h("strong", "", v.name), h("span", "phint", v.desc));
       c.append(t2);
-      c.setAttribute("aria-label", `Add ${st.variants.length === 1 ? st.title : v.name}`);
+      c.setAttribute("aria-label", `Add ${one ? st.title : v.name}`);
       c.addEventListener("click", () => {
         picker.close();
         void insertStep(st.id, v.id);
@@ -5975,7 +6008,9 @@ function addAnother(h2) {
   if (!st?.units) return;
   const layout = guessLayout(st.id, g);
   if (!layout) return;
-  const next = addUnit(g, layout, st.units.one, st.units.add);
+  const vid = g[0].variant ?? st.variants.find((v) => v.layout === layout)?.id ?? st.variants[0].id;
+  const tplGroup = tplModel ? presetFor(tplModel, st.id, vid) : void 0;
+  const next = addUnit(g, layout, st.units.one, st.units.add, tplGroup);
   const imgs = prepImages(next);
   if (!replaceGroup(h2, next, `added another ${st.units.one} to "${g[0].title}"`)) return;
   void loadImages(imgs);
