@@ -112,6 +112,83 @@
         "id": "31amonx3",
         "step": "intro",
         "variant": "intro"
+      },
+      {
+        "title": "When to Use",
+        "blocks": [
+          {
+            "type": "when-to-use",
+            "items": [
+              {
+                "doOrDont": "do",
+                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+                "showDivider": false
+              },
+              {
+                "doOrDont": "dont",
+                "html": "<p>Don’t use the &lt;component&gt; to:</p>\n<ul>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n</ul>",
+                "showDivider": false
+              }
+            ],
+            "id": "89215jsf"
+          },
+          {
+            "type": "info",
+            "infoClass": "toptip",
+            "html": "<ul>\n <li>Top tip 1</li>\n <li>Top tip 2</li>\n <li>Top tip 3</li>\n <li>Top tip 4</li>\n <li>Top tip 5</li>\n</ul>",
+            "id": "i0ozis1w"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "qybryi90",
+        "step": "when",
+        "variant": "when"
+      },
+      {
+        "title": "Anatomy",
+        "blocks": [
+          {
+            "id": "f5a6dwbv",
+            "type": "text",
+            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "kx2o6ymu",
+        "step": "anatomy",
+        "variant": "small-sub"
+      },
+      {
+        "id": "ij4ow9vy",
+        "title": "Part 1",
+        "titleLevel": "h3",
+        "blocks": [
+          {
+            "id": "115n0ux6",
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "id": "uvn82uzs",
+                  "type": "text",
+                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element (optional):</strong> LLorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n <li><strong>Element (optional):</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n</ol>"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your anatomy image caption",
+                  "variant": "large",
+                  "figmaName": "02_Test 2_New image 3a7uhzy8_v1.161",
+                  "alt": "",
+                  "id": "3a7uhzy8"
+                }
+              ]
+            ]
+          }
+        ]
       }
     ],
     "pageTitle": "Test 2"

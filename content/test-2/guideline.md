@@ -39,3 +39,58 @@ This component is available in the following libraries:
 | SAP Fiori for Web UI Kit (Figma) | <Component name in Figma UI Kit> [link to **external** UI Kit] | :badge, info, large, _, Figma: |
 
 [/external_only]
+
+## When to Use
+
+::: do
+Use the <component> to:
+
+- Do bullet
+
+- Do bullet
+
+- Do bullet
+:::
+
+::: dont
+Don’t use the <component> to:
+
+- Don't bullet
+
+- Don't bullet
+
+- Don't bullet
+:::
+
+::: info toptip
+- Top tip 1
+
+- Top tip 2
+
+- Top tip 3
+
+- Top tip 4
+
+- Top tip 5
+:::
+
+## Anatomy
+
+This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.
+
+### Part 1
+
+::: columns 2
+1. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore
+
+2. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore
+
+3. **Element (optional):** LLorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy
+
+4. **Element (optional):** Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy
+
+--- column ---
+
+![](images/02-test-2-new-image-3a7uhzy8-v1-161.png "02_Test 2_New image 3a7uhzy8_v1.161")
+Caption: Your anatomy image caption
+:::
