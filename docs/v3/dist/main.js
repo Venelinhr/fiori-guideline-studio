@@ -4118,14 +4118,7 @@ function openPicker(t, group = "Next step", focus = "") {
     const isNext = st.id === nxId;
     const n = stepIndex(st.id) + 1;
     const head2 = h("div", "v3-psec v3-phead");
-    const top = h("div", "v3-ptop");
-    top.append(h("span", "v3-pk", `Step ${n} of ${TOTAL}`), isNext ? h("span", "v3-tag next", "Next") : h("span", "v3-tag", "Later step"), stepBar(st.id));
-    head2.append(top, h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what));
-    const need = h("div", "v3-psec");
-    need.append(h("h4", "v3-ph4", "What you will add"));
-    const ul = h("ul", "v3-needs");
-    st.needs.forEach((x) => ul.append(h("li", "", x)));
-    need.append(ul);
+    head2.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what));
     const add = h("div", "v3-psec");
     add.append(h("h4", "v3-ph4", st.variants.length > 1 ? "Pick a layout" : "Add it to your page"));
     if (st.variants.length > 1) add.append(h("p", "v3-pwhat muted", "You can change the layout later. Your text and pictures stay."));
@@ -4149,7 +4142,7 @@ function openPicker(t, group = "Next step", focus = "") {
       }, "small"));
       add.append(row);
     }
-    list.append(head2, need, add);
+    list.append(head2, add);
   };
   const draw = () => {
     tabs.replaceChildren();
