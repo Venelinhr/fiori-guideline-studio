@@ -4118,18 +4118,16 @@ function openPicker(t, group = "Next step", focus = "") {
     const isNext = st.id === nxId;
     const one = st.variants.length === 1;
     const add = h("div", "v3-psec v3-phead");
-    add.append(h("span", "v3-addk", "Add"));
-    if (!one) {
-      add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-phint2", "Pick a layout. You can change it later. Your text and pictures stay."));
-    }
+    const hint = one ? "Add it to your page. You can change it later. Your text and pictures stay." : "Pick a layout. You can change it later. Your text and pictures stay.";
+    add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat v3-phint2", hint));
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
       c.type = "button";
       const t2 = h("span", "v3-vt");
-      if (one) t2.append(h("strong", "", st.title), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
+      if (one) t2.append(h("strong", "", v.desc));
       else t2.append(h("strong", "", v.name), h("span", "phint", v.desc));
       c.append(t2);
-      c.setAttribute("aria-label", `Add ${st.variants.length === 1 ? st.title : v.name}`);
+      c.setAttribute("aria-label", `Add ${one ? st.title : v.name}`);
       c.addEventListener("click", () => {
         picker.close();
         void insertStep(st.id, v.id);
