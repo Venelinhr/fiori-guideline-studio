@@ -3356,14 +3356,6 @@ function renderBar() {
       if (await gateOk()) void sendToAem();
     }, "primary");
   }
-  if (version && !locked()) {
-    if (role === "designer" && (stage === "draft" || stage === "designer")) add("Send to UX writer", () => void assignTo("writer", false), "primary v3-main");
-    if (role === "writer" && stage === "writer") {
-      add("Send back to designer", () => void assignTo("designer", false), "");
-      add("Send to editor", () => void assignTo("editor", false), "primary v3-main");
-    }
-    if (role === "editor" && (stage === "draft" || stage === "designer")) add("Send to designer", () => void assignTo("designer", false), "primary v3-main");
-  }
   {
     let sc = document.querySelector("#sugcount");
     if (!sc) {
@@ -6215,7 +6207,7 @@ function fillGuide(g) {
     if (nx.step.optional) right.append(btn("Skip", () => skipStep(nx.step.id), "small"));
     right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
   } else {
-    line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then send the guideline to the UX writer."));
+    line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
     left.append(line);
     right.append(btn("Run check", () => $("#runcheck").click(), "small primary"));
   }
@@ -6270,7 +6262,7 @@ function nextCard() {
     row.append(infoBtn(nx.step.id));
     c.append(row);
   } else {
-    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then send the guideline to the UX writer with the button at the bottom right."));
+    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
     const row = h("div", "row");
     row.append(btn("Run check", () => $("#runcheck").click(), "primary"));
     c.append(row);
@@ -6853,7 +6845,7 @@ async function assignNew(owner, note, text) {
   renderPage();
   await startVersion({ ...readTeam(), designer: owner }, text);
   if (getToken()) await assignTo("designer", false);
-  else toast(`${text}. It is kept in this browser. Paste your GitHub token and click Save, then Send to designer.`, "ok");
+  else toast(`${text}. It is kept in this browser. Paste your GitHub token and click Save, then use Assign.`, "ok");
 }
 function newVersionWizard(host) {
   const o = { slug: "", from: "", v: "", owner: "", note: "", versions: [], pub: "" };

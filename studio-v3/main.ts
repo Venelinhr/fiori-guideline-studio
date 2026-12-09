@@ -902,12 +902,7 @@ function renderBar() {
   if (role === "editor" && stage === "approved") {
     add("Send to AEM", async () => { if (await gateOk()) void sendToAem(); }, "primary");
   }
-  // v3: one main button that says the next action for your role. Assign ▾ keeps the other ways.
-  if (version && !locked()) {
-    if (role === "designer" && (stage === "draft" || stage === "designer")) add("Send to UX writer", () => void assignTo("writer", false), "primary v3-main");
-    if (role === "writer" && stage === "writer") { add("Send back to designer", () => void assignTo("designer", false), ""); add("Send to editor", () => void assignTo("editor", false), "primary v3-main"); }
-    if (role === "editor" && (stage === "draft" || stage === "designer")) add("Send to designer", () => void assignTo("designer", false), "primary v3-main");
-  }
+  // v3: handing the task on is done only with the Assign ▾ menu (no separate Send buttons).
   { let sc = document.querySelector<HTMLButtonElement>("#sugcount"); if (!sc) { sc = btn("", () => { const f = opens()[0]; if (!f) return; tab = "history"; document.body.classList.add("drawer-open"); renderSide(); jump(f.key); }, "v3-sugcount"); sc.id = "sugcount"; $("#checkbadge").after(sc); }
     const n = opens().length; sc.hidden = !n || !version; sc.textContent = `${n} open suggestion${n === 1 ? "" : "s"}`; sc.title = "Click to go to the first open suggestion"; }
   // Assign: hand the version to another role, or take it back. Each step is a commit and a History entry.
@@ -2566,7 +2561,7 @@ function fillGuide(g: HTMLElement) {
     if (nx.step.optional) right.append(btn("Skip", () => skipStep(nx.step.id), "small"));
     right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
   } else {
-    line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then send the guideline to the UX writer."));
+    line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
     left.append(line);
     right.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "small primary"));
   }
@@ -2598,7 +2593,7 @@ function nextCard(): HTMLElement {
     if (nx.step.optional) row.append(btn("Skip this step", () => skipStep(nx.step.id), "small"));
     row.append(infoBtn(nx.step.id)); c.append(row);
   } else {
-    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then send the guideline to the UX writer with the button at the bottom right."));
+    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
     const row = h("div", "row"); row.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "primary")); c.append(row);
   }
   if (sk.length) {
@@ -2975,7 +2970,7 @@ async function assignNew(owner: string, note: string, text: string) {
   review.state.note = note || undefined; renderPage();
   await startVersion({ ...readTeam(), designer: owner }, text);
   if (gh.getToken()) await assignTo("designer", false);
-  else toast(`${text}. It is kept in this browser. Paste your GitHub token and click Save, then Send to designer.`, "ok");
+  else toast(`${text}. It is kept in this browser. Paste your GitHub token and click Save, then use Assign.`, "ok");
 }
 function newVersionWizard(host: HTMLElement) {
   const o = { slug: "", from: "", v: "", owner: "", note: "", versions: [] as string[], pub: "" };
