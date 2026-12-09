@@ -2375,7 +2375,7 @@ function renderPage() {
     if (!st?.units || locked() || isWriter()) continue;
     const el = content.querySelector(`#sec-${CSS.escape(s.id)}`);
     if (!el) continue;
-    const b = btn(`+ Add another ${st.units.one}`, () => addAnother(s.id), "small v3-more editonly");
+    const b = btn("+ Add same", () => addAnother(s.id), "small v3-more editonly");
     b.title = `Adds one more ${st.units.one} at the end of ${st.title}, with a placeholder picture`;
     el.append(b);
   }
@@ -4061,7 +4061,7 @@ function openBlockMenu() {
     const g0 = groupOf(h2);
     const st = stepOfSection(g0[0]);
     item("add", "Add\u2026", "", () => openPicker({ afterSection: g0[g0.length - 1]?.id ?? sid }, "Elements"));
-    if (st?.units && guessLayout(st.id, g0)) item("addSection", `Add another ${st.units.one}`, "", () => addAnother(h2));
+    if (st?.units && guessLayout(st.id, g0)) item("addSection", "Add same", "", () => addAnother(h2));
     item("trash", "Remove section", "", () => openRemoveBox(h2));
     if (st && st.variants.filter((v) => v.layout).length > 1) item("replace", "Replace layout\u2026", "", () => openReplaceBox(h2));
     if (st) item("info", "What this section needs", "", () => openInfo(st.id, chip));
@@ -6430,7 +6430,7 @@ function renderGuideTab(p) {
   }
   p.append(h("h3", "v3-h", "How to change a section"));
   const how = h("ul", "v3-needs");
-  how.append(h("li", "", "Click a section heading. A menu opens at its top left: Add to this section, Add another, Remove a part, Replace layout."), h("li", "", "Double-click a text to edit it with bullets, bold and links."), h("li", "", "Replace layout keeps your text and pictures. Undo (\u2318Z) brings back anything."));
+  how.append(h("li", "", "Click a section heading. A menu opens at its top left: Add, Add same, Remove section, Replace layout."), h("li", "", "Double-click a text to edit it with bullets, bold and links."), h("li", "", "Replace layout keeps your text and pictures. Undo (\u2318Z) brings back anything."));
   p.append(how);
   p.append(h("h3", "v3-h", "How the work goes"));
   const flow = h("ol", "v3-needs");
