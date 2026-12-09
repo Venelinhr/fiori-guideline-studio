@@ -1353,19 +1353,20 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
   const tabs = h("div", "ptabs"), list = h("div", "plist");
   const ELEMENTS = COMPONENTS.filter((c) => c.kind && c.kind !== "section-h2");
   // The step view, in three clear parts: 1. which step (with the progress), 2. what it needs, 3. the section(s) to add.
+  // One card for the step: "Add <name>", what it is for, what you get, and the Add button on the right. No repeated text.
   const pickVariant = (st: FL.Step) => {
-    const nxId = FL.nextStep(model, skippedList())?.id; const isNext = st.id === nxId; const n = FL.stepIndex(st.id) + 1;
-    void n;
-    const head = h("div", "v3-psec v3-phead"); head.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what));
-    const add = h("div", "v3-psec"); add.append(h("h4", "v3-ph4", st.variants.length > 1 ? "Pick a layout" : "Add it to your page"));
-    if (st.variants.length > 1) add.append(h("p", "v3-pwhat muted", "You can change the layout later. Your text and pictures stay."));
+    const nxId = FL.nextStep(model, skippedList())?.id; const isNext = st.id === nxId; const one = st.variants.length === 1;
+    const add = h("div", "v3-psec v3-phead");
+    if (!one) { add.append(h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what), h("p", "v3-pwhat muted", "Pick a layout. You can change it later. Your text and pictures stay.")); }
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`) as HTMLButtonElement; c.type = "button";
-      const t = h("span", "v3-vt"); t.append(h("strong", "", st.variants.length > 1 ? v.name : `Add ${st.title}`), h("span", "phint", v.desc));
+      const t = h("span", "v3-vt");
+      if (one) t.append(h("strong", "", `Add ${st.title}`), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
+      else t.append(h("strong", "", v.name), h("span", "phint", v.desc));
       c.append(t, h("span", "v3-vadd", "Add")); c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
     }
     if (st.optional) { const row = h("div", "row"); row.append(btn("Skip this step", () => { picker.close(); skipStep(st.id); }, "small")); add.append(row); }
-    list.append(head, add);
+    list.append(add);
   };
   const draw = () => {
     tabs.replaceChildren();
