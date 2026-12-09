@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guideline Studio: Help and manual</title>
+<style>
+  :root { --text: #131e29; --grey: #354a5f; --link: #0064d9; --line: #d5dadd; --soft: #f5f6f7; --hero: #2255cc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/26px "72", "72full", Arial, Helvetica, sans-serif; color: var(--text); background: #fff; }
+  header { background: var(--hero); color: #fff; padding: 28px 24px 36px; }
+  header .in, main, footer { max-width: 920px; margin: 0 auto; }
+  header a { color: #fff; font-size: 14px; }
+  header h1 { margin: 14px 0 6px; font: 600 40px/46px Arial, sans-serif; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 32px 24px 64px; display: grid; grid-template-columns: 200px 1fr; gap: 48px; }
+  nav { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  nav b { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--grey); }
+  nav a { color: var(--link); text-decoration: none; }
+  nav a:hover, main a:hover { text-decoration: underline; }
+  main a { color: var(--link); }
+  section { margin: 0 0 48px; scroll-margin-top: 24px; }
+  h2 { font: 600 26px/32px Arial, sans-serif; margin: 0 0 12px; }
+  h3 { font: 600 18px/26px Arial, sans-serif; margin: 24px 0 6px; }
+  p, li { margin: 0 0 10px; }
+  ol, ul { padding-left: 22px; margin: 0 0 10px; }
+  dl { margin: 0; } dt { font-weight: 600; margin-top: 14px; } dd { margin: 2px 0 0; color: var(--grey); }
+  .box { background: var(--soft); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-weight: 600; }
+  .flow span { background: #eaf3fb; border-radius: 8px; padding: 6px 12px; }
+  .flow i { font-style: normal; color: var(--grey); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 8px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--grey); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  .q { border-bottom: 1px solid var(--line); padding: 12px 0; } .q b { display: block; margin-bottom: 2px; }
+  footer { padding: 0 24px 40px; color: var(--grey); font-size: 14px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 16px; } nav { position: static; flex-direction: row; flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="./">← Back to Guideline Studio</a>
+  <h1>Help and manual</h1>
+  <p>How to set up, how the work flows, and what each status means.</p>
+</div></header>
+<main>
+<nav aria-label="On this page">
+  <b>On this page</b>
+  <a href="#start">Get started</a>
+  <a href="#token">GitHub token</a>
+  <a href="#role">Name and role</a>
+  <a href="#flow">The work flow</a>
+  <a href="#update">Update a guideline</a>
+  <a href="#new">New guideline</a>
+  <a href="#import">Import from Figma</a>
+  <a href="#status">What the status means</a>
+  <a href="#ai">AI check</a>
+  <a href="#aem">Send to AEM</a>
+  <a href="#qa">Questions and answers</a>
+  <a href="./architecture.html">Architecture and user flow ↗</a>
+</nav>
+<div>
+
+<section id="start">
+  <h2>Get started</h2>
+  <p>Guideline Studio is an editor for the SAP Fiori guideline articles. The text is stored on GitHub. You change it in the page, as it looks on the portal. When the editor approves, the article is ready to go to AEM.</p>
+  <ol>
+    <li>Paste your <a href="#token">GitHub token</a> in the bar at the bottom (one time).</li>
+    <li>Type your name and choose your <a href="#role">role</a>.</li>
+    <li>On the start screen, choose what you want to do: <a href="#update">update</a> a guideline, create a <a href="#new">new</a> one, or <a href="#import">import</a> a Figma export.</li>
+  </ol>
+</section>
+
+<section id="token">
+  <h2>GitHub token</h2>
+  <p>The token lets the Studio save your work to GitHub in your name. Without a token you can read and change text in your browser, but you cannot save to GitHub.</p>
+  <h3>Make a token</h3>
+  <ol>
+    <li>On GitHub, open <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b>.</li>
+    <li>Click <b>Generate new token</b>. Give it a name, for example “Guideline Studio”.</li>
+    <li>Set an expiry date.</li>
+    <li>For <b>Repository access</b>, choose <b>Only select repositories</b> and pick <code>fiori-guideline-studio</code>.</li>
+    <li>Under <b>Repository permissions</b>, set <b>Contents</b>: Read and write, and <b>Pull requests</b>: Read and write. For the AI check, also set <b>Actions</b>: Read and write. For the emails at <b>Assign</b>, also set <b>Issues</b>: Read and write.</li>
+    <li>Click <b>Generate token</b> and copy it.</li>
+  </ol>
+  <h3>Use the token</h3>
+  <p>Paste it in the field <b>Paste GitHub token</b> at the bottom right of the Studio. It is kept in this browser only. It is not sent anywhere except to GitHub.</p>
+  <div class="box">Never share the token or paste it in a chat. If it was shared by mistake, delete it on GitHub and make a new one. To change the token, paste a new one in the same field.</div>
+</section>
+
+<section id="role">
+  <h2>Name and role</h2>
+  <p>Each person works in one role. The role decides which buttons you see.</p>
+  <dl>
+    <dt>Name</dt><dd>Type your name in the field at the bottom left. It shows on your changes and sign-offs.</dd>
+    <dt>Role</dt><dd>Click the role button next to it (for example <b>Designer ▾</b>) and choose Designer, UX writer or Editor. You can change it at any time. The choice is kept in this browser.</dd>
+  </dl>
+  <p>The role is a working mode, not a permission on GitHub. The Studio only lets the Editor approve.</p>
+</section>
+
+<section id="flow">
+  <h2>The work flow</h2>
+  <div class="flow"><span>Designer</span><i>→</i><span>UX writer</span><i>→</i><span>Editor</span><i>→</i><span>AEM</span></div>
+  <dl>
+    <dt>Designer</dt><dd>Writes or changes the article. Decides on the suggestions of the others (accept or reject). Sends it on.</dd>
+    <dt>UX writer</dt><dd>Checks the wording. Can change text, or turn on <b>Suggest mode</b> so that the changes are suggestions only. Returns it to the designer, or sends it to the editor.</dd>
+    <dt>Editor</dt><dd>Reviews the page. Sends it back to the designer, or clicks <b>Approve</b>. Approve opens the pull request and merges it into <code>main</code>. That is the decision.</dd>
+    <dt>AEM</dt><dd>After approval, the page is sent to AEM with the Chrome extension. Then the editor clicks <b>Mark uploaded to AEM</b>.</dd>
+  </dl>
+  <h3>Buttons in the bar</h3>
+  <ul>
+    <li><b>Save</b>: saves your changes to the version on GitHub.</li>
+    
+    <li><b>Assign ▾</b>: give the version to another role (the menu lists the two other roles), or <b>Back to me</b> to take the task yourself. Each assign is saved on GitHub and listed in the <b>History</b> tab. The people of that role get an email from GitHub. You do not get an email for your own assign: assign with another account if you want to test it. who assigned it, what changed, a direct link and a short summary. Their GitHub names are in <a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/content/team.json" target="_blank" rel="noopener"><code>content/team.json</code></a>.</li>
+    <li><b>Run check</b>: checks rules, wording, full stops, alt text and links, and shows fixes. Anyone can run it at any time. When you send to the editor, it runs by itself if none ran after the last change.</li>
+    <li><b>Commits</b> (clock icon): the list of saved versions (commits) of this version on GitHub.</li>
+    <li><b>History</b> tab (review panel): every change made in the page, such as text, structure and pictures, with who did it and when. You can bring an old wording back from there.</li>
+    <li><b>Suggestions</b> tab: wording that the UX writer proposes. The designer accepts or rejects it.</li>
+  </ul>
+  <p>Pass the article on with <b>Assign ▾</b>. When you assign to the editor, the check runs and you see a note about open suggestions or errors. It does not block you.</p>
+</section>
+
+<section id="update">
+  <h2>Update a guideline</h2>
+  <p>Use this to change a guideline that already exists, for the next release.</p>
+  <ol>
+    <li>On the start screen, click <b>Update a guideline</b>.</li>
+    <li>Choose the <b>Guideline</b>.</li>
+    <li>Choose <b>Start from</b>: the published version, or an update that is already in progress.</li>
+    <li>Check <b>New version</b>. The Studio suggests the next release, for example <code>1.158</code>. You can type another one.</li>
+    <li>Click <b>Start update</b>.</li>
+  </ol>
+  <p>The version is created on GitHub at once if your token is saved. It gets its own branch, for example <code>v1-158/expandable-text</code>. The published article does not change until the editor approves.</p>
+  <p>To continue an update later, find it in the <b>Guidelines</b> list and click the version, or use <b>Continue where you stopped</b>.</p>
+</section>
+
+<section id="new">
+  <h2>New guideline</h2>
+  <p>Use this when the guideline does not exist yet.</p>
+  <ol>
+    <li>Click <b>New guideline</b>.</li>
+    <li>Type the <b>Name</b>. The <b>Address</b> is made from it (letters, numbers and hyphens). It cannot match a guideline that exists.</li>
+    <li>Check the <b>Version</b>.</li>
+    <li>Choose how to start: <b>Guideline template</b> (the sections every guideline needs, empty) or <b>Copy as a new guideline</b> (its text and images). For a new version of the same guideline, use <b>Update a guideline</b>.</li>
+    <li>Click <b>Create guideline</b>.</li>
+  </ol>
+  <p>A new guideline joins the guideline list on the portal when the editor approves it.</p>
+</section>
+
+<section id="import">
+  <h2>Import from Figma</h2>
+  <p>Use this when the designer has a Figma export.</p>
+  <ol>
+    <li>Click <b>Import from Figma</b>.</li>
+    <li>Drop <code>guideline.json</code> or <code>guideline.md</code>, and the PNG images, in the box. You can also click <b>Browse files…</b>.</li>
+    <li>Read the check: how many sections were found, how many images match, how many captions are missing.</li>
+    <li>Check the <b>Name</b>, <b>Address</b> and <b>Version</b>. They are read from the file. You can change them.</li>
+    <li>Click <b>Import and open</b>.</li>
+  </ol>
+  <p>A PNG file matches an image in the article by its name. For example, <code>01_overview.png</code> matches the image with the Figma name <code>01_overview</code>. An image without a file stays empty. You can add the picture later in the page. A missing caption is shown so that you can write it.</p>
+</section>
+
+<section id="status">
+  <h2>What the status means</h2>
+  <p>The status shows next to the version in the bar, and in the Guidelines list. It tells you who has the article now.</p>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>Who acts</th></tr>
+    <tr><td>Draft</td><td>Work in progress. Not sent to anyone.</td><td>Designer</td></tr>
+    <tr><td>With UX writer</td><td>The UX writer checks the text.</td><td>UX writer</td></tr>
+    <tr><td>With designer</td><td>The designer decides on suggestions, or the editor sent it back.</td><td>Designer</td></tr>
+    <tr><td>In editor review</td><td>The editor reviews the page.</td><td>Editor</td></tr>
+    <tr><td>Approved</td><td>The editor approved. The change is merged into <code>main</code>. Ready for AEM.</td><td>Editor (upload)</td></tr>
+    <tr><td>In AEM</td><td>The page was uploaded to AEM and marked.</td><td>Done</td></tr>
+    <tr><td>Published</td><td>The version on <code>main</code>. This is the text of the portal.</td><td>—</td></tr>
+  </table>
+  <h3>The check mark</h3>
+  <p>Next to the status, a small mark shows the last check: <b>Check passed</b>, the number of errors, <b>Check again</b> (the text changed after the last check), or <b>Checked by hand</b>.</p>
+</section>
+
+<section id="ai">
+  <h2>AI check</h2>
+  <p>The AI check reads the whole article and looks for problems that the fixed rules cannot find: unclear wording, wrong tone, missing full stops, weak alt text and captions. It does not change the article. It gives a report, and you decide.</p>
+  <h3>How to run it</h3>
+  <ol>
+    <li>Save the version, then click <b>Run check</b> in the bar. The AI check starts together with the rule check. It also starts by itself when you send the article to the editor, if no check ran after the last change.</li>
+    <li>Wait about a minute. The bar shows <b>AI check running</b>.</li>
+    <li>Open the <b>Checks</b> tab in the review panel. Each finding shows where it is, the problem, the text now, and a fix.</li>
+    <li>Click <b>Apply fix</b> to use a fix, or <b>Dismiss</b> to ignore it. <b>Apply all</b> uses every open fix. <b>Dismiss AI check</b> removes only the AI findings.</li>
+  </ol>
+  <p>An AI error blocks nothing by itself. An AI hint is a suggestion. You are always the one who decides.</p>
+  <h3>What you need</h3>
+  <ul>
+    <li>A GitHub token with the <b>Actions</b> permission: Read and write (see <a href="#token">GitHub token</a>).</li>
+    <li>A saved version. The AI reads the saved text on GitHub, not the text in your browser.</li>
+    <li>The repository secret <code>ANTHROPIC_API_KEY</code>. One person with admin access adds it once: on GitHub open the repository → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b>. Name: <code>ANTHROPIC_API_KEY</code>. Value: the API key.</li>
+  </ul>
+  <h3>Where to edit the rules and the files</h3>
+  <p>The files below are in the repository. Edit them on GitHub (open the file, click the pencil icon, change the text, and commit to <code>main</code>). The next AI check uses the new version.</p>
+  <table>
+    <tr><th>What</th><th>File</th><th>Use</th></tr>
+    <tr><td>Writing rules for the AI</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/.github/copilot-instructions.md" target="_blank" rel="noopener"><code>.github/copilot-instructions.md</code></a></td><td>Plain text. Tell the AI what to look for, and what to leave alone. Change this to change how the AI checks.</td></tr>
+    <tr><td>Fixed rules (no AI)</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/standards/rules.json" target="_blank" rel="noopener"><code>standards/rules.json</code></a></td><td>Required sections, section order and terms. Used by <b>Run check</b> and by the final check on <code>main</code>.</td></tr>
+    <tr><td>The AI job</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/scripts/ai-check.mjs" target="_blank" rel="noopener"><code>scripts/ai-check.mjs</code></a></td><td>The script that sends the article to the AI. The model is fixed in the script (the cheapest one, Claude Haiku). Change it only if you know why.</td></tr>
+    <tr><td>The job on GitHub</td><td><a href="https://github.com/Venelinhr/fiori-guideline-studio/blob/main/.github/workflows/ai-check.yml" target="_blank" rel="noopener"><code>.github/workflows/ai-check.yml</code></a></td><td>Starts the script. You can also start it by hand: <b>Actions</b> → <b>AI check</b> → <b>Run workflow</b>.</td></tr>
+  </table>
+  <h3>Where the report is stored</h3>
+  <p>The report is saved on its own branch, <code>reports/&lt;version&gt;/&lt;guideline&gt;</code>, for example <code>reports/v1-158/expandable-text</code>. It does not mix with your saves.</p>
+  <div class="box">The AI sends the article text to an external service. Do not put secrets or personal data in a guideline.</div>
+</section>
+
+<section id="aem">
+  <h2>Send to AEM</h2>
+  <p>The Studio does not write to AEM. After the editor approves, open the <b>AEM</b> tab in the review panel (the panel icon at the top right) and follow the steps there. The Chrome extension sends the page. When the page is in AEM, the editor clicks <b>Mark uploaded to AEM</b> in the bar.</p>
+</section>
+
+<section id="qa">
+  <h2>Questions and answers</h2>
+  <div class="q"><b>Do I need a token to look at a guideline?</b>No. You need it to save, to send on, and to run the AI check.</div>
+  <div class="q"><b>Does Save change the portal?</b>No. Save only writes to the version branch. The published text changes when the editor approves.</div>
+  <div class="q"><b>I closed the page. Is my work lost?</b>Saved work is on GitHub. Changes that you did not save are kept in this browser only. Click <b>Save</b> to be safe.</div>
+  <div class="q"><b>How do I show or hide the review panel?</b>Press the <b>P</b> key, or click the panel icon in the bar. It does not work while you type in a field.</div>
+  <div class="q"><b>Can I undo a change?</b>Yes, up to 10 steps. Use the undo and redo buttons in the bar, or the keys: <b>Cmd+Z</b> / <b>Ctrl+Z</b> to undo, <b>Cmd+Shift+Z</b> / <b>Ctrl+Shift+Z</b> / <b>Ctrl+Y</b> to redo. While you type, each short pause is one step. Every change is listed in the <b>History</b> tab.</div>
+  <div class="q"><b>How do I pass the article on?</b>Click <b>Assign ▾</b> in the bottom bar and choose the role. Choose <b>Back to me</b> to take the task yourself. The people of that role get an email.</div>
+  <div class="q"><b>Who can approve?</b>Only the Editor role. Approve opens the pull request and merges it.</div>
+  <div class="q"><b>What is the version number?</b>It names the release of the update, for example 1.158. Every save writes it into the file. The branch on GitHub uses hyphens: <code>v1-158</code>.</div>
+  <div class="q"><b>What is “My tasks”?</b>The versions that wait for your role. Change your role at the bottom to see the tasks of another role.</div>
+  <div class="q"><b>The AI check does not start.</b>Check that the token has the <b>Actions</b> permission and that the version is saved. The repository also needs the secret <code>ANTHROPIC_API_KEY</code>. See <a href="#ai">AI check</a>.</div>
+  <div class="q"><b>I changed the wrong guideline or version.</b>Open the version menu (the version button under the title) and switch. Nothing is lost.</div>
+</section>
+
+</div>
+</main>
+<footer>Guideline Studio · <a href="./">Back to the start screen</a></footer>
+</body>
+</html>

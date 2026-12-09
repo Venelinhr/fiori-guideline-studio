@@ -1,0 +1,73 @@
+[
+  {
+    "key": "s1b0:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a popover. </p>",
+    "new": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab</p>",
+    "author": "Veni",
+    "time": "2026-12-08T11:34:20.877Z",
+    "kind": "edit"
+  },
+  {
+    "key": "s1b0:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab</p>",
+    "new": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab.</p>",
+    "author": "Veni",
+    "time": "2026-12-08T11:34:41.171Z",
+    "kind": "edit"
+  },
+  {
+    "key": "s1b0:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab.</p>",
+    "new": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab. dasdfssfdsa</p>",
+    "author": "Veni",
+    "time": "2026-12-08T11:35:34.544Z",
+    "kind": "edit"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "Draft",
+    "new": "With UX writer (UX writer)",
+    "author": "Veni",
+    "time": "2026-12-08T11:36:36.826Z",
+    "kind": "assign"
+  },
+  {
+    "key": "s1b0:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a tab. dasdfssfdsa</p>",
+    "new": "<p>Expandable text is a UI component that displays long text in a collapsed or expanded state. By default, it shows a short preview with a Show More link to reveal the full content and a Show Less link to collapse it again. Depending on the use case, the text can expand inline or open in a popover.</p>",
+    "author": "Alex",
+    "time": "2026-12-08T11:40:29.378Z",
+    "kind": "suggestion",
+    "acceptedBy": "Veni"
+  },
+  {
+    "key": "6v320kmx:section",
+    "label": "Structure",
+    "section": "New sub-section",
+    "old": "",
+    "new": "added Sub-heading (H3)",
+    "author": "Krisi",
+    "time": "2026-12-08T11:47:30.204Z",
+    "kind": "structure"
+  },
+  {
+    "key": "6v320kmx:section",
+    "label": "Structure",
+    "section": "New sub-section",
+    "old": "",
+    "new": "deleted the section \"New sub-section\"",
+    "author": "Krisi",
+    "time": "2026-12-08T11:47:49.569Z",
+    "kind": "structure"
+  }
+]

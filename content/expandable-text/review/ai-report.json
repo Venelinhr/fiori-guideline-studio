@@ -1,0 +1,59 @@
+{
+  "time": "2026-12-09T15:19:20.930Z",
+  "model": "claude-haiku-5-5",
+  "slug": "expandable-text",
+  "errors": 2,
+  "hints": 5,
+  "dropped": 0,
+  "findings": [
+    {
+      "where": "Accessibility > Keyboard Navigation",
+      "severity": "error",
+      "problem": "Mandatory contrast information is missing. The accessibility section must name keyboard, screen reader and contrast information.",
+      "original": "which follows the keyboard behavior of the Link component.",
+      "fix": "which follows the keyboard behavior of the Link component. The Show More/Show Less link meets the contrast requirements for text in its collapsed and expanded states."
+    },
+    {
+      "where": "Related Links > external-only columns",
+      "severity": "error",
+      "problem": "The Figma link text is wrong and has a stray slash. It should name the UI Kit (Figma) link.",
+      "original": "SAP Fiori for Web UI Kit /",
+      "fix": "UI Kit (Figma)"
+    },
+    {
+      "where": "Intro > Component availability",
+      "severity": "hint",
+      "problem": "The inline level-3 heading \"Component availability\" is missing before the availability sentence.",
+      "original": "This component is available in the following libraries:",
+      "fix": "<h3>Component availability</h3>\nThis component is available in the following libraries:"
+    },
+    {
+      "where": "Behavior and Interaction > Expanding/Collapsing",
+      "severity": "hint",
+      "problem": "\"the user\" is used in user-facing text. Address the reader as \"you\".",
+      "original": "the user can copy it",
+      "fix": "you can copy it"
+    },
+    {
+      "where": "Content > Wrapping and Truncation",
+      "severity": "hint",
+      "problem": "Elliptical wording. The sentence should state the behavior fully.",
+      "original": "and no Show More link.",
+      "fix": "and does not show a Show More link."
+    },
+    {
+      "where": "Content > Wrapping and Truncation",
+      "severity": "hint",
+      "problem": "The two cases leave exactly 100 characters undefined. Define the boundary.",
+      "original": "B. Less than 100 characters:",
+      "fix": "B. 100 characters or less:"
+    },
+    {
+      "where": "Responsiveness",
+      "severity": "hint",
+      "problem": "Contraction in a guideline text. Use the full form.",
+      "original": "popovers don't float",
+      "fix": "popovers do not float"
+    }
+  ]
+}
