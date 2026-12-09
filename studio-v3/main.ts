@@ -239,13 +239,18 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
 }
 // Pictures saved in this session are shown from this browser until the raw cache has them.
 const recent = new Map<string, string>();
-const imgSrc = (b: ImageBlock) => { const p = `content/${slug}/${imageFile(b)}`; return pending.get(p)?.url ?? recent.get(p) ?? `${gh.rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`; };
+// v3: on a version that is not on GitHub yet, a picture that is not in this session shows the template placeholder at once.
+let branchMissing = false;
+const imgSrc = (b: ImageBlock) => { const p = `content/${slug}/${imageFile(b)}`; const have = pending.get(p)?.url ?? recent.get(p); if (!have && branchMissing) return `../templates/images/${(b as any).variant === "small" ? "2-column" : "full-width"}.png`; return have ?? `${gh.rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`; };
 // A picture that the raw cache does not have yet (just saved): read it through the GitHub API once.
 document.addEventListener("error", (e) => {
-  const img = e.target as HTMLImageElement; if (!(img instanceof HTMLImageElement) || img.dataset.fresh) return;
-  const base = gh.rawBase(branch) + "/"; if (!img.src.startsWith(base)) return;
+  const img = e.target as HTMLImageElement; if (!(img instanceof HTMLImageElement)) return;
+  // v3: a picture that cannot be loaded (not saved yet, or lost on reload) shows the template placeholder, never an empty gap.
+  const holder = () => { if (img.dataset.ph || !img.closest(".imgbox")) return; img.dataset.ph = "1"; const small = !!img.closest(".cols"); img.closest(".imgbox")!.classList.add("noimg"); img.src = `../templates/images/${small ? "2-column" : "full-width"}.png`; };
+  const base = gh.rawBase(branch) + "/"; if (img.dataset.fresh || !img.src.startsWith(base)) { holder(); return; }
   img.dataset.fresh = "1"; const path = decodeURIComponent(img.src.slice(base.length).split("?")[0]);
-  void gh.readBinaryFresh(path, branch).then((blob) => { if (blob) { const u = URL.createObjectURL(blob); recent.set(path, u); img.src = u; } });
+  holder(); // show the placeholder at once; a picture that was just saved replaces it when GitHub has it
+  void gh.readBinaryFresh(path, branch).then((blob) => { if (blob) { const u = URL.createObjectURL(blob); recent.set(path, u); img.closest(".imgbox")?.classList.remove("noimg"); img.src = u; } }).catch(() => undefined);
 }, true);
 // Template parts follow the approved AEM template (design-system-portal_* blocks) and the Figma "Guideline Template" frame.
 const icon = (name: string, w: number, hgt: number, cls = "") => { const i = h("img", cls) as HTMLImageElement; i.src = `../assets/${name}.svg`; i.width = w; i.height = hgt; i.alt = ""; return i; };
@@ -281,7 +286,7 @@ function blockInner(b: any): HTMLElement {
     case "columns": { const w = h("div", "cols"); w.style.gridTemplateColumns = `repeat(${b.columnCount}, minmax(0, 1fr))`; b.columns.forEach((col: Block[]) => { const c = h("div", "col"); col.forEach((x) => c.append(blockEl(x))); w.append(c); }); return w; }
     case "image": {
       const fig = h("figure", `img ${b.variant}`); const box = h("div", "imgbox"); box.dataset.img = b.id;
-      const img = h("img") as HTMLImageElement; img.src = imgSrc(b); img.alt = b.alt ?? ""; img.loading = "lazy"; box.append(img);
+      const img = h("img") as HTMLImageElement; img.src = imgSrc(b); if (branchMissing && img.src.includes("/templates/images/")) box.classList.add("noimg"); img.alt = b.alt ?? ""; img.loading = "lazy"; box.append(img);
       fig.append(box, fieldEl(`${b.id}:caption`, "figcaption", "Add a caption")); return fig;
     }
     default: return h("div");
@@ -2245,6 +2250,7 @@ async function load(s: string, v = "", allowStart = false, from = "") {
   // v3: a new guideline made in this browser has no branch yet. No GitHub call is needed for it.
   const exists = v ? (newDraft?.slug === s && newDraft.version === v ? false : await gh.branchExists(gh.branchName(v, s))) : false;
   const fresh = !!v && !exists; // a version that is not on GitHub yet
+  branchMissing = fresh;
   const draftNew = fresh && newDraft?.slug === s && newDraft.version === v ? newDraft : null;
   const src = exists ? gh.branchName(v, s) : from || gh.MAIN;
   branch = src; baseRef = fresh ? src : gh.MAIN;

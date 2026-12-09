@@ -201,3 +201,6 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .v3-topen { margin-left: auto; font: 600 14px var(--font); color: var(--link); }
 .drawer .card.v3-isnew { border-color: #f0a400; background: #fffaf0; }
 .v3-box[hidden] { display: none; }
+/* A picture that is not there yet shows the template placeholder, with a hint */
+.imgbox { min-height: 120px; }
+.imgbox.noimg::before { content: "No picture yet · click to add a PNG"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; background: rgba(255, 255, 255, .92); color: var(--grey9); font: 600 13px/20px var(--font); padding: 2px 12px; border-radius: 999px; pointer-events: none; }
