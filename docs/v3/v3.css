@@ -181,6 +181,3 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .ws-panel .v3-wfoot button[hidden] { display: none; }
 .v3-addr { font-size: 13px; }
 
-/* Version switch badge */
-.vswitch { color: #5b2bd2; border-color: #5b2bd2; }
-body.role-writer .blkbar, body.role-writer .blkchip .grip { display: none !important; }

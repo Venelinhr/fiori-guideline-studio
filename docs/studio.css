@@ -882,3 +882,10 @@ body:not(.loaded) .onpage { visibility: hidden; }
 .vswitch { position: fixed; top: 10px; right: 12px; z-index: 40; font: 600 12px/1 "72", Arial, sans-serif; color: #0a6ed1; background: #fff; border: 1px solid #0a6ed1; border-radius: 999px; padding: 6px 12px; text-decoration: none; }
 .vswitch:hover { background: #ebf5ff; }
 .vswitch:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
+
+/* Version switch: v1 | v2 | v3 */
+.vsw { position: fixed; top: 10px; right: 12px; z-index: 40; display: inline-flex; background: #fff; border: 1px solid #0a6ed1; border-radius: 999px; padding: 2px; font: 600 12px/1 "72", Arial, sans-serif; box-shadow: 0 1px 4px rgba(34, 54, 73, .2); }
+.vsw a { padding: 6px 12px; border-radius: 999px; color: #0a6ed1; text-decoration: none; }
+.vsw a:hover { background: #ebf5ff; }
+.vsw a.on { background: #0a6ed1; color: #fff; }
+.vsw a:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 2px; }
