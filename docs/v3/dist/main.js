@@ -3184,7 +3184,7 @@ function openAssignMenu(anchor) {
 }
 async function autoRole() {
   try {
-    if (!getToken()) return;
+    if (!getToken() || store.get("rolepicked")) return;
     const user = (await whoami()).toLowerCase();
     const team2 = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
     const mine = ["designer", "writer", "editor"].filter((r) => (team2[r] ?? []).some((l) => l.toLowerCase() === user));
@@ -4697,7 +4697,11 @@ $("#role").addEventListener("change", () => {
   store.set("role", r);
   $("#name").value = shownName(r);
   $("#suggest").checked = r === "writer";
-  if (onLanding || !model) return;
+  if (onLanding) {
+    showLanding();
+    return;
+  }
+  if (!model) return;
   renderPage();
   renderBar();
   renderSide();
@@ -4728,6 +4732,7 @@ $("#rolechip").addEventListener("click", (e) => {
 $("#rolemenu").addEventListener("click", (e) => {
   const b = e.target.closest("[data-role]");
   if (!b) return;
+  store.set("rolepicked", "1");
   const sel = $("#role");
   if (sel.value !== b.dataset.role) {
     sel.value = b.dataset.role;

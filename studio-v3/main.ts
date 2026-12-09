@@ -791,7 +791,7 @@ function openAssignMenu(anchor: HTMLElement) {
 // v2: the role comes from content/team.json and the GitHub user of the token. Only when the user is in exactly one list.
 async function autoRole() {
   try {
-    if (!gh.getToken()) return;
+    if (!gh.getToken() || store.get("rolepicked")) return;
     const user = (await gh.whoami()).toLowerCase();
     const team = await fetch(`${gh.rawBase(gh.MAIN)}/content/team.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Record<string, unknown>;
     const mine = ["designer", "writer", "editor"].filter((r) => ((team[r] as string[] | undefined) ?? []).some((l) => l.toLowerCase() === user));
@@ -1595,7 +1595,10 @@ const DEFAULT_NAMES: Record<string, string> = { designer: "Veni", writer: "Alex"
 const namesByRole = (): Record<string, string> => { try { return { ...DEFAULT_NAMES, ...JSON.parse(store.get("names") || "{}") }; } catch { return { ...DEFAULT_NAMES }; } };
 const shownName = (role: string) => namesByRole()[role] ?? "";
 $("#name").addEventListener("change", () => { const r = $<HTMLSelectElement>("#role").value; const all = namesByRole(); all[r] = $<HTMLInputElement>("#name").value.trim(); store.set("names", JSON.stringify(all)); });
-$("#role").addEventListener("change", () => { const r = $<HTMLSelectElement>("#role").value; store.set("role", r); $<HTMLInputElement>("#name").value = shownName(r); $<HTMLInputElement>("#suggest").checked = r === "writer"; if (onLanding || !model) return; renderPage(); renderBar(); renderSide(); });
+$("#role").addEventListener("change", () => { const r = $<HTMLSelectElement>("#role").value; store.set("role", r); $<HTMLInputElement>("#name").value = shownName(r); $<HTMLInputElement>("#suggest").checked = r === "writer";
+  // v3: the start screen is different for each role. Draw it again.
+  if (onLanding) { showLanding(); return; }
+  if (!model) return; renderPage(); renderBar(); renderSide(); });
 $("#suggest").addEventListener("change", () => { if (isWriter()) $<HTMLInputElement>("#suggest").checked = true; renderSide(); });
 // Role chip: a badge that opens a small menu. It drives the hidden role list, so the rest of the editor stays the same.
 const ROLE_NAMES: Record<string, string> = { designer: "Designer", writer: "UX writer", editor: "Editor" };
@@ -1610,6 +1613,8 @@ function closeRoleMenu() { $("#rolemenu").hidden = true; $("#rolechip").setAttri
 $("#rolechip").addEventListener("click", (e) => { e.stopPropagation(); const m = $("#rolemenu"); m.hidden = !m.hidden; $("#rolechip").setAttribute("aria-expanded", String(!m.hidden)); });
 $("#rolemenu").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-role]"); if (!b) return;
+  // v3: a role picked by hand wins over the role from content/team.json.
+  store.set("rolepicked", "1");
   const sel = $<HTMLSelectElement>("#role"); if (sel.value !== b.dataset.role) { sel.value = b.dataset.role!; sel.dispatchEvent(new Event("change")); }
   syncRoleChip(); closeRoleMenu();
 });
