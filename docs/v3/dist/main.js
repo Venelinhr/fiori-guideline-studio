@@ -2184,24 +2184,39 @@ function fieldEl(key, tag, ph = "") {
   return el;
 }
 var recent = /* @__PURE__ */ new Map();
+var branchMissing = false;
 var imgSrc = (b) => {
   const p = `content/${slug2}/${imageFile(b)}`;
-  return pending.get(p)?.url ?? recent.get(p) ?? `${rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`;
+  const have = pending.get(p)?.url ?? recent.get(p);
+  if (!have && branchMissing) return `../templates/images/${b.variant === "small" ? "2-column" : "full-width"}.png`;
+  return have ?? `${rawBase(branch)}/${p.split("/").map(encodeURIComponent).join("/")}?t=${imgBust}`;
 };
 document.addEventListener("error", (e) => {
   const img = e.target;
-  if (!(img instanceof HTMLImageElement) || img.dataset.fresh) return;
+  if (!(img instanceof HTMLImageElement)) return;
+  const holder = () => {
+    if (img.dataset.ph || !img.closest(".imgbox")) return;
+    img.dataset.ph = "1";
+    const small = !!img.closest(".cols");
+    img.closest(".imgbox").classList.add("noimg");
+    img.src = `../templates/images/${small ? "2-column" : "full-width"}.png`;
+  };
   const base = rawBase(branch) + "/";
-  if (!img.src.startsWith(base)) return;
+  if (img.dataset.fresh || !img.src.startsWith(base)) {
+    holder();
+    return;
+  }
   img.dataset.fresh = "1";
   const path = decodeURIComponent(img.src.slice(base.length).split("?")[0]);
+  holder();
   void readBinaryFresh(path, branch).then((blob) => {
     if (blob) {
       const u = URL.createObjectURL(blob);
       recent.set(path, u);
+      img.closest(".imgbox")?.classList.remove("noimg");
       img.src = u;
     }
-  });
+  }).catch(() => void 0);
 }, true);
 var icon = (name, w, hgt, cls = "") => {
   const i = h("img", cls);
@@ -2293,6 +2308,7 @@ function blockInner(b) {
       box.dataset.img = b.id;
       const img = h("img");
       img.src = imgSrc(b);
+      if (branchMissing && img.src.includes("/templates/images/")) box.classList.add("noimg");
       img.alt = b.alt ?? "";
       img.loading = "lazy";
       box.append(img);
@@ -5659,6 +5675,7 @@ async function load(s, v = "", allowStart = false, from = "") {
   version = v;
   const exists = v ? newDraft?.slug === s && newDraft.version === v ? false : await branchExists(branchName(v, s)) : false;
   const fresh2 = !!v && !exists;
+  branchMissing = fresh2;
   const draftNew = fresh2 && newDraft?.slug === s && newDraft.version === v ? newDraft : null;
   const src = exists ? branchName(v, s) : from || MAIN;
   branch = src;
