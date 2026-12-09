@@ -228,3 +228,31 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .v3-selframe { position: fixed; z-index: 14; pointer-events: none; border: 2px solid #4e7cf5; border-radius: 10px; }
 .v3-selframe[hidden] { display: none; }
 #content [data-sid].selected { outline: 0 !important; box-shadow: none !important; }
+
+/* + list: clear zones. Left: the 3 tabs. Right: 1. the step, 2. what it needs, 3. what to add (the next one stands out). */
+.picker .pbody { grid-template-columns: 220px 1fr; }
+.picker .ptabs { border-right: 1px solid var(--line); padding: 16px 12px; gap: 6px; background: #fafbfc; }
+.picker .ptabs button { border-left: 0; border-radius: 10px; padding: 10px 14px; font: 600 15px var(--font); color: var(--grey8); }
+.picker .ptabs button:hover { background: #eaecee; }
+.picker .ptabs button.on { background: #fff; color: #000; box-shadow: 0 0 0 1px var(--line); border-left: 0; }
+.picker .ptabs .cnt { color: var(--grey8); font-weight: 400; }
+.picker .plist { padding: 20px 28px 24px; gap: 0; }
+.picker .v3-psec { padding: 16px 0; border-top: 1px solid var(--line); }
+.picker .v3-psec.v3-phead { border-top: 0; padding-top: 0; }
+.picker .v3-ptop { display: flex; align-items: center; gap: 12px; }
+.picker .v3-ptop .v3-steps { max-width: 220px; flex: 1; }
+.picker .v3-pk { margin: 0; }
+.picker .v3-ph3 { margin: 6px 0 4px; font: 500 28px/32px var(--brand); }
+.picker .v3-pwhat { margin: 0 0 4px; font-size: 15px; }
+.picker .v3-ph4 { margin: 0 0 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--grey8); }
+.picker .v3-needs { margin: 0; padding-left: 20px; font-size: 15px; color: var(--grey9); display: flex; flex-direction: column; gap: 4px; }
+.picker .v3-tag { text-transform: none; letter-spacing: 0; }
+.picker button.v3-vcard { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; width: 100%; text-align: left; margin: 0 0 10px; padding: 16px 18px; border: 1px solid #bcc3ca; border-radius: 12px; background: #fff; cursor: pointer; }
+.picker button.v3-vcard:hover { background: #f2f7fd; border-color: #0070f2; }
+.picker button.v3-vcard.next { border: 2px solid #0070f2; background: #ebf8ff; }
+.picker .v3-vt { display: flex; flex-direction: column; gap: 2px; }
+.picker .v3-vt strong { font: 600 18px/24px var(--font); color: #000; }
+.picker .v3-vt .phint { font-size: 14px; color: var(--grey8); }
+.picker .v3-vadd { flex: none; padding: 6px 18px; border-radius: 999px; background: #0070f2; color: #fff; font: 600 14px var(--font); }
+.picker .v3-srow.next { border: 2px solid #0070f2; background: #ebf8ff; }
+.picker .v3-srow { border: 1px solid transparent; margin-bottom: 4px; }

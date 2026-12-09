@@ -4108,31 +4108,48 @@ function openPicker(t, group = "Next step", focus = "") {
   if (g === "Next step" && !focus && !nextStep(model, skippedList()) && (t.after || t.start)) g = "Elements";
   const search = h("input");
   search.type = "search";
-  search.placeholder = "Search";
+  search.placeholder = "Search sections and elements";
   search.id = "pick-search";
   search.setAttribute("aria-label", "Search sections and elements");
   const tabs = h("div", "ptabs"), list = h("div", "plist");
   const ELEMENTS = COMPONENTS.filter((c) => c.kind && c.kind !== "section-h2");
   const pickVariant = (st) => {
-    list.append(h("p", "v3-pk", `Step ${stepIndex(st.id) + 1} of ${TOTAL}`), h("h3", "v3-ph3", st.title), h("p", "muted v3-pwhat", st.what));
-    if (st.variants.length > 1) list.append(h("p", "v3-pwhat", "Pick a layout. You can change it later without losing your text."));
+    const nxId = nextStep(model, skippedList())?.id;
+    const isNext = st.id === nxId;
+    const n = stepIndex(st.id) + 1;
+    const head2 = h("div", "v3-psec v3-phead");
+    const top = h("div", "v3-ptop");
+    top.append(h("span", "v3-pk", `Step ${n} of ${TOTAL}`), isNext ? h("span", "v3-tag next", "Next") : h("span", "v3-tag", "Later step"), stepBar(st.id));
+    head2.append(top, h("h3", "v3-ph3", st.title), h("p", "v3-pwhat", st.what));
+    const need = h("div", "v3-psec");
+    need.append(h("h4", "v3-ph4", "What you will add"));
+    const ul = h("ul", "v3-needs");
+    st.needs.forEach((x) => ul.append(h("li", "", x)));
+    need.append(ul);
+    const add = h("div", "v3-psec");
+    add.append(h("h4", "v3-ph4", st.variants.length > 1 ? "Pick a layout" : "Add it to your page"));
+    if (st.variants.length > 1) add.append(h("p", "v3-pwhat muted", "You can change the layout later. Your text and pictures stay."));
     for (const v of st.variants) {
-      const b = h("button", "pitem");
-      b.type = "button";
-      b.append(h("strong", "", st.variants.length > 1 ? v.name : `Add ${st.title}`), h("span", "phint", v.desc));
-      b.addEventListener("click", () => {
+      const c = h("button", `v3-vcard${isNext ? " next" : ""}`);
+      c.type = "button";
+      const t2 = h("span", "v3-vt");
+      t2.append(h("strong", "", st.variants.length > 1 ? v.name : `Add ${st.title}`), h("span", "phint", v.desc));
+      c.append(t2, h("span", "v3-vadd", "Add"));
+      c.addEventListener("click", () => {
         picker.close();
         void insertStep(st.id, v.id);
       });
-      list.append(b);
+      add.append(c);
     }
-    const row = h("div", "row");
-    if (st.optional) row.append(btn("Skip this step", () => {
-      picker.close();
-      skipStep(st.id);
-    }, "small"));
-    row.append(infoBtn(st.id));
-    list.append(row);
+    if (st.optional) {
+      const row = h("div", "row");
+      row.append(btn("Skip this step", () => {
+        picker.close();
+        skipStep(st.id);
+      }, "small"));
+      add.append(row);
+    }
+    list.append(head2, need, add);
   };
   const draw = () => {
     tabs.replaceChildren();
