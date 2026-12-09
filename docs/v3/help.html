@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guideline Studio v3: Guide and manual</title>
+<style>
+  :root { --text: #131e29; --grey: #354a5f; --link: #0064d9; --line: #d5dadd; --soft: #f5f6f7; --hero: #0057d2; --do: #188918; --amber: #a45d00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/26px "72", "72full", Arial, Helvetica, sans-serif; color: var(--text); background: #fff; }
+  header { background: var(--hero); color: #fff; padding: 28px 24px 36px; }
+  header .in, main { max-width: 1040px; margin: 0 auto; }
+  header a { color: #fff; font-size: 14px; }
+  h1 { margin: 14px 0 6px; font: 600 40px/46px Arial, sans-serif; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 32px 24px 64px; display: grid; grid-template-columns: 220px 1fr; gap: 48px; }
+  nav { position: sticky; top: 24px; align-self: start; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  nav b { margin-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--grey); }
+  nav a { color: var(--link); text-decoration: none; }
+  nav a:hover, main a:hover { text-decoration: underline; }
+  main a { color: var(--link); }
+  section { margin: 0 0 44px; scroll-margin-top: 24px; }
+  h2 { font: 600 28px/34px Arial, sans-serif; margin: 0 0 12px; }
+  h3 { font: 600 20px/28px Arial, sans-serif; margin: 22px 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  h4 { font: 600 16px/24px Arial, sans-serif; margin: 16px 0 4px; }
+  p, li { margin: 0 0 8px; }
+  ol, ul { padding-left: 22px; margin: 0 0 10px; }
+  .box { background: var(--soft); border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-weight: 600; }
+  .flow span { background: #eaf3fb; border-radius: 8px; padding: 6px 12px; }
+  .flow i { font-style: normal; color: var(--grey); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 8px 0; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--grey); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  kbd { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 13px; }
+  .q { border-bottom: 1px solid var(--line); padding: 12px 0; } .q b { display: block; margin-bottom: 2px; }
+  /* the 12 steps */
+  .step { border: 1px solid var(--line); border-radius: 12px; padding: 4px 20px 16px; margin: 0 0 16px; }
+  .opt { font: 700 11px/18px Arial, sans-serif; text-transform: uppercase; background: #fff3d6; color: var(--amber); padding: 1px 8px; border-radius: 999px; }
+  .what { font-weight: 600; }
+  .ex { background: var(--soft); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  .tip { color: var(--grey); font-size: 14px; }
+  .variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 8px; }
+  .var { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fbfcfd; }
+  .var figcaption { display: flex; flex-direction: column; font-size: 13px; line-height: 18px; margin-top: 8px; }
+  .wf { display: flex; flex-direction: column; gap: 5px; }
+  .wf .ln { display: flex; flex-direction: column; gap: 3px; }
+  .wf .ln i { display: block; height: 5px; background: #c9d3dc; border-radius: 3px; }
+  .wf .ln i:last-child { width: 70%; }
+  .wf .hd { height: 7px; width: 40%; background: #556b82; border-radius: 3px; margin-top: 3px; }
+  .wf .im { height: 46px; background: #e3e8ed; border: 1px dashed #9aa5b0; border-radius: 4px; }
+  .wf .im.sm { height: 34px; }
+  .wf .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+  .wf .cols.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .wf .tb { height: 40px; background: repeating-linear-gradient(#fff 0 9px, #c9d3dc 9px 10px); border: 1px solid #c9d3dc; border-radius: 3px; }
+  .wf .tip { height: 26px; background: #d1efff; border-radius: 4px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; gap: 16px; } nav { position: static; flex-direction: row; flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="./">← Back to Guideline Studio</a>
+  <h1>Guide and manual</h1>
+  <p>How to make a component guideline from an empty page, step by step. No experience needed.</p>
+</div></header>
+<main>
+  <nav>
+    <b>Start</b>
+    <a href="#start">Your first guideline</a>
+    <a href="#roles">Who does what</a>
+    <a href="#change">Add, remove, replace</a>
+    <a href="#review">Changes and suggestions</a>
+    <a href="#faq">Questions</a>
+    <b>The 12 steps</b>
+    <div id="stepnav" style="display:flex;flex-direction:column;gap:6px"></div>
+  </nav>
+  <div>
+    <section id="start">
+      <h2>Your first guideline</h2>
+      <ol>
+        <li>Open the task from the start screen (<b>Your tasks</b>). The editor made it for you.</li>
+        <li>The page is empty. A blue line at the top says the next step: <b>Step 1 of 12 · Intro</b>.</li>
+        <li>Click <b>Add Intro</b>. The section comes with sample text and a sample picture.</li>
+        <li>Write over the sample text. Click a picture to put in your own PNG.</li>
+        <li>Click <b>Next: Add When to Use</b> on the blue line. Do the same for each step.</li>
+        <li>After the last step, click <b>Run check</b>, fix what it finds, then click <b>Send to UX writer</b> at the bottom right.</li>
+      </ol>
+      <div class="box">You cannot get lost: the sections come in a fixed order. The next one is always blue. Later ones are grey. <b>On this page</b> (on the right) shows all 12. Click <b>Guide</b> (or press <kbd>?</kbd>) at any time to see what a section needs.</div>
+    </section>
+
+    <section id="roles">
+      <h2>Who does what</h2>
+      <div class="flow"><span>Editor creates the task</span><i>→</i><span>Designer writes</span><i>→</i><span>UX writer suggests text</span><i>→</i><span>Designer accepts or rejects</span><i>→</i><span>Editor approves</span><i>→</i><span>AEM</span></div>
+      <table>
+        <tr><th>Role</th><th>Start screen</th><th>In the page</th><th>Main button</th></tr>
+        <tr><td>Editor</td><td>What do you want to do? (New version of a guideline, New guideline), all Guidelines, Since your last visit, Suggestions and edits</td><td>Everything</td><td>Send to designer, Approve, Send to AEM</td></tr>
+        <tr><td>Designer</td><td>Your tasks, Since your last visit, Suggestions and edits</td><td>Add sections, write, replace pictures, accept or reject suggestions</td><td>Send to UX writer</td></tr>
+        <tr><td>UX writer</td><td>Your tasks, Since your last visit, Suggestions and edits</td><td>Suggest new text (always a suggestion), give a reason</td><td>Send to editor, Send back to designer</td></tr>
+      </table>
+      <h3>The editor starts the work</h3>
+      <p><b>New version of a guideline:</b> 1. pick the guideline, 2. pick the version to start from (published is the usual one), 3. type the new version (the next number is filled in, for example 1.163), 4. pick the designer and write what is new. Then <b>Create and assign</b>. The designer gets an email.</p>
+      <p><b>New guideline:</b> 1. name, 2. version, 3. designer and what is new. The guideline starts empty, with the guide.</p>
+    </section>
+
+    <section id="change">
+      <h2>Add, remove, replace</h2>
+      <h3>Add</h3>
+      <p>The <b>+</b> list has three tabs. <b>Next step</b> shows only the next section. <b>Sections</b> shows all 12 in their order: you can add the next one and the ones you skipped. <b>Elements</b> adds parts inside a section (sub-heading, text, image, table, message strip, Top tips, columns, Do and Don't).</p>
+      <h3>Change a section</h3>
+      <p>Click a section heading. A menu opens at its top left:</p>
+      <ul>
+        <li><b>Add to this section</b> – a text, an image with caption, a table, and so on.</li>
+        <li><b>Add another type / state / part</b> – one more, with a placeholder picture. The same button is under the section.</li>
+        <li><b>Remove a part</b> – for example Top Tips, a second sub-section, or one image.</li>
+        <li><b>Replace layout</b> – for example Types with big images → small images.</li>
+      </ul>
+      <div class="box"><b>Replace keeps your work.</b> Your headings, text and pictures (with captions and alt text) move into the new layout. You do not type them again. Undo (<kbd>⌘Z</kbd>) brings back the old layout.</div>
+      <h3>Change one block</h3>
+      <p>Click a block, then <b>Replace with…</b>: a wide image becomes a small image, a text becomes a message strip or a Top tips box. The content stays. Double-click a text to edit it with bullets, bold and links.</p>
+    </section>
+
+    <section id="review">
+      <h2>Changes and suggestions</h2>
+      <p>When a task comes back to you, a yellow line says who changed what since you sent it, for example <i>“Alex made 6 changes and 4 suggestions since you sent it on 4 Dec.”</i> Click <b>Show where</b>: each changed place gets a mark with the name and date, and a small bar takes you from one change to the next. <b>On this page</b> shows the number of changes for each section.</p>
+      <p>A suggestion shows the old text in red (crossed out) and the new text in green. <b>Show old and new text in full</b> opens both. The UX writer can add a reason. The designer can <b>Accept</b>, <b>Reject</b> or <b>Reply</b>. Decided suggestions stay in the History, with who decided and when.</p>
+    </section>
+
+    <section id="steps-all">
+      <h2>The 12 steps</h2>
+      <p>Each guideline has these sections, in this order. Four of them you can skip (Types, States, Component-Specific, Framework Comparison). A skipped step stays in the list, so you can add it later.</p>
+      <div id="steps"></div>
+    </section>
+
+    <section id="faq">
+      <h2>Questions</h2>
+      <div class="q"><b>I added the wrong layout.</b>Click the section heading, then Replace layout. Your text and pictures are kept.</div>
+      <div class="q"><b>I do not need a part of a section.</b>Click the section heading, then Remove a part. Undo brings it back.</div>
+      <div class="q"><b>Where do I see what is next?</b>On the blue line at the top, in the card under the last section, and in On this page.</div>
+      <div class="q"><b>I closed the page before I saved.</b>Your work is kept in this browser. Open the same address again.</div>
+      <div class="q"><b>How do I save to GitHub?</b>Paste your GitHub token in the box at the bottom right once. Then click Save.</div>
+    </section>
+  </div>
+</main>
+<script type="module" src="./dist/help.js"></script>
+</body>
+</html>
