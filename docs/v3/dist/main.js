@@ -1629,29 +1629,6 @@ function insertIndexFor(m, stepId) {
   while (i < secs.length && secs[i].noTitle) i++;
   return i;
 }
-var PLACEHOLDER = /lorem ipsum|placeholder|your (introduction|image|anatomy|type|component)|&lt;component|<component|do bullet|don.?t bullet|top tip \d|subheading \d|&lt;link to|&lt;key combination|&lt;sapui5 component|&lt;web component|&lt;your component|description of the (feature|behavior|recommended)|introductory paragraph|type \d\b|element:\s*<\/strong>\s*lorem/i;
-function placeholderCount(sections) {
-  let n = 0;
-  const txt = (v) => {
-    if (typeof v === "string" && PLACEHOLDER.test(v)) n++;
-  };
-  const walk = (b) => {
-    if (b.type === "text" || b.type === "info" || b.type === "message-strip") txt(b.html);
-    if (b.type === "title") txt(b.text);
-    if (b.type === "image") {
-      txt(b.caption);
-      if (b.placeholder || !b.file && !b.ref) n++;
-    }
-    if (b.type === "table") b.rows.flat().forEach(txt);
-    if (b.type === "when-to-use") b.items.forEach((i) => txt(i.html));
-    if (b.type === "columns") b.columns.flat().forEach(walk);
-  };
-  for (const s of sections) {
-    txt(s.title);
-    (s.blocks ?? []).forEach(walk);
-  }
-  return n;
-}
 
 // studio-v3/presets.ts
 var isSub3 = (s) => s.titleLevel === "h3" || s.titleLevel === "h4";
@@ -3652,6 +3629,13 @@ function selectSection(sid) {
 function clearSel() {
   selBid = selSid = "";
   showSel();
+  if (selKey) {
+    selKey = "";
+    flag();
+    if (tab === "changes") renderSide();
+  }
+  const ae = document.activeElement;
+  if (ae?.closest?.("#content [contenteditable=true]")) ae.blur();
 }
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
@@ -6183,7 +6167,7 @@ function noteEl() {
     n.hidden = true;
   });
   const t = h("p", "");
-  t.append(h("strong", "", "Task from the editor: "), document.createTextNode(text));
+  t.append(document.createTextNode(text));
   n.append(t, x);
   return n;
 }
@@ -6207,9 +6191,7 @@ function fillGuide(g) {
     return;
   }
   if (at) {
-    const n = placeholderLeft(h2IdOf({ sid: selSid, bid: selBid }));
-    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what + " "));
-    if (n) line.append(h("span", "v3-ph", `${n} sample text${n === 1 ? "" : "s"} or picture${n === 1 ? "" : "s"} left here.`));
+    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what));
     left.append(line);
     if (at.variants.some((v) => v.layout) && at.variants.length > 1) right.append(btn("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
     if (nx) right.append(btn(`Next: Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
@@ -6225,9 +6207,6 @@ function fillGuide(g) {
     right.append(btn("Run check", () => $("#runcheck").click(), "small primary"));
   }
   g.append(left, right);
-}
-function placeholderLeft(h2) {
-  return h2 ? placeholderCount(groupOf(h2)) : 0;
 }
 function openStep(stepId) {
   const st = stepById(stepId);

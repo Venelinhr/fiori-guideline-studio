@@ -1047,7 +1047,12 @@ function h2Of(sid: string): any {
 }
 function selectBlock(bid: string) { selBid = bid; selSid = ""; showSel(); }
 function selectSection(sid: string) { selSid = sid; selBid = ""; showSel(); }
-function clearSel() { selBid = selSid = ""; showSel(); }
+function clearSel() {
+  selBid = selSid = ""; showSel();
+  // v3: a click on the white canvas also leaves the text field: no blue border stays on it.
+  if (selKey) { selKey = ""; flag(); if (tab === "changes") renderSide(); }
+  const ae = document.activeElement as HTMLElement | null; if (ae?.closest?.("#content [contenteditable=true]")) ae.blur();
+}
 // Outline and position only (used after each re-draw).
 function markSel() {
   document.querySelectorAll("#content .selected").forEach((x) => x.classList.remove("selected"));
@@ -2543,7 +2548,7 @@ function noteEl(): HTMLElement {
   if (!model || !text || store.get(noteKey()) === text) { n.hidden = true; return n; }
   const x = h("button", "v3-nx") as HTMLButtonElement; x.type = "button"; x.title = "Remove this message"; x.setAttribute("aria-label", "Remove this message"); x.innerHTML = svg("close", 16);
   x.addEventListener("click", () => { store.set(noteKey(), text); n.hidden = true; });
-  const t = h("p", ""); t.append(h("strong", "", "Task from the editor: "), document.createTextNode(text)); n.append(t, x); return n;
+  const t = h("p", ""); t.append(document.createTextNode(text)); n.append(t, x); return n;
 }
 function fillGuide(g: HTMLElement) {
   if (!model) return;
@@ -2559,9 +2564,7 @@ function fillGuide(g: HTMLElement) {
     left.append(line); g.append(left); return;
   }
   if (at) {
-    const n = placeholderLeft(h2IdOf({ sid: selSid, bid: selBid }));
-    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what + " "));
-    if (n) line.append(h("span", "v3-ph", `${n} sample text${n === 1 ? "" : "s"} or picture${n === 1 ? "" : "s"} left here.`));
+    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what));
     left.append(line);
     if (at.variants.some((v) => v.layout) && at.variants.length > 1) right.append(btn("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
     if (nx) right.append(btn(`Next: Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
