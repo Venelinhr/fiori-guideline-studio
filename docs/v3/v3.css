@@ -253,7 +253,6 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .picker .v3-vt { display: flex; flex-direction: column; gap: 2px; }
 .picker .v3-vt strong { font: 600 18px/24px var(--font); color: #000; }
 .picker .v3-vt .phint { font-size: 14px; color: var(--grey8); }
-.picker .v3-vadd { flex: none; padding: 6px 18px; border-radius: 999px; background: #0070f2; color: #fff; font: 600 14px var(--font); }
 .picker .v3-srow.next { border: 1px solid #0070f2; background: #ebf8ff; }
 .picker .v3-srow { border: 1px solid transparent; margin-bottom: 4px; }
 
@@ -263,4 +262,3 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 /* The card is the button: grey border; on mouse over a blue border and a light blue fill */
 .picker button.v3-vcard, .picker button.v3-vcard.next { border: 1px solid #bcc3ca; background: #fff; }
 .picker button.v3-vcard:hover, .picker button.v3-vcard:focus-visible, .picker button.v3-vcard.next:hover { border-color: #0070f2; background: #ebf8ff; outline: 0; }
-.picker .v3-vadd { display: none; }
