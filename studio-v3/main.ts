@@ -1036,7 +1036,19 @@ const selEl = (): HTMLElement | null => {
   return selBid ? c.querySelector<HTMLElement>(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector<HTMLElement>(`[data-sid="${CSS.escape(selSid)}"]`) : null;
 };
 // What the outline and the bar follow: the block, or the heading of the selected section (not the whole section).
-const selBox = (): HTMLElement | null => { const el = selEl(); if (!el || !selSid) return el; return el.querySelector<HTMLElement>(`[data-key="${CSS.escape(selSid + ":title")}"]`) ?? el; };
+const selBox = (): HTMLElement | null => selEl();
+// v3: a selected section is framed as one block: its heading, all its parts and its sub-sections, from the first line to the last.
+const selFrame = h("div", "v3-selframe"); selFrame.hidden = true; document.body.append(selFrame);
+function selRect(): DOMRect | null {
+  const el = selBox(); if (!el) return null;
+  if (!selSid) return el.getBoundingClientRect();
+  const si = B.sectionIndex(model, selSid); const [a, e] = si >= 0 ? B.groupRange(model, si) : [0, 0];
+  const els = (model.sections as any[]).slice(a, e).map((x) => document.querySelector<HTMLElement>(`#content [data-sid="${CSS.escape(x.id)}"]`)).filter((x): x is HTMLElement => !!x);
+  if (!els.length) return el.getBoundingClientRect();
+  const rs = els.map((x) => x.getBoundingClientRect());
+  const l = Math.min(...rs.map((x) => x.left)), t = Math.min(...rs.map((x) => x.top)), r = Math.max(...rs.map((x) => x.right)), b = Math.max(...rs.map((x) => x.bottom));
+  return new DOMRect(l, t, r - l, b - t);
+}
 const secOf = (bid: string) => { const hit = B.findBlock(model, bid); return hit ? (model.sections[hit.si] as any) : null; };
 const secName = (s: any) => (s ? (s.noTitle ? "Top of the page" : s.title) : "");
 // The H2 section a section belongs to (itself, or the H2 before a sub-section).
@@ -1059,7 +1071,7 @@ function markSel() {
   const el = selBox();
   // While a block or section is selected, the bar shows only the editing tools (no Commit, Run check or hand-off buttons).
   document.body.classList.toggle("editing", !!el);
-  if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; return; }
+  if (!el) { if (selBid || selSid) { selBid = selSid = ""; } chip.hidden = bar.hidden = true; selFrame.hidden = true; return; }
   el.classList.add("selected"); place(); followSel();
 }
 function showSel() {
@@ -1070,7 +1082,7 @@ function showSel() {
   if (!el) { selBid = selSid = ""; markSel(); if (tab === "image") renderSide(); return; }
   let label = "Section";
   if (selBid) { const hit = B.findBlock(model, selBid); label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block"; }
-  else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section"; }
+  else { const s: any = model.sections[B.sectionIndex(model, selSid)]; label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Blocks"; }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
   // First show: put it in place at once and fade it in. Moving between blocks: a short glide.
   const fresh = bar.hidden;
@@ -1082,8 +1094,9 @@ function showSel() {
 // The bar stays level with the block. For a tall block it slides down with the scroll and stops at the block's end.
 let placing = 0;
 function place() {
-  const el = selBox(); if (!el) { chip.hidden = bar.hidden = true; return; }
-  const r = el.getBoundingClientRect(), vh = window.innerHeight - 64; // above the work bar
+  const r = selRect(); if (!r) { chip.hidden = bar.hidden = true; selFrame.hidden = true; return; }
+  const vh = window.innerHeight - 64; // above the work bar
+  if (selSid) { const pad = 10; selFrame.hidden = locked(); selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(r.top - pad)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(r.height + pad * 2)}px`; } else selFrame.hidden = true;
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off; if (off) return;
   chip.style.transform = `translate3d(${Math.round(Math.max(4, r.left))}px, ${Math.round(Math.max(4, r.top - 30))}px, 0)`;
@@ -1832,7 +1845,7 @@ const tile = (id: string, ico: string, head: string, text: string) => {
   b.innerHTML = `<span class="ws-ico">${svg(ico, 26)}</span><span class="ws-t"><b>${head}</b><span>${text}</span></span>`; return b;
 };
 function showLanding() {
-  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open"); selBid = selSid = ""; chip.hidden = bar.hidden = bmenu.hidden = true; document.body.classList.remove("editing");
+  onLanding = true; document.body.classList.add("landing"); document.body.classList.remove("drawer-open"); selBid = selSid = ""; chip.hidden = bar.hidden = bmenu.hidden = true; selFrame.hidden = true; document.body.classList.remove("editing");
   closeVersionMenu(); syncVerChip(); $("#saved").textContent = "";
   const hero = $("#hero"); hero.replaceChildren();
   hero.append(icon("anvil-grid", 555, 172, "anvil"), crumbs([{ text: "Home" }]), h("h1", "", "Guideline Studio"));

@@ -3600,11 +3600,22 @@ var selEl = () => {
   if (!c) return null;
   return selBid ? c.querySelector(`[data-bid="${CSS.escape(selBid)}"]`) : selSid ? c.querySelector(`[data-sid="${CSS.escape(selSid)}"]`) : null;
 };
-var selBox = () => {
-  const el = selEl();
-  if (!el || !selSid) return el;
-  return el.querySelector(`[data-key="${CSS.escape(selSid + ":title")}"]`) ?? el;
-};
+var selBox = () => selEl();
+var selFrame = h("div", "v3-selframe");
+selFrame.hidden = true;
+document.body.append(selFrame);
+function selRect() {
+  const el = selBox();
+  if (!el) return null;
+  if (!selSid) return el.getBoundingClientRect();
+  const si = sectionIndex(model, selSid);
+  const [a, e] = si >= 0 ? groupRange(model, si) : [0, 0];
+  const els = model.sections.slice(a, e).map((x) => document.querySelector(`#content [data-sid="${CSS.escape(x.id)}"]`)).filter((x) => !!x);
+  if (!els.length) return el.getBoundingClientRect();
+  const rs = els.map((x) => x.getBoundingClientRect());
+  const l = Math.min(...rs.map((x) => x.left)), t = Math.min(...rs.map((x) => x.top)), r = Math.max(...rs.map((x) => x.right)), b = Math.max(...rs.map((x) => x.bottom));
+  return new DOMRect(l, t, r - l, b - t);
+}
 var secOf = (bid) => {
   const hit = findBlock(model, bid);
   return hit ? model.sections[hit.si] : null;
@@ -3646,6 +3657,7 @@ function markSel() {
       selBid = selSid = "";
     }
     chip.hidden = bar.hidden = true;
+    selFrame.hidden = true;
     return;
   }
   el.classList.add("selected");
@@ -3675,7 +3687,7 @@ function showSel() {
     label = hit ? KIND_LABEL[hit.block.type] ?? hit.block.type : "Block";
   } else {
     const s = model.sections[sectionIndex(model, selSid)];
-    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Section";
+    label = s && (s.titleLevel === "h3" || s.titleLevel === "h4") ? "Sub-section" : "Blocks";
   }
   chipBtn.innerHTML = `<span>${label}</span>${svg("chevron", 14)}`;
   const fresh2 = bar.hidden;
@@ -3697,12 +3709,18 @@ function showSel() {
 }
 var placing = 0;
 function place() {
-  const el = selBox();
-  if (!el) {
+  const r = selRect();
+  if (!r) {
     chip.hidden = bar.hidden = true;
+    selFrame.hidden = true;
     return;
   }
-  const r = el.getBoundingClientRect(), vh = window.innerHeight - 64;
+  const vh = window.innerHeight - 64;
+  if (selSid) {
+    const pad = 10;
+    selFrame.hidden = locked();
+    selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(r.top - pad)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(r.height + pad * 2)}px`;
+  } else selFrame.hidden = true;
   const off = r.bottom < 20 || r.top > vh || locked();
   chip.hidden = bar.hidden = off;
   if (off) return;
@@ -5000,6 +5018,7 @@ function showLanding() {
   document.body.classList.remove("drawer-open");
   selBid = selSid = "";
   chip.hidden = bar.hidden = bmenu.hidden = true;
+  selFrame.hidden = true;
   document.body.classList.remove("editing");
   closeVersionMenu();
   syncVerChip();
