@@ -8,5 +8,25 @@
     "author": "Krisi",
     "time": "2026-12-09T15:20:28.441Z",
     "kind": "assign"
+  },
+  {
+    "key": "31amonx3:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-09T15:29:11.100Z",
+    "kind": "structure"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "With designer",
+    "new": "With UX writer (UX writer)",
+    "author": "Veni",
+    "time": "2026-12-09T16:51:26.885Z",
+    "kind": "assign"
   }
 ]

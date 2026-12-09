@@ -6,7 +6,114 @@
   "model": {
     "component": "test-2",
     "source": "figma",
-    "sections": [],
+    "sections": [
+      {
+        "title": "Intro",
+        "blocks": [
+          {
+            "type": "message-strip",
+            "style": "information",
+            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines\">Learn more.</a></p>",
+            "id": "pskwhkp7"
+          },
+          {
+            "type": "text",
+            "html": "<p>Your introduction text.</p>",
+            "id": "0dtfkwn0"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "01_Test 2_New image ilkkpqmy_v1.161",
+            "alt": "",
+            "id": "ilkkpqmy"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Component availability</h3>\n<p>This component is available in the following libraries:</p>",
+            "id": "k6vtgue5"
+          },
+          {
+            "type": "text",
+            "html": "<p>[internal_only]</p>",
+            "id": "09mqtsbg"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>internal</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "mids20jl"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/internal_only]</p>",
+            "id": "vj0zt8k6"
+          },
+          {
+            "type": "text",
+            "html": "<p>[external_only]</p>",
+            "id": "rnkngkza"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Fiori for Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>external</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "t6nx8m5y"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/external_only]</p>",
+            "id": "1e0b04ip"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "31amonx3",
+        "step": "intro",
+        "variant": "intro"
+      }
+    ],
     "pageTitle": "Test 2"
   }
 }

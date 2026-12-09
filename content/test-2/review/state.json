@@ -5,13 +5,21 @@
     "writer": "",
     "editor": ""
   },
-  "status": "designer",
+  "status": "writer",
   "signoffs": [
     {
       "role": "editor",
       "name": "Krisi",
       "action": "assign-designer",
       "time": "2026-12-09T15:20:28.441Z"
+    },
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "assign-writer",
+      "time": "2026-12-09T16:51:26.885Z"
     }
-  ]
+  ],
+  "skipped": [],
+  "aiDone": []
 }
