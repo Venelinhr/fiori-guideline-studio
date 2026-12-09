@@ -262,3 +262,8 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 /* The card is the button: grey border; on mouse over a blue border and a light blue fill */
 .picker button.v3-vcard, .picker button.v3-vcard.next { border: 1px solid #bcc3ca; background: #fff; }
 .picker button.v3-vcard:hover, .picker button.v3-vcard:focus-visible, .picker button.v3-vcard.next:hover { border-color: #0070f2; background: #ebf8ff; outline: 0; }
+
+/* The Next step card looks like the next row in the Blocks tab: same blue border, same light blue fill, same hover */
+.picker button.v3-vcard, .picker button.v3-vcard.next, .picker .v3-srow.next { border: 1px solid #0070f2; background: #ebf8ff; }
+.picker button.v3-vcard:hover, .picker button.v3-vcard:focus-visible, .picker button.v3-vcard.next:hover,
+.picker .v3-srow.next:hover:not(:disabled) { border-color: #0070f2; background: #d9eefc; outline: 0; }

@@ -1361,7 +1361,7 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
     for (const v of st.variants) {
       const c = h("button", `v3-vcard${isNext ? " next" : ""}`) as HTMLButtonElement; c.type = "button";
       const t = h("span", "v3-vt");
-      if (one) t.append(h("strong", "", `Add ${st.title}`), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
+      if (one) t.append(h("strong", "", st.title), h("span", "v3-vwhat", st.what), h("span", "phint", v.desc));
       else t.append(h("strong", "", v.name), h("span", "phint", v.desc));
       c.append(t); c.setAttribute("aria-label", `Add ${st.variants.length === 1 ? st.title : v.name}`); c.addEventListener("click", () => { picker.close(); void insertStep(st.id, v.id); }); add.append(c);
     }
@@ -1373,7 +1373,7 @@ function openPicker(t: Target, group: PickTab | "All" | "Default Content" | "Blo
     const pr = prog(); const nx = pr.find((p) => p.state === "next");
     const counts: Record<PickTab, number> = { "Next step": nx ? nx.step.variants.length : 0, Sections: TOTAL, Elements: ELEMENTS.length };
     for (const name of ["Next step", "Sections", "Elements"] as const) {
-      const b = h("button", name === g ? "on" : "") as HTMLButtonElement; b.type = "button"; b.append(h("span", "", name), h("span", "cnt", String(counts[name])));
+      const b = h("button", name === g ? "on" : "") as HTMLButtonElement; b.type = "button"; b.append(h("span", "", name === "Sections" ? "Blocks" : name), h("span", "cnt", String(counts[name])));
       b.addEventListener("click", () => { g = name; stepFocus = ""; draw(); }); tabs.append(b);
     }
     list.replaceChildren(); const match = (x: string) => !q || x.toLowerCase().includes(q);
