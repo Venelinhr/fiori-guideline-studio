@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guideline Studio v3</title>
-<link rel="stylesheet" href="../studio.css?v=20261209164321">
-<link rel="stylesheet" href="./v3.css?v=20261209164321">
+<link rel="stylesheet" href="../studio.css?v=20261209164540">
+<link rel="stylesheet" href="./v3.css?v=20261209164540">
 </head>
 <body>
 <!-- The article, as on the portal. Every text is editable in place. -->
@@ -90,8 +90,12 @@
 </aside>
 
 <input type="file" id="file" accept="image/png" hidden>
-<nav id="vswitch" class="vsw" aria-label="Studio version"><a data-v="v1" href="../">v1</a><a data-v="v2" href="../v2/">v2</a><a data-v="v3" href="../v3/">v3</a></nav>
-<script>(function(){var n=document.getElementById("vswitch");n.querySelectorAll("a").forEach(function(a){if(a.dataset.v==="v3"){a.className="on";a.setAttribute("aria-current","page");}a.addEventListener("click",function(e){e.preventDefault();location.href=a.getAttribute("href")+location.hash;});});})();</script>
-<script type="module" src="./dist/main.js?v=20261209164321"></script>
+<label class="vsw" title="Switch the Studio version. The open guideline stays open."><span>Studio</span><select id="vswitch" aria-label="Studio version">
+<option value="v1" data-href="../">v1 · first version</option>
+<option value="v2" data-href="../v2/">v2 · faster save</option>
+<option value="v3" data-href="./">v3 · guided, new</option>
+</select></label>
+<script>(function(){var s=document.getElementById("vswitch");s.value="v3";s.addEventListener("change",function(){var o=s.options[s.selectedIndex];location.href=new URL(o.getAttribute("data-href"),location.href).pathname+location.hash;});})();</script>
+<script type="module" src="./dist/main.js?v=20261209164540"></script>
 </body>
 </html>
