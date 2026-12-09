@@ -217,3 +217,6 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 /* What's next card: the info icon sits top right */
 .v3-next { position: relative; }
 .v3-next button.v3-i.card-i { position: absolute; top: 14px; right: 14px; }
+
+/* "2 of 12 steps": regular weight */
+.v3-count { font-weight: 400; }
