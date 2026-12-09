@@ -311,7 +311,7 @@ function renderPage() {
   const nav = $("#onpage-list"); nav.replaceChildren();
   let body: HTMLElement | null = null, first = true;
   // v3: the guide line on top, and a start card on an empty page.
-  content.append(guideEl(), changesBanner());
+  content.append(noteEl(), guideEl(), changesBanner());
   if (!(model.sections as any[]).some((x) => !x.noTitle)) content.append(...(model.sections as any[]).flatMap((x) => x.blocks.map((b: Block) => blockEl(b))), startCard());
   for (const s of model.sections as any[]) {
     if (s.noTitle) { s.blocks.forEach((b: Block) => content.append(blockEl(b), insLine({ after: (b as any).id }))); continue; }
@@ -344,8 +344,8 @@ function renderPage() {
 // A thin "+" line between blocks. It shows on hover and opens the component picker for that place.
 function insLine(t: Target, section = false): HTMLElement {
   const d = h("div", section ? "ins sec editonly" : "ins editonly"); if (locked()) { d.hidden = true; return d; }
-  const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = section ? "Add a section or block here" : "Add a block here";
-  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a section or block</span>` : svg("plus", 14);
+  const b = h("button") as HTMLButtonElement; b.type = "button"; b.title = section ? "Add a block or section here" : "Add a block here";
+  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a block or section</span>` : svg("plus", 14);
   d.dataset.t = JSON.stringify(t); d.append(b); return d;
 }
 // "On this page": the item of the section in view is blue with the indicator line.
@@ -1279,7 +1279,7 @@ function openBlockMenu() {
   if (selBid) {
     const bid = selBid, b = B.findBlock(model, bid)?.block;
     item("add", "Add below…", "", () => openPicker({ after: bid }, "Elements"));
-    if (b && blockOptions(b).length) item("replace", "Replace with…", "", () => openBlockReplaceBox(bid));
+    if (b && blockOptions(b, bid).length) item("replace", "Replace with…", "", () => openBlockReplaceBox(bid));
     if (b && ["text", "title", "info", "message-strip"].includes(b.type)) item("edit", "Edit text", "2× click", () => openTextDialog(blockKey(b)));
     if (b?.type === "image") item("image", "Image", "", () => { tab = "image"; document.body.classList.add("drawer-open"); renderSide(); });
     bmenu.append(h("hr"));
@@ -2444,8 +2444,9 @@ function removeUnitAt(h2: string, index: number) {
 /** Single blocks: Replace with keeps the text (same id, so suggestions stay) or the picture. */
 type BlockTo = "image-large" | "image-small" | "text" | "ms-information" | "ms-warning" | "info-toptip" | "columns-2" | "columns-3";
 const BLOCK_TO_NAME: Record<BlockTo, string> = { "image-large": "Image – wide", "image-small": "Image – small", text: "Text", "ms-information": "Message Strip – information", "ms-warning": "Message Strip – warning", "info-toptip": "Info – Top tips", "columns-2": "Columns – 2", "columns-3": "Columns – 3" };
-function blockOptions(b: any): BlockTo[] {
-  if (b.type === "image") return [b.variant === "small" ? "image-large" : "image-small"];
+function blockOptions(b: any, bid = ""): BlockTo[] {
+  // The Intro picture is always wide. Wide <-> small is for the pictures of the other sections.
+  if (b.type === "image") return bid && FL.stepOfSection(model.sections[B.sectionIndex(model, h2IdOf({ bid }))])?.id === "intro" ? [] : [b.variant === "small" ? "image-large" : "image-small"];
   if (b.type === "text") return ["ms-information", "ms-warning", "info-toptip"];
   if (b.type === "message-strip") return ["text", b.style === "warning" ? "ms-information" : "ms-warning", "info-toptip"];
   if (b.type === "info") return ["text", "ms-information", "ms-warning"];
@@ -2498,7 +2499,7 @@ function openReplaceBox(h2: string) {
 function openBlockReplaceBox(bid: string) {
   const b = B.findBlock(model, bid)?.block; if (!b) return;
   choiceBox(`Replace this ${(KIND_LABEL[b.type] ?? "block").toLowerCase()}`, "The text or the picture stays. Only the kind of block changes.",
-    blockOptions(b).map((to) => ({ name: BLOCK_TO_NAME[to], act: () => replaceBlock(bid, to) })));
+    blockOptions(b, bid).map((to) => ({ name: BLOCK_TO_NAME[to], act: () => replaceBlock(bid, to) })));
 }
 const plain = (x: string) => String(x ?? "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const cut = (x: string, n = 48) => (x.length > n ? x.slice(0, n - 1) + "…" : x);
@@ -2530,44 +2531,52 @@ function guideEl(): HTMLElement {
   if (!model || locked()) { g.hidden = true; return g; }
   fillGuide(g); return g;
 }
-function stepBar(): HTMLElement {
+function stepBar(currentId = ""): HTMLElement {
   const bar2 = h("div", "v3-steps"); bar2.setAttribute("aria-hidden", "true");
-  for (const p of prog()) { const d = h("span", `v3-seg ${p.state}`); d.title = `${p.n}. ${p.step.title}: ${p.state === "done" ? "added" : p.state === "next" ? "next step" : p.state === "skipped" ? "skipped" : "later"}`; bar2.append(d); }
+  for (const p of prog()) { const d = h("span", `v3-seg${p.step.id === currentId ? " now" : ""}`); d.title = `${p.n}. ${p.step.title}`; bar2.append(d); }
   return bar2;
+}
+/** The note of the editor: its own grey line above the guide, with a close icon. Closing hides it for this version in this browser. */
+const noteKey = () => `v3note:${ghLogin || "guest"}:${slug}:${version}`;
+function noteEl(): HTMLElement {
+  const n = h("div", "v3-tnote"); const text = review.state.note;
+  if (!model || !text || store.get(noteKey()) === text) { n.hidden = true; return n; }
+  const x = h("button", "v3-nx") as HTMLButtonElement; x.type = "button"; x.title = "Remove this message"; x.setAttribute("aria-label", "Remove this message"); x.innerHTML = svg("close", 16);
+  x.addEventListener("click", () => { store.set(noteKey(), text); n.hidden = true; });
+  const t = h("p", ""); t.append(h("strong", "", "Task from the editor: "), document.createTextNode(text)); n.append(t, x); return n;
 }
 function fillGuide(g: HTMLElement) {
   if (!model) return;
   g.replaceChildren();
   const pr = prog(); const done = pr.filter((p) => p.state === "done" || p.state === "skipped").length; const nx = pr.find((p) => p.state === "next");
   const left = h("div", "v3-gl"), right = h("div", "v3-gr");
-  if (review.state.note) { const n = h("p", "v3-note"); n.append(h("strong", "", "Task from the editor: "), document.createTextNode(review.state.note)); left.append(n); }
-  const head = h("div", "v3-gh"); head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar()); left.append(head);
+  const at = isWriter() ? undefined : stepAtSel();
+  const cur = at ?? nx?.step;
+  const head = h("div", "v3-gh"); head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar(cur?.id)); left.append(head);
   const line = h("p", "v3-line");
   if (isWriter()) {
-    line.append(h("strong", "", "You are the UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
-    left.append(line); right.append(helpBtn()); g.append(left, right); return;
+    line.append(h("strong", "", "UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
+    left.append(line); g.append(left); return;
   }
-  const at = stepAtSel();
   if (at) {
     const n = placeholderLeft(h2IdOf({ sid: selSid, bid: selBid }));
-    line.append(h("strong", "", `${at.title}: `), document.createTextNode(at.what + " "));
+    line.append(h("strong", "", `${at.title}. `), document.createTextNode(at.what + " "));
     if (n) line.append(h("span", "v3-ph", `${n} sample text${n === 1 ? "" : "s"} or picture${n === 1 ? "" : "s"} left here.`));
     left.append(line);
-    right.append(infoBtn(at.id));
     if (at.variants.some((v) => v.layout) && at.variants.length > 1) right.append(btn("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
     if (nx) right.append(btn(`Next: Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
+    right.append(infoBtn(at.id));
   } else if (nx) {
-    line.append(h("strong", "", `Step ${nx.n} of ${TOTAL} · ${nx.step.title}. `), document.createTextNode(nx.step.what));
+    line.append(h("strong", "", `${nx.step.title}. `), document.createTextNode(nx.step.what));
     left.append(line);
-    right.append(infoBtn(nx.step.id));
     if (nx.step.optional) right.append(btn("Skip", () => skipStep(nx.step.id), "small"));
-    right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
+    right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"), infoBtn(nx.step.id));
   } else {
     line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
     left.append(line);
     right.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "small primary"));
   }
-  right.append(helpBtn()); g.append(left, right);
+  g.append(left, right);
 }
 function placeholderLeft(h2: string): number { return h2 ? FL.placeholderCount(groupOf(h2)) : 0; }
 function helpBtn(): HTMLButtonElement { const b = btn("", () => openHelp(), "small v3-help"); b.innerHTML = `${svg("help", 16)}<span>Guide</span>`; b.title = "The full structure, what each section needs, and how the work goes (?)"; return b; }
@@ -2593,7 +2602,7 @@ function nextCard(): HTMLElement {
     const ul = h("ul", "v3-needs"); nx.step.needs.slice(0, 3).forEach((x) => ul.append(h("li", "", x))); c.append(ul);
     const row = h("div", "row"); row.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "primary"));
     if (nx.step.optional) row.append(btn("Skip this step", () => skipStep(nx.step.id), "small"));
-    row.append(infoBtn(nx.step.id)); c.append(row);
+    c.append(row); c.append(infoBtn(nx.step.id, "card-i"));
   } else {
     c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
     const row = h("div", "row"); row.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "primary")); c.append(row);
