@@ -256,3 +256,6 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 .picker .v3-vadd { flex: none; padding: 6px 18px; border-radius: 999px; background: #0070f2; color: #fff; font: 600 14px var(--font); }
 .picker .v3-srow.next { border: 1px solid #0070f2; background: #ebf8ff; }
 .picker .v3-srow { border: 1px solid transparent; margin-bottom: 4px; }
+
+.picker .v3-vt .v3-vwhat { font-size: 15px; color: var(--grey9); }
+.picker .v3-psec.v3-phead { padding-top: 4px; }
