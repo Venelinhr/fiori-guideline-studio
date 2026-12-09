@@ -41,7 +41,7 @@ var STEPS = [
   {
     id: "types",
     title: "Types",
-    optional: true,
+    optional: false,
     match: /^types/i,
     units: { one: "type" },
     what: "Show the kinds of the component (for example sizes or styles).",
@@ -57,7 +57,7 @@ var STEPS = [
   {
     id: "states",
     title: "States",
-    optional: true,
+    optional: false,
     match: /^states/i,
     units: { one: "state" },
     what: "Show the states the component supports.",

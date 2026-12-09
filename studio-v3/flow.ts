@@ -59,7 +59,7 @@ export const STEPS: Step[] = [
     ],
   },
   {
-    id: "types", title: "Types", optional: true, match: /^types/i, units: { one: "type" },
+    id: "types", title: "Types", optional: false, match: /^types/i, units: { one: "type" },
     what: "Show the kinds of the component (for example sizes or styles).",
     needs: ["1 sentence that introduces the types.", "For each type: a heading, 1 or 2 sentences, an image with a caption.", "Add a library tag (SAPUI5 Only, Web Components Only) to a type heading if needed."],
     example: "Type 1: Standard. Use the standard type in most cases.",
@@ -71,7 +71,7 @@ export const STEPS: Step[] = [
     ],
   },
   {
-    id: "states", title: "States", optional: true, match: /^states/i, units: { one: "state" },
+    id: "states", title: "States", optional: false, match: /^states/i, units: { one: "state" },
     what: "Show the states the component supports.",
     needs: ["1 sentence that introduces the states.", "For each state group (component, interaction, value, focus, selection): a lettered list and an image.", "Remove the state groups the component does not have."],
     example: "A. Enabled: The user can use the component.  B. Disabled: The user cannot use it.",

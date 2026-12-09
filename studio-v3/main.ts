@@ -2650,7 +2650,7 @@ function openInfo(stepId: string, anchor: HTMLElement) {
   const st = FL.stepById(stepId); if (!st) return;
   pop.replaceChildren();
   const x = btn("✕", () => (pop.hidden = true), "small v3-x"); x.setAttribute("aria-label", "Close");
-  pop.append(x, h("h3", "", st.title + (st.optional ? " (you can skip it)" : "")), h("p", "", st.what), h("h4", "", "What to add"));
+  pop.append(x, h("h3", "", st.title), h("p", "", st.what), h("h4", "", "What to add"));
   const ul = h("ul", ""); st.needs.forEach((n) => ul.append(h("li", "", n))); pop.append(ul);
   pop.append(h("p", "v3-ex", `Example: ${st.example}`), h("p", "muted", `Tip: ${st.tip}`));
   const more = btn("Open the full guide", () => { pop.hidden = true; openHelp(); }, "linklike"); pop.append(more);
@@ -2676,7 +2676,7 @@ function renderGuideTab(p: HTMLElement) {
   const ol = h("ol", "v3-check");
   for (const x of pr) {
     const li = h("li", x.state); const b = h("button", "v3-crow") as HTMLButtonElement; b.type = "button";
-    const ic = h("span", "v3-ci"); ic.innerHTML = x.state === "done" ? svg("check", 14) : x.state === "skipped" ? svg("skip", 14) : String(x.n);
+    const ic = h("span", "v3-ci"); ic.innerHTML = x.state === "skipped" ? svg("skip", 14) : String(x.n);
     b.append(ic, h("span", "v3-cn", x.step.title), h("span", "v3-cs", x.state === "done" ? "Added" : x.state === "next" ? "Next" : x.state === "skipped" ? "Skipped" : x.step.optional ? "Optional" : ""));
     b.title = x.step.what;
     b.addEventListener("click", () => { if (x.sid) { document.getElementById(`sec-${x.sid}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); selectSection(x.sid); } else if (x.state !== "later" && !isWriter()) openStep(x.step.id); else openInfo(x.step.id, b); });

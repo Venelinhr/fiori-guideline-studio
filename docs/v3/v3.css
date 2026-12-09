@@ -25,7 +25,7 @@ button.v3-i { display: inline-flex; align-items: center; justify-content: center
 
 /* The guide line on top of the page */
 .v3-guide { position: sticky; top: 8px; z-index: 12; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  margin: 12px 0 8px; padding: 12px 16px; background: #eaf3fb; border: 1px solid #bcd7f5; border-radius: 12px; box-shadow: 0 2px 8px rgba(34, 54, 73, .08); }
+  margin: 12px 0 8px; padding: 12px 16px; background: #f7fbff; border: 0; border-radius: 12px; box-shadow: 0 2px 8px rgba(34, 54, 73, .08); }
 .v3-guide[hidden] { display: none; }
 .v3-gl { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .v3-gr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -102,7 +102,7 @@ ol.v3-check li { display: flex; align-items: center; gap: 4px; }
 .drawer button.v3-crow { flex: 1; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 6px 8px; color: var(--text); font: 500 14px var(--font); }
 .v3-ci { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font: 700 11px var(--font); background: #eaecee; color: var(--grey8); }
 .v3-ci svg { width: 14px; height: 14px; }
-.done .v3-ci { background: var(--do); color: #fff; } .next .v3-ci { background: #0070f2; color: #fff; } .skipped .v3-ci { background: #fff3d6; color: var(--amber); }
+.next .v3-ci { background: #0070f2; color: #fff; } .skipped .v3-ci { background: #fff3d6; color: var(--amber); }
 .later .v3-cn { color: #9aa5b0; }
 .v3-cs { font: 700 11px var(--font); color: var(--grey8); text-transform: uppercase; }
 .drawer .v3-needs { margin: 0; padding-left: 20px; font-size: 14px; }
