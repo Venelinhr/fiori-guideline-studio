@@ -2740,8 +2740,16 @@ function startCard(): HTMLElement {
   c.append(ol, row); return c;
 }
 function nextCard(): HTMLElement {
-  const c = h("section", "v3-next editonly"); if (locked() || isWriter()) { c.hidden = true; return c; }
+  const c = h("section", "v3-next editonly"); if (locked()) { c.hidden = true; return c; }
   const pr = prog(); const nx = pr.find((p) => p.state === "next"); const sk = pr.filter((p) => p.state === "skipped");
+  // The UX writer changes wording only, so the page ends here for them. Say so, and say who adds the next part.
+  if (isWriter()) {
+    const w = h("section", "v3-next");
+    w.append(h("span", "v3-kicker", "End of the guideline"), h("h3", "", "You see all the parts that are ready"),
+      h("p", "", nx ? `As UX writer you change the wording only. The designer adds the next part: ${nx.step.title}.` : "As UX writer you change the wording only. All parts are added."));
+    const row = h("div", "row"); row.append(btn("Switch to Designer to add parts", () => { const r = $<HTMLSelectElement>("#role"); r.value = "designer"; r.dispatchEvent(new Event("change", { bubbles: true })); }, "small"));
+    w.append(row); return w;
+  }
   if (nx) {
     c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `Step ${nx.n} of ${TOTAL}: ${nx.step.title}`), h("p", "", nx.step.what));
     const ul = h("ul", "v3-needs"); nx.step.needs.slice(0, 3).forEach((x) => ul.append(h("li", "", x))); c.append(ul);

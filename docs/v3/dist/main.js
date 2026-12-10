@@ -6540,13 +6540,29 @@ function startCard() {
 }
 function nextCard() {
   const c = h("section", "v3-next editonly");
-  if (locked() || isWriter()) {
+  if (locked()) {
     c.hidden = true;
     return c;
   }
   const pr = prog();
   const nx = pr.find((p) => p.state === "next");
   const sk = pr.filter((p) => p.state === "skipped");
+  if (isWriter()) {
+    const w = h("section", "v3-next");
+    w.append(
+      h("span", "v3-kicker", "End of the guideline"),
+      h("h3", "", "You see all the parts that are ready"),
+      h("p", "", nx ? `As UX writer you change the wording only. The designer adds the next part: ${nx.step.title}.` : "As UX writer you change the wording only. All parts are added.")
+    );
+    const row = h("div", "row");
+    row.append(btn("Switch to Designer to add parts", () => {
+      const r = $("#role");
+      r.value = "designer";
+      r.dispatchEvent(new Event("change", { bubbles: true }));
+    }, "small"));
+    w.append(row);
+    return w;
+  }
   if (nx) {
     c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `Step ${nx.n} of ${TOTAL}: ${nx.step.title}`), h("p", "", nx.step.what));
     const ul = h("ul", "v3-needs");
