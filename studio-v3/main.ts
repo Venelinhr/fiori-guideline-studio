@@ -2175,6 +2175,7 @@ function skipCheck() {
 function gateReason(): string {
   const lc = review.state.lastCheck, fc = finalCheck;
   if (fc?.state === "success" || (lc && !checkIsStale() && (lc.skipped || lcErr(lc) === 0))) return "";
+  if (!lc && review.state.dismissed) return ""; // v3: the checks were ignored on purpose
   if (!lc && fc?.state === "failure") return `The automatic final check found errors: ${fc.description}`;
   if (!lc) return "Nobody has run the check on this version.";
   if (checkIsStale()) return `The text changed after the last check (${lc.by}, ${when(lc.time)}).`;
@@ -2264,7 +2265,11 @@ function renderAi(p: HTMLElement) {
   const running = aiState.phase === "running";
   const go = btn(aiReport ? "Run AI check again" : "Run AI check", () => { void startAiCheck(); }, aiReport ? "small" : "small primary") as HTMLButtonElement; go.id = "runai"; go.disabled = running; go.title = "Claude reads the saved version and suggests fixes. Optional. It takes about a minute.";
   if (!aiReport && aiState.phase === "none") box.append(h("p", "muted", "AI check (optional): not run. It starts only when you click the button."));
-  box.append(go);
+  // v3: one click ignores all checks (the rule check and the AI check). Run check starts them again.
+  const off = review.state.dismissed && !review.state.lastCheck;
+  const ign = btn(off ? "Checks are ignored" : "Ignore all checks", () => dismissAllAi(), "small") as HTMLButtonElement; ign.id = "ignoreall"; ign.disabled = !!off;
+  ign.title = off ? "All checks are ignored. Click Run check in the bar to check again." : "Ignores every check and every finding, with one click. You can run the check again at any time.";
+  const brow = h("div", "row"); brow.append(go, ign); box.append(brow);
   p.append(box);
   if (aiReport) {
     const all = h("div", "row ai-all"); all.append(
