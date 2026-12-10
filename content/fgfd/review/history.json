@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "key": "s6b1c0b0:html",
+    "label": "Text",
+    "section": "Anatomy / Small Components (No Subsections)",
+    "old": "<ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol><ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li><li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol>",
+    "new": "<ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol><ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol><ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li><li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol>",
+    "author": "Veni",
+    "time": "2026-12-10T13:29:17.442Z",
+    "kind": "edit"
+  }
+]

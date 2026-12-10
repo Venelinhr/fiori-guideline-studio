@@ -256,7 +256,7 @@
               [
                 {
                   "type": "text",
-                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n</ol>",
+                  "html": "<ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol><ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol><ol><li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li><li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li></ol>",
                   "id": "s6b1c0b0"
                 }
               ],

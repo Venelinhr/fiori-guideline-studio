@@ -133,11 +133,10 @@ This is placeholder introduction text for the component anatomy illustration. It
 ::: columns 2
 1. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
 
-2. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
+1. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
 
-3. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
-
-4. **Element (optional):** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
+1. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
+2. **Element (optional):** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
 
 --- column ---
 

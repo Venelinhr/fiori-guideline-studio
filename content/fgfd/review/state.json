@@ -13,6 +13,30 @@
     "errors": 171,
     "hints": 34,
     "fixes": 0,
-    "copilot": "not asked (no pull request yet)"
-  }
+    "copilot": "not asked (no pull request yet)",
+    "ai": {
+      "errors": 11,
+      "hints": 4,
+      "model": "claude-haiku-5-5",
+      "time": "2026-12-07T20:24:49.616Z"
+    }
+  },
+  "aiDone": [
+    "LLorem→Lorem",
+    "too much white space below→too much whitespace below",
+    "Content Types→Content types",
+    "Size Types (With Table)→Size types (with table)",
+    "e.g with an image→e.g., with an image",
+    "Selects and deslects→Selects and deselects",
+    "within button components→within <component> components",
+    "a seamless user experience→a consistent user experience",
+    "The calendar supports→The <component> supports",
+    "Your image caption (positive statement describing what to do)→Caption label naming the picture, for example \"Button in the recommended state\"",
+    "Your image caption (Don't ...)→Caption label naming the picture, for example \"Button in the state to avoid\"",
+    "Up ArrowDown Arrow→Up Arrow or Down Arrow",
+    "Your introduction text.→A description of the component and its purpose.",
+    "Learn more.→Use link text that names the target page, for example \"See the SAPUI5 and SAP Web Components guidelines.\"",
+    "SAP Fiori for Web UI Kit / <Component>→[SAP Fiori for Web UI Kit / <Component>](link to the external UI Kit)"
+  ],
+  "skipped": []
 }
