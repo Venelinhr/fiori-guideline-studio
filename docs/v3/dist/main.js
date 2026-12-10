@@ -6212,8 +6212,22 @@ function replaceVariant(h2, variantId) {
     toast(`Not replaced: ${lost.length} part${lost.length === 1 ? "" : "s"} would not fit. Nothing was changed.`, "err");
     return;
   }
+  const phKey = v.layout.startsWith("cols") ? "2-column" : "full-width";
+  const filesOf = (secs) => {
+    const o = [];
+    const walk = (b) => {
+      if (b.type === "image") o.push(b);
+      if (b.type === "columns") b.columns.flat().forEach(walk);
+    };
+    secs.forEach((x) => x.blocks.forEach(walk));
+    return o;
+  };
+  const oldFiles = new Set(filesOf(g).map((b) => `content/${slug2}/${imageFile(b)}`));
+  for (const b of filesOf(next)) if (!b.file && !b.ref) b.placeholder = phKey;
   const imgs = prepImages(next);
   if (!replaceGroup(h2, next, `replaced the layout of "${g[0].title}" with ${v.name}`)) return;
+  const nowFiles = new Set(filesOf(next).map((b) => `content/${slug2}/${imageFile(b)}`));
+  for (const f of oldFiles) if (!nowFiles.has(f)) pending.delete(f);
   void loadImages(imgs);
   selectSection(h2);
   toast(`${g[0].title} now uses \u201C${v.name}\u201D. Your text and pictures are kept. Undo brings back the old layout.`, "ok");

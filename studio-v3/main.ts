@@ -2530,8 +2530,16 @@ function replaceVariant(h2: string, variantId: string) {
   // Safety: nothing may be lost. If a piece is missing, nothing changes.
   const after = P.contentOf(next); const lost = before.filter((x) => !after.includes(x));
   if (lost.length) { toast(`Not replaced: ${lost.length} part${lost.length === 1 ? "" : "s"} would not fit. Nothing was changed.`, "err"); return; }
+  // A picture that is still the template placeholder (nobody uploaded a picture) gets the placeholder of the new layout:
+  // a small one next to the text, a wide one for the full width. Before, the small placeholder was stretched to the full width.
+  const phKey = v.layout.startsWith("cols") ? "2-column" : "full-width"; const filesOf = (secs: any[]) => { const o: any[] = []; const walk = (b: any) => { if (b.type === "image") o.push(b); if (b.type === "columns") b.columns.flat().forEach(walk); }; secs.forEach((x) => x.blocks.forEach(walk)); return o; };
+  const oldFiles = new Set(filesOf(g).map((b) => `content/${slug}/${imageFile(b)}`));
+  for (const b of filesOf(next)) if (!b.file && !b.ref) b.placeholder = phKey;
   const imgs = prepImages(next);
   if (!replaceGroup(h2, next, `replaced the layout of "${g[0].title}" with ${v.name}`)) return;
+  // The old placeholder pictures are not needed any more: they are not sent to GitHub.
+  const nowFiles = new Set(filesOf(next).map((b) => `content/${slug}/${imageFile(b)}`));
+  for (const f of oldFiles) if (!nowFiles.has(f)) pending.delete(f);
   void loadImages(imgs);
   selectSection(h2);
   toast(`${g[0].title} now uses “${v.name}”. Your text and pictures are kept. Undo brings back the old layout.`, "ok");
