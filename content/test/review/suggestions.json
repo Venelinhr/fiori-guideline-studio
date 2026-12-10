@@ -1,13 +1,13 @@
 [
   {
-    "id": "bnu22ksg",
+    "id": "o55sso91",
     "key": "s1b0:items.0",
     "label": "Do",
     "section": "When to Use",
     "old": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
-    "new": "<p>Use the &lt;component&gt; to:</p><ul><li>new version</li><li>Do bullet</li><li>Do bullet</li></ul>",
+    "new": "<p>Use the &lt;component&gt; to:</p><ul><li>new changes</li><li>Do bullet</li><li>Do bullet</li></ul>",
     "author": "Alex",
-    "time": "2026-12-10T16:28:13.553Z",
+    "time": "2026-12-10T18:57:17.492Z",
     "status": "open"
   }
 ]
