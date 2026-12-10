@@ -200,17 +200,42 @@ function toText(v: string, kind: Kind): string {
 const serialize = (el: HTMLElement, kind: Kind) => kind === "plain" ? (el.textContent ?? "").replace(/\s+/g, " ").trim() : clean(el.innerHTML, kind === "inline");
 
 // Word diff: old words struck through, new words marked.
-function diffNode(a: string, b: string): DocumentFragment {
+// Changed words next to each other (only spaces between them) are ONE change: "Do bullet" -> "new version" shows
+// the whole old phrase struck, then the whole new phrase, not "Do"/"new" and "bullet"/"version" mixed.
+// show: "both" (old struck + new marked), "old" (only what is removed is struck), "new" (only what is added is marked).
+function diffNode(a: string, b: string, show: "both" | "old" | "new" = "both"): DocumentFragment {
   const A = a.split(/(\s+)/).filter(Boolean), B = b.split(/(\s+)/).filter(Boolean), n = A.length, m = B.length;
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const f = document.createDocumentFragment(); let i = 0, j = 0;
-  const put = (tag: string, t: string) => { const last = f.lastChild as HTMLElement | null; if (tag && last?.nodeName.toLowerCase() === tag) last.textContent += t; else if (!tag && last?.nodeType === 3) last.nodeValue += t; else f.append(tag ? h(tag, "", t) : document.createTextNode(t)); };
+  const ops: { t: "eq" | "del" | "ins"; s: string }[] = []; let i = 0, j = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && A[i] === B[j]) { put("", A[i]); i++; j++; }
-    // Old words first (struck through), then the new words, the way tracked changes read.
-    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) put("del", A[i++]);
-    else put("ins", B[j++]);
+    if (i < n && j < m && A[i] === B[j]) { ops.push({ t: "eq", s: A[i] }); i++; j++; }
+    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) ops.push({ t: "del", s: A[i++] });
+    else ops.push({ t: "ins", s: B[j++] });
+  }
+  // Group: a run of changes, with only spaces (same line) between them, is one change.
+  const f = document.createDocumentFragment();
+  const put = (tag: string, t: string) => { if (!t) return; const last = f.lastChild as HTMLElement | null; if (tag && last?.nodeName.toLowerCase() === tag) last.textContent += t; else if (!tag && last?.nodeType === 3) last.nodeValue += t; else f.append(tag ? h(tag, "", t) : document.createTextNode(t)); };
+  const isGap = (o: { t: string; s: string }) => o.t === "eq" && /^[ \t\u00a0]+$/.test(o.s);
+  for (let k = 0; k < ops.length;) {
+    if (ops[k].t === "eq") { put("", ops[k].s); k++; continue; }
+    let del = "", ins = "", e = k;
+    while (e < ops.length) {
+      const o = ops[e];
+      if (o.t === "del") del += o.s; else if (o.t === "ins") ins += o.s;
+      else if (isGap(o) && ops.slice(e + 1).find((x) => !isGap(x))?.t !== "eq" && e + 1 < ops.length) { del += o.s; ins += o.s; }
+      else break;
+      e++;
+    }
+    // Spaces at the edge of a change are not part of it.
+    const lead = (s: string) => s.match(/^\s*/)![0], trail = (s: string) => s.match(/\s*$/)![0];
+    const d = del.trim(), w = ins.trim();
+    const before = d ? lead(del) : lead(ins), after = d ? trail(del) : trail(ins);
+    put("", before);
+    if (show !== "new" && d) put("del", d);
+    if (show !== "old" && w) { if (show === "both" && d) put("", " "); put("ins", w); }
+    put("", after);
+    k = e;
   }
   return f;
 }
@@ -226,8 +251,8 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
     const t = h("div", "txt"); t.append(diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind)));
     // v3: old and new in full, the reason, and the replies.
     const full = h("details", "v3-full"); full.append(h("summary", "", "Show old and new text in full"));
-    const o = h("div", "v3-old"); o.append(h("span", "v3-lbl", "Old"), document.createTextNode(toText(sug.old, f.kind)));
-    const n2 = h("div", "v3-new"); n2.append(h("span", "v3-lbl", "Suggested"), document.createTextNode(toText(sug.new, f.kind)));
+    const o = h("div", "v3-old"); o.append(h("span", "v3-lbl", "Old"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "old"));
+    const n2 = h("div", "v3-new"); n2.append(h("span", "v3-lbl", "Suggested"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "new"));
     full.append(o, n2);
     const meta = h("div", "meta"); meta.append(h("span", "", `Suggested by ${sug.author} · ${when(sug.time)}`));
     const act = (text: string, a: string, cls = "small") => { const b = h("button", cls, text); b.dataset.act = a; b.dataset.id = sug.id; return b; };
