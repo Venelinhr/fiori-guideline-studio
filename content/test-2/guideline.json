@@ -189,6 +189,77 @@
             ]
           }
         ]
+      },
+      {
+        "title": "Types",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Use this section to introduce the component types (variants).</p>\n<p>Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.</p>\n<p>If annotations are needed, use letters.</p>",
+            "id": "mmwbxshs"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 1</h3>",
+            "id": "imve0a3j"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "yxddj8gs"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Test 2_New image bx5h375h_v1.161",
+            "alt": "",
+            "id": "bx5h375h"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 2 :badge, info, large, _, SAPUI5 Only:</h3>",
+            "id": "l6xa9uaj"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "eggfqmkw"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Test 2_New image 79gauh0w_v1.161",
+            "alt": "",
+            "id": "79gauh0w"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 3 :badge, info, large, _, SAP Web Components Only:</h3>",
+            "id": "ngoim6yw"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Test 2_New image n88ew85g_v1.161",
+            "alt": "",
+            "id": "n88ew85g"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "fyj7dmvi"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "o8s99fjl",
+        "step": "types",
+        "variant": "big"
       }
     ],
     "pageTitle": "Test 2"

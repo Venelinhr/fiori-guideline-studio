@@ -608,5 +608,15 @@
     "author": "Veni",
     "time": "2026-12-09T20:39:18.452Z",
     "kind": "structure"
+  },
+  {
+    "key": "o8s99fjl:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-10T06:15:53.372Z",
+    "kind": "structure"
   }
 ]

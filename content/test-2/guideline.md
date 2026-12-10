@@ -94,3 +94,32 @@ This is placeholder introduction text for the component anatomy illustration. It
 ![](images/02-test-2-new-image-3a7uhzy8-v1-161.png "02_Test 2_New image 3a7uhzy8_v1.161")
 Caption: Your anatomy image caption
 :::
+
+## Types
+
+Use this section to introduce the component types (variants).
+
+Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.
+
+If annotations are needed, use letters.
+
+### Type 1
+
+Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.
+
+![](images/03-test-2-new-image-bx5h375h-v1-161.png "03_Test 2_New image bx5h375h_v1.161")
+Caption: Your image caption
+
+### Type 2 :badge, info, large, _, SAPUI5 Only:
+
+Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.
+
+![](images/03-test-2-new-image-79gauh0w-v1-161.png "03_Test 2_New image 79gauh0w_v1.161")
+Caption: Your image caption
+
+### Type 3 :badge, info, large, _, SAP Web Components Only:
+
+![](images/03-test-2-new-image-n88ew85g-v1-161.png "03_Test 2_New image n88ew85g_v1.161")
+Caption: Your image caption
+
+Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.
