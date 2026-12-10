@@ -131,12 +131,16 @@ ol.v3-check li { display: flex; align-items: center; gap: 4px; }
 
 /* Suggestions: old and new, reason, replies */
 .v3-full { margin-top: 6px; font: 13px/19px var(--font); }
-.v3-full summary { cursor: pointer; color: var(--link); font-weight: 600; }
+.v3-full summary { cursor: pointer; color: var(--link); font-weight: 600; list-style: none; display: inline-flex; align-items: center; gap: 4px; }
+.v3-full summary::-webkit-details-marker { display: none; }
+.v3-full summary::before { content: ""; width: 16px; height: 16px; background: currentColor; transform: rotate(-90deg); transition: transform .15s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.v3-full[open] summary::before { transform: none; }
 .v3-old, .v3-new { margin-top: 6px; padding: 6px 10px; border-radius: 6px; white-space: pre-wrap; }
-.v3-old { background: var(--del); text-decoration: line-through; text-decoration-color: rgba(210, 10, 10, .5); }
-.v3-new { background: var(--ins); }
+.v3-old, .v3-new { background: #fff; border: 1px solid var(--grey3, #d9dde1); }
+.v3-old del { text-decoration: line-through; text-decoration-color: rgba(170, 8, 8, .7); }
 .v3-lbl { display: block; font: 700 11px var(--font); text-transform: uppercase; color: var(--grey8); margin-bottom: 2px; }
-.v3-old .v3-lbl { text-decoration: none; display: inline-block; margin-right: 8px; }
 .v3-why { margin-top: 6px; font: italic 13px/19px var(--font); color: var(--grey9); }
 .v3-reply { margin-top: 6px; font: 13px/19px var(--font); padding: 4px 8px; border-left: 3px solid #bcd7f5; background: #f7fbff; }
 .workbar .v3-sugcount { background: #fffaf0; border-color: #f0c36d; color: var(--amber); }
