@@ -121,5 +121,3 @@ Caption: Your image caption
 
 ![](images/03-test-2-new-image-n88ew85g-v1-161.png "03_Test 2_New image n88ew85g_v1.161")
 Caption: Your image caption
-
-Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.

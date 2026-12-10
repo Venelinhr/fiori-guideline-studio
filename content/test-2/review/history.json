@@ -618,5 +618,55 @@
     "author": "Veni",
     "time": "2026-12-10T06:15:53.372Z",
     "kind": "structure"
+  },
+  {
+    "key": "o8s99fjl:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added another type to \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-10T06:22:30.519Z",
+    "kind": "structure"
+  },
+  {
+    "key": "n0zg0kzg:block",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted a Text",
+    "author": "Veni",
+    "time": "2026-12-10T06:22:48.879Z",
+    "kind": "structure"
+  },
+  {
+    "key": "66wo1zz6:block",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted a Text",
+    "author": "Veni",
+    "time": "2026-12-10T06:22:52.386Z",
+    "kind": "structure"
+  },
+  {
+    "key": "1rxbgpfx:block",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted a Image",
+    "author": "Veni",
+    "time": "2026-12-10T06:22:55.199Z",
+    "kind": "structure"
+  },
+  {
+    "key": "fyj7dmvi:block",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted a Text",
+    "author": "Veni",
+    "time": "2026-12-10T06:23:01.232Z",
+    "kind": "structure"
   }
 ]
