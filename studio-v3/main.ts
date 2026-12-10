@@ -1532,6 +1532,12 @@ contentEl.addEventListener("drop", (e) => {
 });
 // "On this page": drag a section name to a new place.
 const navList = $("#onpage-list");
+// A section link scrolls the page to that section. It must not change the address: "#sec-…" would be read as a guideline name.
+navList.addEventListener("click", (e) => {
+  const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a.op-item"); if (!a) return;
+  e.preventDefault();
+  document.getElementById(`sec-${a.dataset.sid}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 navList.addEventListener("dragstart", (e) => { const a = (e.target as HTMLElement).closest<HTMLElement>(".op-item"); if (!a || !guard()) { e.preventDefault(); return; } drag = { sid: a.dataset.sid }; e.dataTransfer!.effectAllowed = "move"; e.dataTransfer!.setData("text/plain", "guideline-move"); });
 navList.addEventListener("dragover", (e) => {
   if (!drag?.sid) return; e.preventDefault();

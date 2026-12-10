@@ -4551,6 +4551,12 @@ contentEl.addEventListener("drop", (e) => {
   }
 });
 var navList = $("#onpage-list");
+navList.addEventListener("click", (e) => {
+  const a = e.target.closest("a.op-item");
+  if (!a) return;
+  e.preventDefault();
+  document.getElementById(`sec-${a.dataset.sid}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 navList.addEventListener("dragstart", (e) => {
   const a = e.target.closest(".op-item");
   if (!a || !guard()) {

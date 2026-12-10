@@ -20,7 +20,7 @@ button.v3-i.v3-i:hover { color: #0070f2; background: none !important; border: 0 
 button.v3-i.v3-i:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 1px; }
 button.v3-i { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid transparent; background: none; border-radius: 999px; color: #556b82; cursor: pointer; flex: none; }
 .v3-i svg { width: 18px; height: 18px; }
-.sec { position: relative; }
+.sec { position: relative; scroll-margin-top: 84px; }
 .v3-i.sec-i { position: absolute; right: 0; top: 34px; }
 
 /* The guide line on top of the page */
