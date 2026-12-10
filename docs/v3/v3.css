@@ -292,3 +292,15 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 
 /* v3: no red or amber lines on the page. The problems are listed in the Checks tab (click one to go to the text). */
 #content [data-key].flag-error, #content [data-key].flag-warning, body #content [data-key].flag-error:hover { box-shadow: none !important; outline: 0; }
+
+/* Guide tab: done = dark number circle, current = blue (text, tag, icon), not done = grey; tags are written as Added / Next / Optional */
+.v3-cs { text-transform: none; letter-spacing: 0; font: 600 13px var(--font); }
+ol.v3-check li.done .v3-ci { background: #354a5f; color: #fff; }
+ol.v3-check li.done .v3-cn { color: #000; font-weight: 500; }
+ol.v3-check li.done .v3-cs { color: #354a5f; }
+ol.v3-check li.next .v3-cn, ol.v3-check li.next .v3-cs { color: #0070f2; font-weight: 600; }
+ol.v3-check li.next button.v3-i.v3-i { color: #0070f2; }
+ol.v3-check li.later .v3-cn, ol.v3-check li.later .v3-cs { color: #aab4bf; }
+ol.v3-check li.later .v3-ci { background: #f0f2f4; color: #aab4bf; }
+ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
+.ai-box .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

@@ -5654,6 +5654,7 @@ function skipCheck() {
 function gateReason() {
   const lc = review.state.lastCheck, fc = finalCheck2;
   if (fc?.state === "success" || lc && !checkIsStale() && (lc.skipped || lcErr(lc) === 0)) return "";
+  if (!lc && review.state.dismissed) return "";
   if (!lc && fc?.state === "failure") return `The automatic final check found errors: ${fc.description}`;
   if (!lc) return "Nobody has run the check on this version.";
   if (checkIsStale()) return `The text changed after the last check (${lc.by}, ${when(lc.time)}).`;
@@ -5737,6 +5738,17 @@ function applyAllAi() {
   toast(`Applied ${applied} fix${applied === 1 ? "" : "es"}${skipped ? `. ${skipped} could not be applied by itself: change those by hand.` : "."}`, skipped ? "err" : "ok");
   renderSide();
 }
+function dismissAllAi() {
+  recordNow(() => {
+    if (aiReport) review.state.aiDone = aiReport.findings.map(aiKey);
+  });
+  review.state.lastCheck = void 0;
+  review.state.dismissed = { by: me(), role: $("#role").value, time: now() };
+  renderBar();
+  renderSide();
+  save();
+  toast(`Check dismissed by ${me()}.`, "ok");
+}
 function dismissAiCheck() {
   if (!aiReport) return;
   recordNow(() => {
@@ -5777,7 +5789,14 @@ function renderAi(p) {
   go.disabled = running;
   go.title = "Claude reads the saved version and suggests fixes. Optional. It takes about a minute.";
   if (!aiReport && aiState.phase === "none") box.append(h("p", "muted", "AI check (optional): not run. It starts only when you click the button."));
-  box.append(go);
+  const off = review.state.dismissed && !review.state.lastCheck;
+  const ign = btn(off ? "Checks are ignored" : "Ignore all checks", () => dismissAllAi(), "small");
+  ign.id = "ignoreall";
+  ign.disabled = !!off;
+  ign.title = off ? "All checks are ignored. Click Run check in the bar to check again." : "Ignores every check and every finding, with one click. You can run the check again at any time.";
+  const brow = h("div", "row");
+  brow.append(go, ign);
+  box.append(brow);
   p.append(box);
   if (aiReport) {
     const all = h("div", "row ai-all");
