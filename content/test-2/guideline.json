@@ -260,9 +260,9 @@
         "title": "States",
         "blocks": [
           {
+            "id": "3bx3qajg",
             "type": "text",
-            "html": "<p>Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.</p>",
-            "id": "3bx3qajg"
+            "html": "<p>Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.</p>"
           }
         ],
         "titleLevel": "h2",
@@ -271,17 +271,20 @@
         "variant": "cols"
       },
       {
+        "id": "rmv5lxyo",
         "title": "Component states",
+        "titleLevel": "h3",
         "blocks": [
           {
+            "id": "ln1e6cim",
             "type": "columns",
             "columnCount": 2,
             "columns": [
               [
                 {
+                  "id": "utaz0oln",
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>",
-                  "id": "utaz0oln"
+                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>"
                 }
               ],
               [
@@ -290,30 +293,30 @@
                   "ref": "",
                   "caption": "&lt;Your component&gt; – component states",
                   "variant": "large",
-                  "figmaName": "06_Test 2_New image t9h74krt_v1.161",
+                  "figmaName": "11_Test 2_New image t9h74krt_v1.161",
                   "alt": "",
                   "id": "t9h74krt"
                 }
               ]
-            ],
-            "id": "fvcrcb22"
+            ]
           }
-        ],
-        "titleLevel": "h3",
-        "id": "rmv5lxyo"
+        ]
       },
       {
+        "id": "8yuwnxpm",
         "title": "Interaction states",
+        "titleLevel": "h3",
         "blocks": [
           {
+            "id": "6n3uw3p8",
             "type": "columns",
             "columnCount": 2,
             "columns": [
               [
                 {
+                  "id": "nvnlmmxy",
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>",
-                  "id": "nvnlmmxy"
+                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p><p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see Interaction States.</p>"
                 }
               ],
               [
@@ -322,30 +325,30 @@
                   "ref": "",
                   "caption": "&lt;Your component&gt; – interaction states",
                   "variant": "large",
-                  "figmaName": "06_Test 2_New image tdbusj93_v1.161",
+                  "figmaName": "11_Test 2_New image tdbusj93_v1.161",
                   "alt": "",
                   "id": "tdbusj93"
                 }
               ]
-            ],
-            "id": "aivyxd6h"
+            ]
           }
-        ],
-        "titleLevel": "h3",
-        "id": "8yuwnxpm"
+        ]
       },
       {
+        "id": "ageze41j",
         "title": "Value states",
+        "titleLevel": "h3",
         "blocks": [
           {
+            "id": "s4g4xzn9",
             "type": "columns",
             "columnCount": 2,
             "columns": [
               [
                 {
+                  "id": "e6ipiwv6",
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>",
-                  "id": "e6ipiwv6"
+                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>"
                 }
               ],
               [
@@ -354,30 +357,30 @@
                   "ref": "",
                   "caption": "&lt;Your component&gt; – value states",
                   "variant": "large",
-                  "figmaName": "06_Test 2_New image 7w4ewjr8_v1.161",
+                  "figmaName": "11_Test 2_New image 7w4ewjr8_v1.161",
                   "alt": "",
                   "id": "7w4ewjr8"
                 }
               ]
-            ],
-            "id": "sy489bi0"
+            ]
           }
-        ],
-        "titleLevel": "h3",
-        "id": "ageze41j"
+        ]
       },
       {
+        "id": "ehbbqwex",
         "title": "Focus states",
+        "titleLevel": "h3",
         "blocks": [
           {
+            "id": "mgmjop25",
             "type": "columns",
             "columnCount": 2,
             "columns": [
               [
                 {
+                  "id": "48gpyjwx",
                   "type": "text",
-                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>",
-                  "id": "48gpyjwx"
+                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>"
                 }
               ],
               [
@@ -386,30 +389,30 @@
                   "ref": "",
                   "caption": "&lt;Your component&gt; – focus states",
                   "variant": "large",
-                  "figmaName": "06_Test 2_New image bwfbwbtq_v1.161",
+                  "figmaName": "11_Test 2_New image bwfbwbtq_v1.161",
                   "alt": "",
                   "id": "bwfbwbtq"
                 }
               ]
-            ],
-            "id": "5owqzxlw"
+            ]
           }
-        ],
-        "titleLevel": "h3",
-        "id": "ehbbqwex"
+        ]
       },
       {
+        "id": "o7demijy",
         "title": "Selection states",
+        "titleLevel": "h3",
         "blocks": [
           {
+            "id": "hqin13gd",
             "type": "columns",
             "columnCount": 2,
             "columns": [
               [
                 {
+                  "id": "3c95qruj",
                   "type": "text",
-                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>",
-                  "id": "3c95qruj"
+                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>"
                 }
               ],
               [
@@ -418,17 +421,14 @@
                   "ref": "",
                   "caption": "&lt;Your component&gt; – selection states",
                   "variant": "large",
-                  "figmaName": "06_Test 2_New image vlerxrtl_v1.161",
+                  "figmaName": "11_Test 2_New image vlerxrtl_v1.161",
                   "alt": "",
                   "id": "vlerxrtl"
                 }
               ]
-            ],
-            "id": "3cpapjcq"
+            ]
           }
-        ],
-        "titleLevel": "h3",
-        "id": "o7demijy"
+        ]
       }
     ],
     "pageTitle": "Test 2"

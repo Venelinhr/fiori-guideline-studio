@@ -138,7 +138,7 @@ For more information, see [Component States](/design-system/fiori-design-web/fou
 
 --- column ---
 
-![](images/06-test-2-new-image-t9h74krt-v1-161.png "06_Test 2_New image t9h74krt_v1.161")
+![](images/11-test-2-new-image-t9h74krt-v1-161.png "11_Test 2_New image t9h74krt_v1.161")
 Caption: &lt;Your component&gt; – component states
 :::
 
@@ -149,11 +149,11 @@ The <component> component supports the following interaction states:\
 **A. Regular:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
 **B. Hover:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
 **C: Down**: Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
-For more information, see [Interaction States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states).
+For more information, see Interaction States.
 
 --- column ---
 
-![](images/06-test-2-new-image-tdbusj93-v1-161.png "06_Test 2_New image tdbusj93_v1.161")
+![](images/11-test-2-new-image-tdbusj93-v1-161.png "11_Test 2_New image tdbusj93_v1.161")
 Caption: &lt;Your component&gt; – interaction states
 :::
 
@@ -170,7 +170,7 @@ For more information, see [Value States](/design-system/fiori-design-web/foundat
 
 --- column ---
 
-![](images/06-test-2-new-image-7w4ewjr8-v1-161.png "06_Test 2_New image 7w4ewjr8_v1.161")
+![](images/11-test-2-new-image-7w4ewjr8-v1-161.png "11_Test 2_New image 7w4ewjr8_v1.161")
 Caption: &lt;Your component&gt; – value states
 :::
 
@@ -184,7 +184,7 @@ For more information, see [Focus States](/design-system/fiori-design-web/foundat
 
 --- column ---
 
-![](images/06-test-2-new-image-bwfbwbtq-v1-161.png "06_Test 2_New image bwfbwbtq_v1.161")
+![](images/11-test-2-new-image-bwfbwbtq-v1-161.png "11_Test 2_New image bwfbwbtq_v1.161")
 Caption: &lt;Your component&gt; – focus states
 :::
 
@@ -199,6 +199,6 @@ For more information, see [Selection States](/design-system/fiori-design-web/fou
 
 --- column ---
 
-![](images/06-test-2-new-image-vlerxrtl-v1-161.png "06_Test 2_New image vlerxrtl_v1.161")
+![](images/11-test-2-new-image-vlerxrtl-v1-161.png "11_Test 2_New image vlerxrtl_v1.161")
 Caption: &lt;Your component&gt; – selection states
 :::

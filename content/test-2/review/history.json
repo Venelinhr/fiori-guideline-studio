@@ -678,5 +678,25 @@
     "author": "Veni",
     "time": "2026-12-10T07:59:08.256Z",
     "kind": "structure"
+  },
+  {
+    "key": "pokhc9rh:section",
+    "label": "Structure",
+    "section": "States",
+    "old": "",
+    "new": "replaced the layout of \"States\" with Full width",
+    "author": "Veni",
+    "time": "2026-12-10T08:33:46.357Z",
+    "kind": "structure"
+  },
+  {
+    "key": "pokhc9rh:section",
+    "label": "Structure",
+    "section": "States",
+    "old": "",
+    "new": "replaced the layout of \"States\" with 2 columns",
+    "author": "Veni",
+    "time": "2026-12-10T08:43:37.146Z",
+    "kind": "structure"
   }
 ]
