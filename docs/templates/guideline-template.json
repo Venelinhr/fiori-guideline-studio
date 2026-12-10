@@ -431,14 +431,14 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>"
+                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>"
                 }
               ],
               [
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;Your component&gt; – component states",
+                  "caption": "Your component – component states",
                   "variant": "large",
                   "figmaName": "12_Component states",
                   "alt": "",
@@ -460,14 +460,14 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>"
+                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Down:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>"
                 }
               ],
               [
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;Your component&gt; – interaction states",
+                  "caption": "Your component – interaction states",
                   "variant": "large",
                   "figmaName": "13_Interaction states",
                   "alt": "",
@@ -489,14 +489,14 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>"
+                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>"
                 }
               ],
               [
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;Your component&gt; – value states",
+                  "caption": "Your component – value states",
                   "variant": "large",
                   "figmaName": "14_Value states",
                   "alt": "",
@@ -518,14 +518,14 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>"
+                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>"
                 }
               ],
               [
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;Your component&gt; – focus states",
+                  "caption": "Your component – focus states",
                   "variant": "large",
                   "figmaName": "15_Focus states",
                   "alt": "",
@@ -547,14 +547,14 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>"
+                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>"
                 }
               ],
               [
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;Your component&gt; – selection states",
+                  "caption": "Your component – selection states",
                   "variant": "large",
                   "figmaName": "16_Selection states",
                   "alt": "",
@@ -581,12 +581,12 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+            "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
           },
           {
             "type": "image",
             "ref": "",
-            "caption": "&lt;Your component&gt; – component states",
+            "caption": "Your component – component states",
             "variant": "large",
             "figmaName": "17_Component states",
             "alt": "",
@@ -604,12 +604,12 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Down</strong>: Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+            "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Down:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
           },
           {
             "type": "image",
             "ref": "",
-            "caption": "&lt;Your component&gt; – interaction states",
+            "caption": "Your component – interaction states",
             "variant": "large",
             "figmaName": "18_Interaction states",
             "alt": "",
@@ -627,12 +627,12 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+            "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
           },
           {
             "type": "image",
             "ref": "",
-            "caption": "&lt;Your component&gt; – value states",
+            "caption": "Your component – value states",
             "variant": "large",
             "figmaName": "19_Value states",
             "alt": "",
@@ -650,12 +650,12 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+            "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
           },
           {
             "type": "image",
             "ref": "",
-            "caption": "&lt;Your component&gt; – focus states",
+            "caption": "Your component – focus states",
             "variant": "large",
             "figmaName": "20_Focus states",
             "alt": "",
@@ -673,12 +673,12 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>\n<p><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
+            "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p>"
           },
           {
             "type": "image",
             "ref": "",
-            "caption": "&lt;Your component&gt; – selection states",
+            "caption": "Your component – selection states",
             "variant": "large",
             "figmaName": "21_Selection states",
             "alt": "",
@@ -730,7 +730,7 @@
               [
                 {
                   "type": "text",
-                  "html": "<p>Description of the behavior/interaction. Use letters and arrows for annotations.</p>\n<p><strong>A: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>B: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>C: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<p><strong>D: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>"
+                  "html": "<p>Description of the behavior/interaction. Use letters and arrows for annotations.</p>\n<p><strong>A: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>B: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>C: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>D: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>"
                 }
               ],
               [
@@ -1094,7 +1094,7 @@
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;component&gt; – left-to-right languages",
+                  "caption": "<component> – left-to-right languages",
                   "variant": "large",
                   "figmaName": "30_Content",
                   "alt": "",
@@ -1105,7 +1105,7 @@
                 {
                   "type": "image",
                   "ref": "",
-                  "caption": "&lt;component&gt; – right-to-left languages",
+                  "caption": "<component> – right-to-left languages",
                   "variant": "large",
                   "figmaName": "31_Content",
                   "alt": "",
