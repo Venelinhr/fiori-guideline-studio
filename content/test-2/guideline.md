@@ -121,3 +121,84 @@ Caption: Your image caption
 
 ![](images/03-test-2-new-image-n88ew85g-v1-161.png "03_Test 2_New image n88ew85g_v1.161")
 Caption: Your image caption
+
+## States
+
+Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.
+
+### Component states
+
+::: columns 2
+The <component> component supports the following component states:\
+**A. Enabled:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**B. Disabled:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**C. Read only:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**D. Hidden:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+For more information, see [Component States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states).
+
+--- column ---
+
+![](images/06-test-2-new-image-t9h74krt-v1-161.png "06_Test 2_New image t9h74krt_v1.161")
+Caption: &lt;Your component&gt; – component states
+:::
+
+### Interaction states
+
+::: columns 2
+The <component> component supports the following interaction states:\
+**A. Regular:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**B. Hover:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**C: Down**: Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+For more information, see [Interaction States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states).
+
+--- column ---
+
+![](images/06-test-2-new-image-tdbusj93-v1-161.png "06_Test 2_New image tdbusj93_v1.161")
+Caption: &lt;Your component&gt; – interaction states
+:::
+
+### Value states
+
+::: columns 2
+The <component> component supports the following value states:\
+**A. Negative:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**B. Critical:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**C. Positive:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**D. Information:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**E. Custom:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+For more information, see [Value States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states).
+
+--- column ---
+
+![](images/06-test-2-new-image-7w4ewjr8-v1-161.png "06_Test 2_New image 7w4ewjr8_v1.161")
+Caption: &lt;Your component&gt; – value states
+:::
+
+### Focus states
+
+::: columns 2
+The focus state indicates which element is focused.\
+**A. Unfocused:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**B. Focused:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+For more information, see [Focus States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states).
+
+--- column ---
+
+![](images/06-test-2-new-image-bwfbwbtq-v1-161.png "06_Test 2_New image bwfbwbtq_v1.161")
+Caption: &lt;Your component&gt; – focus states
+:::
+
+### Selection states
+
+::: columns 2
+The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.\
+**A. Unselected:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**B. Selected:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+**C: Indeterminate:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr\
+For more information, see [Selection States](/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states).
+
+--- column ---
+
+![](images/06-test-2-new-image-vlerxrtl-v1-161.png "06_Test 2_New image vlerxrtl_v1.161")
+Caption: &lt;Your component&gt; – selection states
+:::
