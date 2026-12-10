@@ -2209,20 +2209,27 @@ function toText(v, kind) {
   return (doc.body.textContent ?? "").replace(/\n+$/, "");
 }
 var serialize = (el, kind) => kind === "plain" ? (el.textContent ?? "").replace(/\s+/g, " ").trim() : clean(el.innerHTML, kind === "inline");
-function diffNode(a, b, show = "both") {
-  const A = a.split(/(\s+)/).filter(Boolean), B = b.split(/(\s+)/).filter(Boolean), n = A.length, m = B.length;
-  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+function lcs(A, B) {
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i2 = n - 1; i2 >= 0; i2--) for (let j2 = m - 1; j2 >= 0; j2--) L[i2][j2] = A[i2] === B[j2] ? L[i2 + 1][j2 + 1] + 1 : Math.max(L[i2 + 1][j2], L[i2][j2 + 1]);
   const ops = [];
   let i = 0, j = 0;
   while (i < n || j < m) {
     if (i < n && j < m && A[i] === B[j]) {
-      ops.push({ t: "eq", s: A[i] });
+      ops.push("eq");
       i++;
       j++;
-    } else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) ops.push({ t: "del", s: A[i++] });
-    else ops.push({ t: "ins", s: B[j++] });
+    } else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) {
+      ops.push("del");
+      i++;
+    } else {
+      ops.push("ins");
+      j++;
+    }
   }
+  return ops;
+}
+function diffNode(a, b) {
   const f = document.createDocumentFragment();
   const put = (tag, t) => {
     if (!t) return;
@@ -2231,35 +2238,84 @@ function diffNode(a, b, show = "both") {
     else if (!tag && last?.nodeType === 3) last.nodeValue += t;
     else f.append(tag ? h(tag, "", t) : document.createTextNode(t));
   };
-  const isGap = (o) => o.t === "eq" && /^[ \t\u00a0]+$/.test(o.s);
-  for (let k = 0; k < ops.length; ) {
-    if (ops[k].t === "eq") {
-      put("", ops[k].s);
+  const change = (o, n) => {
+    const d = o.trim(), w = n.trim();
+    put("", (d ? o : n).match(/^\s*/)[0]);
+    if (d) put("del", d);
+    if (d && w) put("", " ");
+    if (w) put("ins", w);
+    put("", (d ? o : n).match(/\s*$/)[0]);
+  };
+  const line = (x, y) => {
+    const bx = x.match(/^\s*(?:•\s*)?/)[0], by = y.match(/^\s*(?:•\s*)?/)[0];
+    if (bx && bx === by) {
+      put("", bx);
+      x = x.slice(bx.length);
+      y = y.slice(by.length);
+    }
+    const A = x.split(/(\s+)/).filter(Boolean), B = y.split(/(\s+)/).filter(Boolean), ops2 = lcs(A, B);
+    const words = (t) => t.filter((w) => w.trim()).length;
+    let same = 0, ia = 0;
+    for (const op of ops2) {
+      if (op === "eq") {
+        if (A[ia].trim()) same++;
+        ia++;
+      } else if (op === "del") ia++;
+    }
+    if (same * 2 < Math.max(words(A), words(B))) {
+      change(x, y);
+      return;
+    }
+    let i2 = 0, j2 = 0, k2 = 0;
+    while (k2 < ops2.length) {
+      if (ops2[k2] === "eq") {
+        put("", A[i2]);
+        i2++;
+        j2++;
+        k2++;
+        continue;
+      }
+      let o = "", n = "";
+      while (k2 < ops2.length) {
+        if (ops2[k2] === "del") o += A[i2++];
+        else if (ops2[k2] === "ins") n += B[j2++];
+        else if (!A[i2].trim() && ops2.slice(k2 + 1).some((x2) => x2 !== "eq") && ops2[k2 + 1] !== "eq") {
+          o += A[i2];
+          n += B[j2];
+          i2++;
+          j2++;
+        } else break;
+        k2++;
+      }
+      change(o, n);
+    }
+  };
+  const LA = a.split("\n"), LB = b.split("\n"), ops = lcs(LA, LB);
+  let i = 0, j = 0, k = 0, first = true;
+  const nl = () => {
+    if (!first) put("", "\n");
+    first = false;
+  };
+  while (k < ops.length) {
+    if (ops[k] === "eq") {
+      nl();
+      put("", LA[i]);
+      i++;
+      j++;
       k++;
       continue;
     }
-    let del = "", ins = "", e = k;
-    while (e < ops.length) {
-      const o = ops[e];
-      if (o.t === "del") del += o.s;
-      else if (o.t === "ins") ins += o.s;
-      else if (isGap(o) && ops.slice(e + 1).find((x) => !isGap(x))?.t !== "eq" && e + 1 < ops.length) {
-        del += o.s;
-        ins += o.s;
-      } else break;
-      e++;
+    const dl = [], il = [];
+    while (k < ops.length && ops[k] !== "eq") {
+      if (ops[k] === "del") dl.push(LA[i++]);
+      else il.push(LB[j++]);
+      k++;
     }
-    const lead = (s) => s.match(/^\s*/)[0], trail = (s) => s.match(/\s*$/)[0];
-    const d = del.trim(), w = ins.trim();
-    const before2 = d ? lead(del) : lead(ins), after = d ? trail(del) : trail(ins);
-    put("", before2);
-    if (show !== "new" && d) put("del", d);
-    if (show !== "old" && w) {
-      if (show === "both" && d) put("", " ");
-      put("ins", w);
+    for (let p = 0; p < Math.max(dl.length, il.length); p++) {
+      nl();
+      if (p < dl.length && p < il.length) line(dl[p], il[p]);
+      else change(dl[p] ?? "", il[p] ?? "");
     }
-    put("", after);
-    k = e;
   }
   return f;
 }
@@ -2276,13 +2332,6 @@ function fieldEl(key, tag, ph = "") {
     el.classList.add("sug");
     const t = h("div", "txt");
     t.append(diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind)));
-    const full = h("details", "v3-full");
-    full.append(h("summary", "", "Show old and new text in full"));
-    const o = h("div", "v3-old");
-    o.append(h("span", "v3-lbl", "Old"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "old"));
-    const n2 = h("div", "v3-new");
-    n2.append(h("span", "v3-lbl", "Suggested"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "new"));
-    full.append(o, n2);
     const meta = h("div", "meta");
     meta.append(h("span", "", `Suggested by ${sug.author} \xB7 ${when(sug.time)}`));
     const act = (text, a, cls = "small") => {
@@ -2297,7 +2346,6 @@ function fieldEl(key, tag, ph = "") {
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
-    el.append(full);
     for (const r of sug.replies ?? []) el.append(h("div", "v3-reply", `${r.by} (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}: ${r.text}`));
     el.append(meta);
     return el;
