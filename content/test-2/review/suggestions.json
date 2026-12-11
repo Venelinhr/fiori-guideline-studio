@@ -9,7 +9,15 @@
     "author": "Alex",
     "time": "2026-12-11T05:45:26.574Z",
     "status": "open",
-    "reason": "123"
+    "reason": "123",
+    "replies": [
+      {
+        "by": "Veni",
+        "role": "designer",
+        "time": "2026-12-11T06:22:48.635Z",
+        "text": "I like it"
+      }
+    ]
   },
   {
     "id": "um720ty1",
