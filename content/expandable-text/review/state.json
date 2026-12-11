@@ -4,5 +4,13 @@
     "writer": "",
     "editor": ""
   },
-  "status": "draft"
+  "status": "designer",
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-designer",
+      "time": "2026-12-11T11:37:33.841Z"
+    }
+  ]
 }
