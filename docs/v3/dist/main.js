@@ -2331,18 +2331,61 @@ function commentsEl(id, replies) {
   ch.innerHTML = svg("chevron", 16);
   sum.append(ch);
   d.append(sum);
-  for (const r of replies) d.append(replyEl(r));
+  replies.forEach((r, i) => d.append(replyEl(r, id, i)));
   d.addEventListener("toggle", () => {
     if (d.open) collapsedComments.delete(id);
     else collapsedComments.add(id);
   });
   return d;
 }
-function replyEl(r) {
+function replyEl(r, sugId = "", index = -1) {
   const w = h("div", "v3-reply"), head = h("div", "v3-rh");
   head.append(h("span", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}`));
   w.append(head, h("div", "v3-rtx", r.text));
+  if (sugId && index >= 0 && r.by === me() && !locked()) {
+    const del = h("button", "v3-rdel");
+    del.type = "button";
+    del.title = "Delete this comment";
+    del.setAttribute("aria-label", "Delete this comment");
+    del.innerHTML = svg("trash", 16);
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const ask = h("div", "v3-rconfirm");
+      ask.setAttribute("role", "alertdialog");
+      const no = h("button", "small", "No"), yes = h("button", "small primary", "Yes");
+      no.type = yes.type = "button";
+      no.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        ask.remove();
+      });
+      yes.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        deleteComment(sugId, index, r);
+      });
+      ask.append(h("span", "", "Are you sure you want to delete this comment?"), no, yes);
+      ask.addEventListener("click", (ev) => ev.stopPropagation());
+      w.append(ask);
+      no.focus();
+    });
+    w.append(del);
+  }
   return w;
+}
+function deleteComment(sugId, index, r) {
+  const sg = review.suggestions.find((x) => x.id === sugId);
+  const c = sg?.replies?.[index];
+  if (!sg || !c || c.by !== me() || c.time !== r.time || c.text !== r.text) {
+    toast("This comment cannot be deleted.", "err");
+    return;
+  }
+  recordNow(() => {
+    sg.replies.splice(index, 1);
+    if (!sg.replies.length) delete sg.replies;
+  });
+  collapsedComments.delete(sugId);
+  renderPage();
+  renderSide();
+  save();
 }
 function fieldEl(key, tag, ph = "") {
   const f = F.get(key);

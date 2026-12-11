@@ -270,14 +270,38 @@ const collapsedComments = new Set<string>();
 function commentsEl(id: string, replies: { by: string; role: string; time: string; text: string }[]): HTMLElement {
   const d = h("details", "v3-comments") as HTMLDetailsElement; d.open = !collapsedComments.has(id);
   const sum = h("summary", "v3-ctitle"); sum.append(h("span", "", `${replies.length} ${replies.length === 1 ? "comment" : "comments"}`)); const ch = h("span", "v3-cchev"); ch.innerHTML = svg("chevron", 16); sum.append(ch);
-  d.append(sum); for (const r of replies) d.append(replyEl(r));
+  d.append(sum); replies.forEach((r, i) => d.append(replyEl(r, id, i)));
   d.addEventListener("toggle", () => { if (d.open) collapsedComments.delete(id); else collapsedComments.add(id); });
   return d;
 }
-function replyEl(r: { by: string; role: string; time: string; text: string }): HTMLElement {
+function replyEl(r: { by: string; role: string; time: string; text: string }, sugId = "", index = -1): HTMLElement {
   const w = h("div", "v3-reply"), head = h("div", "v3-rh");
   head.append(h("span", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) · ${when(r.time)}`));
-  w.append(head, h("div", "v3-rtx", r.text)); return w;
+  w.append(head, h("div", "v3-rtx", r.text));
+  // A small trash icon, shown when the mouse is over the comment. Only the author can delete their own comment.
+  if (sugId && index >= 0 && r.by === me() && !locked()) {
+    const del = h("button", "v3-rdel") as HTMLButtonElement; del.type = "button"; del.title = "Delete this comment"; del.setAttribute("aria-label", "Delete this comment"); del.innerHTML = svg("trash", 16);
+    del.addEventListener("click", (e) => {
+      e.stopPropagation();
+      // The question covers the comment. The comment stays behind it.
+      const ask = h("div", "v3-rconfirm"); ask.setAttribute("role", "alertdialog");
+      const no = h("button", "small", "No") as HTMLButtonElement, yes = h("button", "small primary", "Yes") as HTMLButtonElement; no.type = yes.type = "button";
+      no.addEventListener("click", (ev) => { ev.stopPropagation(); ask.remove(); });
+      yes.addEventListener("click", (ev) => { ev.stopPropagation(); deleteComment(sugId, index, r); });
+      ask.append(h("span", "", "Are you sure you want to delete this comment?"), no, yes); ask.addEventListener("click", (ev) => ev.stopPropagation());
+      w.append(ask); no.focus();
+    });
+    w.append(del);
+  }
+  return w;
+}
+// Deletes one comment. Only the author's own comment, and only if it is still the same comment.
+function deleteComment(sugId: string, index: number, r: { by: string; time: string; text: string }) {
+  const sg = review.suggestions.find((x) => x.id === sugId); const c = sg?.replies?.[index];
+  if (!sg || !c || c.by !== me() || c.time !== r.time || c.text !== r.text) { toast("This comment cannot be deleted.", "err"); return; }
+  recordNow(() => { sg.replies!.splice(index, 1); if (!sg.replies!.length) delete sg.replies; });
+  collapsedComments.delete(sugId);
+  renderPage(); renderSide(); save();
 }
 function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
   const f = F.get(key)!; const sug = openSug(key);
