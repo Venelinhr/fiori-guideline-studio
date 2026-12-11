@@ -304,3 +304,12 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* Fix / Look / Note filter in the Checks tab: the same size as the Run AI check button */
 .fpills button.fpill { padding: 1px 8px; min-height: 24px; font-size: 12px; }
+
+/* Flat look: square corners for Top Tips, pictures, tables, the steps bar, the What's next card and notes.
+   The message strip keeps its own corners. */
+#page .guidance, #page .guidance .gd-icon, #page .imgbox, #content .selected .imgbox, #page .imgbox img,
+#page table, #page th, #page td, .v3-guide, .v3-next, .v3-start, .v3-tnote { border-radius: 0 !important; }
+/* The "made N suggestions" note: no border line */
+.v3-banner { border: 0; }
+/* Close (X) in the changes bar */
+.v3-chgbar button.v3-x { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; }
