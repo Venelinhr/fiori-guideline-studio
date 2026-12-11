@@ -2341,7 +2341,7 @@ function fieldEl(key, tag, ph = "") {
       return b;
     };
     const role = $("#role").value;
-    if (role === "designer") meta.append(act("Accept", "accept"), act("Reject", "reject"), act("Reply", "reply"));
+    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply"));
     else if (sug.author === me()) meta.append(act("Edit", "edit"), act(sug.reason ? "Change reason" : "Add reason", "reason"), act("Cancel", "cancel"));
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
@@ -3103,12 +3103,12 @@ function renderSide() {
       const c = card([h("strong", "", sg.label), sg.section, `\xB7 ${sg.author}`, `\xB7 ${when(sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key);
       const r = h("div", "row");
       const role = $("#role").value;
-      if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small"), btn("Reject", () => decide(sg.id, false)));
+      if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small primary"), btn("Reject", () => decide(sg.id, false)));
       if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small"));
       c.append(r);
       p.append(c);
     }
-    if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small"));
+    if (opens().length > 1 && $("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small primary"));
     const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
     {
       p.append(h("h5", "", `Changes by others \xB7 ${others.length}`));

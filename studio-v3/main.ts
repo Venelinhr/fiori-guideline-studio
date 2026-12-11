@@ -273,7 +273,7 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
     const meta = h("div", "meta"); meta.append(h("span", "", `Suggested by ${sug.author} · ${when(sug.time)}`));
     const act = (text: string, a: string, cls = "small") => { const b = h("button", cls, text); b.dataset.act = a; b.dataset.id = sug.id; return b; };
     const role = $<HTMLSelectElement>("#role").value;
-    if (role === "designer") meta.append(act("Accept", "accept"), act("Reject", "reject"), act("Reply", "reply"));
+    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply"));
     else if (sug.author === me()) meta.append(act("Edit", "edit"), act(sug.reason ? "Change reason" : "Add reason", "reason"), act("Cancel", "cancel"));
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
@@ -681,8 +681,8 @@ function renderSide() {
   if (tab === "history") {
     // Suggestions: replacement wording that the UX writer proposes. The designer accepts or rejects it.
     const s0 = h("div", "sum"); s0.append(h("strong", "", `${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`), h("span", "muted", "Wording proposed by the UX writer. The designer accepts or rejects it.")); p.append(s0);
-    for (const sg of opens()) { const f = F.get(sg.key); const c = card([h("strong", "", sg.label), sg.section, `· ${sg.author}`, `· ${when(sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key); const r = h("div", "row"); const role = $<HTMLSelectElement>("#role").value; if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small"), btn("Reject", () => decide(sg.id, false))); if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small")); c.append(r); p.append(c); }
-    if (opens().length > 1 && $<HTMLSelectElement>("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small"));
+    for (const sg of opens()) { const f = F.get(sg.key); const c = card([h("strong", "", sg.label), sg.section, `· ${sg.author}`, `· ${when(sg.time)}`], sugBody(sg, f?.kind ?? "plain"), sg.key); const r = h("div", "row"); const role = $<HTMLSelectElement>("#role").value; if (role === "designer") r.append(btn("Accept", () => decide(sg.id, true), "small primary"), btn("Reject", () => decide(sg.id, false))); if (role === "writer" && sg.author === me()) r.append(btn("Edit", () => editSuggestion(sg.id), "small"), btn("Cancel", () => cancelSuggestion(sg.id), "small")); c.append(r); p.append(c); }
+    if (opens().length > 1 && $<HTMLSelectElement>("#role").value === "designer") p.append(btn("Accept all suggestions", () => opens().forEach((x) => decide(x.id, true)), "small primary"));
     // v3: every change by the other people of the task, newest first. Click one to go to the place.
     const others = review.history.filter((x) => x.author !== me() && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).slice().reverse();
     {

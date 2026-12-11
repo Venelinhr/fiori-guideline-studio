@@ -25,7 +25,7 @@ button.v3-i { display: inline-flex; align-items: center; justify-content: center
 
 /* The guide line on top of the page */
 .v3-guide { position: sticky; top: 8px; z-index: 12; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  margin: 12px 0 28px; padding: 12px 16px; background: #ebf8ff; border: 0; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, .10); }
+  margin: 12px 0 28px; padding: 12px 16px; background: #ebf8ff; border: 0; border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); }
 .v3-guide[hidden] { display: none; }
 .v3-gl { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .v3-gr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -316,3 +316,10 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* Flat: the "Alex made N suggestions" note and the suggestion card have square corners and no border line */
 .v3-banner, .sug, .v3-banner.v3-banner, #content .sug { border: 0 !important; border-radius: 0 !important; }
+
+/* One colour for every text edit: suggestion cards and texts changed by others, everywhere and always */
+:root { --sug-bg: #fffaf0; }
+.sug, #content .sug, .hero .sug, #content [data-key].v3-chg { background: var(--sug-bg) !important; }
+/* Accept: filled blue, the same as "Show where" */
+.sug button.primary, .drawer .card button.primary { background: #0070f2; border-color: #0070f2; color: #fff; }
+.sug button.primary:hover, .drawer .card button.primary:hover { background: #0057d2; border-color: #0057d2; color: #fff; }
