@@ -273,9 +273,9 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
     const meta = h("div", "meta"); meta.append(h("span", "", `Suggested by ${sug.author} · ${when(sug.time)}`));
     const act = (text: string, a: string, cls = "small") => { const b = h("button", cls, text); b.dataset.act = a; b.dataset.id = sug.id; return b; };
     const role = $<HTMLSelectElement>("#role").value;
-    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply"));
+    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply", "small primary"));
     else if (sug.author === me()) meta.append(act("Edit", "edit"), act(sug.reason ? "Change reason" : "Add reason", "reason"), act("Cancel", "cancel"));
-    else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
+    else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply", "small primary"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
     for (const r of sug.replies ?? []) el.append(h("div", "v3-reply", `${r.by} (${ROLE_NAMES[r.role] ?? r.role}) · ${when(r.time)}: ${r.text}`));
