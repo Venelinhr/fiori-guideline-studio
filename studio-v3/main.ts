@@ -1121,8 +1121,18 @@ function h2Of(sid: string): any {
   while (i > 0 && (secs[i].titleLevel === "h3" || secs[i].titleLevel === "h4")) i--;
   return secs[i];
 }
-function selectBlock(bid: string) { selBid = bid; selSid = ""; showSel(); }
-function selectSection(sid: string) { selSid = sid; selBid = ""; showSel(); }
+// The guide line ("5 of 12 steps") is sticky at the top. A block that is selected while its top is under that line would
+// show a cut frame. So the page scrolls a little, until the top of the block is below the line.
+function clearGuide(again = 2) {
+  const gl = document.getElementById("guide"); if (!gl || gl.hidden) return;
+  const r = selRect(); if (!r) return;
+  const need = Math.round(gl.getBoundingClientRect().bottom) + 24 - (r.top - 10);
+  if (need > 0) window.scrollBy({ top: -need, behavior: "auto" });
+  // The guide line can change its height right after a selection (its text changes). Check once more, a frame later.
+  if (again > 0) requestAnimationFrame(() => clearGuide(again - 1));
+}
+function selectBlock(bid: string) { selBid = bid; selSid = ""; showSel(); clearGuide(); place(); }
+function selectSection(sid: string) { selSid = sid; selBid = ""; showSel(); clearGuide(); place(); }
 function clearSel() {
   selBid = selSid = ""; showSel();
   // v3: a click on the white canvas also leaves the text field: no blue border stays on it.
@@ -1163,7 +1173,10 @@ function place() {
   // The guide line is sticky at the top. The frame and the chip stay below it (the frame loses its top edge when it is cut).
   const gl = document.getElementById("guide"); const floor = gl && !gl.hidden ? Math.round(gl.getBoundingClientRect().bottom) + 6 : 0;
   if (selSid) {
-    const pad = 10; const top0 = r.top - pad, bottom = r.bottom + pad; const top = Math.max(top0, floor); const cut = top0 < floor;
+    // The frame keeps a 10 px space around the block. Under the guide line it gets a smaller space on top (down to 2 px), so the
+    // frame is only cut when the block itself goes under the line.
+    const pad = 10; const gb = floor ? floor - 6 : 0; const padTop = Math.max(2, Math.min(pad, r.top - gb - 2));
+    const top0 = r.top - padTop, bottom = r.bottom + pad; const top = Math.max(top0, floor ? gb + 2 : 0); const cut = top0 < (floor ? gb + 2 : 0);
     selFrame.hidden = locked() || bottom - top < 24; selFrame.classList.toggle("cut", cut);
     selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(top)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(Math.max(0, bottom - top))}px`;
   } else selFrame.hidden = true;

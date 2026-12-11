@@ -3851,15 +3851,28 @@ function h2Of(sid) {
   while (i > 0 && (secs[i].titleLevel === "h3" || secs[i].titleLevel === "h4")) i--;
   return secs[i];
 }
+function clearGuide(again = 2) {
+  const gl = document.getElementById("guide");
+  if (!gl || gl.hidden) return;
+  const r = selRect();
+  if (!r) return;
+  const need = Math.round(gl.getBoundingClientRect().bottom) + 24 - (r.top - 10);
+  if (need > 0) window.scrollBy({ top: -need, behavior: "auto" });
+  if (again > 0) requestAnimationFrame(() => clearGuide(again - 1));
+}
 function selectBlock(bid) {
   selBid = bid;
   selSid = "";
   showSel();
+  clearGuide();
+  place();
 }
 function selectSection(sid) {
   selSid = sid;
   selBid = "";
   showSel();
+  clearGuide();
+  place();
 }
 function clearSel() {
   selBid = selSid = "";
@@ -3944,9 +3957,11 @@ function place() {
   const floor = gl && !gl.hidden ? Math.round(gl.getBoundingClientRect().bottom) + 6 : 0;
   if (selSid) {
     const pad = 10;
-    const top0 = r.top - pad, bottom = r.bottom + pad;
-    const top2 = Math.max(top0, floor);
-    const cut3 = top0 < floor;
+    const gb = floor ? floor - 6 : 0;
+    const padTop = Math.max(2, Math.min(pad, r.top - gb - 2));
+    const top0 = r.top - padTop, bottom = r.bottom + pad;
+    const top2 = Math.max(top0, floor ? gb + 2 : 0);
+    const cut3 = top0 < (floor ? gb + 2 : 0);
     selFrame.hidden = locked() || bottom - top2 < 24;
     selFrame.classList.toggle("cut", cut3);
     selFrame.style.cssText = `left:${Math.round(r.left - pad)}px;top:${Math.round(top2)}px;width:${Math.round(r.width + pad * 2)}px;height:${Math.round(Math.max(0, bottom - top2))}px`;
