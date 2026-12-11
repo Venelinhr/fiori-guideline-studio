@@ -8,5 +8,65 @@
     "author": "Krisi",
     "time": "2026-12-11T11:38:11.409Z",
     "kind": "assign"
+  },
+  {
+    "key": "xhdolknh:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-11T11:38:38.327Z",
+    "kind": "structure"
+  },
+  {
+    "key": "1z5ej06b:section",
+    "label": "Structure",
+    "section": "When to Use",
+    "old": "",
+    "new": "added the section \"When to Use\"",
+    "author": "Krisi",
+    "time": "2026-12-11T11:40:14.156Z",
+    "kind": "structure"
+  },
+  {
+    "key": "c6oaxv8r:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "added the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-11T11:40:44.848Z",
+    "kind": "structure"
+  },
+  {
+    "key": "c6oaxv8r:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "replaced the layout of \"Anatomy\" with Small component, with sub-sections",
+    "author": "Krisi",
+    "time": "2026-12-11T11:41:28.303Z",
+    "kind": "structure"
+  },
+  {
+    "key": "sdxkkt4k:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added the section \"Types\"",
+    "author": "Krisi",
+    "time": "2026-12-11T11:42:03.740Z",
+    "kind": "structure"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "With designer",
+    "new": "With UX writer (UX writer)",
+    "author": "Krisi",
+    "time": "2026-12-11T11:42:50.622Z",
+    "kind": "assign"
   }
 ]

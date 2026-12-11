@@ -6,7 +6,262 @@
   "model": {
     "component": "545345",
     "source": "figma",
-    "sections": [],
+    "sections": [
+      {
+        "title": "Intro",
+        "blocks": [
+          {
+            "type": "message-strip",
+            "style": "information",
+            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines\">Learn more.</a></p>",
+            "id": "65vlshkj"
+          },
+          {
+            "type": "text",
+            "html": "<p>Your introduction text.</p>",
+            "id": "cbyys1zx"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "01_545345_New image yxm8e09d_v1.162",
+            "alt": "",
+            "id": "yxm8e09d"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Component availability</h3>\n<p>This component is available in the following libraries:</p>",
+            "id": "fjewb3u2"
+          },
+          {
+            "type": "text",
+            "html": "<p>[internal_only]</p>",
+            "id": "zq98bxqw"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>internal</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "jqgbg0vk"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/internal_only]</p>",
+            "id": "otqac198"
+          },
+          {
+            "type": "text",
+            "html": "<p>[external_only]</p>",
+            "id": "zrgtxf9r"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Fiori for Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>external</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "ihmxl1c6"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/external_only]</p>",
+            "id": "iriocm11"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "xhdolknh",
+        "step": "intro",
+        "variant": "intro"
+      },
+      {
+        "title": "When to Use",
+        "blocks": [
+          {
+            "type": "when-to-use",
+            "items": [
+              {
+                "doOrDont": "do",
+                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+                "showDivider": false
+              },
+              {
+                "doOrDont": "dont",
+                "html": "<p>Don’t use the &lt;component&gt; to:</p>\n<ul>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n</ul>",
+                "showDivider": false
+              }
+            ],
+            "id": "5rsxepv9"
+          },
+          {
+            "type": "info",
+            "infoClass": "toptip",
+            "html": "<ul>\n <li>Top tip 1</li>\n <li>Top tip 2</li>\n <li>Top tip 3</li>\n <li>Top tip 4</li>\n <li>Top tip 5</li>\n</ul>",
+            "id": "pvjd0tkq"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "1z5ej06b",
+        "step": "when",
+        "variant": "when"
+      },
+      {
+        "title": "Anatomy",
+        "blocks": [
+          {
+            "id": "h0cognlu",
+            "type": "text",
+            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "c6oaxv8r",
+        "step": "anatomy",
+        "variant": "small-sub"
+      },
+      {
+        "id": "e3zat135",
+        "title": "Part 1",
+        "titleLevel": "h3",
+        "blocks": [
+          {
+            "id": "jqvk4ig1",
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "id": "pz1j6jq1",
+                  "type": "text",
+                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore</li>\n <li><strong>Element (optional):</strong> LLorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n <li><strong>Element (optional):</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy</li>\n</ol>"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your anatomy image caption",
+                  "variant": "large",
+                  "figmaName": "03_545345_New image 30nivky6_v1.162",
+                  "alt": "",
+                  "id": "30nivky6"
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Types",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Use this section to introduce the component types (variants).</p>\n<p>Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.</p>\n<p>If annotations are needed, use letters.</p>",
+            "id": "ld2y8220"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 1</h3>",
+            "id": "shxkttqs"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "desa98dj"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_545345_New image cu29r31t_v1.162",
+            "alt": "",
+            "id": "cu29r31t"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 2 :badge, info, large, _, SAPUI5 Only:</h3>",
+            "id": "pmbz31bn"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "6hjexsds"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_545345_New image w36lm5lg_v1.162",
+            "alt": "",
+            "id": "w36lm5lg"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 3 :badge, info, large, _, SAP Web Components Only:</h3>",
+            "id": "k6eu5a8t"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_545345_New image xb6w2nkn_v1.162",
+            "alt": "",
+            "id": "xb6w2nkn"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "qwns60ep"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "sdxkkt4k",
+        "step": "types",
+        "variant": "big"
+      }
+    ],
     "pageTitle": "545345"
   }
 }

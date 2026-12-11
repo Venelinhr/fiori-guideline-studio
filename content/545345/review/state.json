@@ -4,13 +4,21 @@
     "writer": "",
     "editor": ""
   },
-  "status": "designer",
+  "status": "writer",
   "signoffs": [
     {
       "role": "editor",
       "name": "Krisi",
       "action": "assign-designer",
       "time": "2026-12-11T11:38:11.409Z"
+    },
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-writer",
+      "time": "2026-12-11T11:42:50.622Z"
     }
-  ]
+  ],
+  "skipped": [],
+  "aiDone": []
 }
