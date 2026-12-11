@@ -301,3 +301,6 @@ ol.v3-check li.later .v3-cn, ol.v3-check li.later .v3-cs { color: #aab4bf; }
 ol.v3-check li.later .v3-ci { background: #f0f2f4; color: #aab4bf; }
 ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .ai-box .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Fix / Look / Note filter in the Checks tab: the same size as the Run AI check button */
+.fpills button.fpill { padding: 1px 8px; min-height: 24px; font-size: 12px; }
