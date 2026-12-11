@@ -199,43 +199,63 @@ function toText(v: string, kind: Kind): string {
 }
 const serialize = (el: HTMLElement, kind: Kind) => kind === "plain" ? (el.textContent ?? "").replace(/\s+/g, " ").trim() : clean(el.innerHTML, kind === "inline");
 
-// Word diff: old words struck through, new words marked.
-// Changed words next to each other (only spaces between them) are ONE change: "Do bullet" -> "new version" shows
-// the whole old phrase struck, then the whole new phrase, not "Do"/"new" and "bullet"/"version" mixed.
-// show: "both" (old struck + new marked), "old" (only what is removed is struck), "new" (only what is added is marked).
-function diffNode(a: string, b: string, show: "both" | "old" | "new" = "both"): DocumentFragment {
-  const A = a.split(/(\s+)/).filter(Boolean), B = b.split(/(\s+)/).filter(Boolean), n = A.length, m = B.length;
-  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+// Diff for a suggestion: old text struck through in red, new text marked in green. Each change is ONE block with a clear
+// start and end. A line where most words changed is shown as the whole old line struck, then the whole new line: a few
+// shared words ("text.") would otherwise cut the change into small, confusing pieces.
+function lcs<T>(A: T[], B: T[]): ("eq" | "del" | "ins")[] {
+  const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  const ops: { t: "eq" | "del" | "ins"; s: string }[] = []; let i = 0, j = 0;
+  const ops: ("eq" | "del" | "ins")[] = []; let i = 0, j = 0;
   while (i < n || j < m) {
-    if (i < n && j < m && A[i] === B[j]) { ops.push({ t: "eq", s: A[i] }); i++; j++; }
-    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) ops.push({ t: "del", s: A[i++] });
-    else ops.push({ t: "ins", s: B[j++] });
+    if (i < n && j < m && A[i] === B[j]) { ops.push("eq"); i++; j++; }
+    else if (i < n && (j === m || L[i + 1][j] >= L[i][j + 1])) { ops.push("del"); i++; }
+    else { ops.push("ins"); j++; }
   }
-  // Group: a run of changes, with only spaces (same line) between them, is one change.
+  return ops;
+}
+function diffNode(a: string, b: string): DocumentFragment {
   const f = document.createDocumentFragment();
   const put = (tag: string, t: string) => { if (!t) return; const last = f.lastChild as HTMLElement | null; if (tag && last?.nodeName.toLowerCase() === tag) last.textContent += t; else if (!tag && last?.nodeType === 3) last.nodeValue += t; else f.append(tag ? h(tag, "", t) : document.createTextNode(t)); };
-  const isGap = (o: { t: string; s: string }) => o.t === "eq" && /^[ \t\u00a0]+$/.test(o.s);
-  for (let k = 0; k < ops.length;) {
-    if (ops[k].t === "eq") { put("", ops[k].s); k++; continue; }
-    let del = "", ins = "", e = k;
-    while (e < ops.length) {
-      const o = ops[e];
-      if (o.t === "del") del += o.s; else if (o.t === "ins") ins += o.s;
-      else if (isGap(o) && ops.slice(e + 1).find((x) => !isGap(x))?.t !== "eq" && e + 1 < ops.length) { del += o.s; ins += o.s; }
-      else break;
-      e++;
+  const change = (o: string, n: string) => {
+    const d = o.trim(), w = n.trim();
+    put("", (d ? o : n).match(/^\s*/)![0]);
+    if (d) put("del", d);
+    if (d && w) put("", " ");
+    if (w) put("ins", w);
+    put("", (d ? o : n).match(/\s*$/)![0]);
+
+  };
+  // One line: a bullet in front is kept as it is; then words, or the whole line when most of it changed.
+  const line = (x: string, y: string) => {
+    const bx = x.match(/^\s*(?:•\s*)?/)![0], by = y.match(/^\s*(?:•\s*)?/)![0];
+    if (bx && bx === by) { put("", bx); x = x.slice(bx.length); y = y.slice(by.length); }
+    const A = x.split(/(\s+)/).filter(Boolean), B = y.split(/(\s+)/).filter(Boolean), ops = lcs(A, B);
+    const words = (t: string[]) => t.filter((w) => w.trim()).length;
+    let same = 0, ia = 0; for (const op of ops) { if (op === "eq") { if (A[ia].trim()) same++; ia++; } else if (op === "del") ia++; }
+    if (same * 2 < Math.max(words(A), words(B))) { change(x, y); return; }
+    let i = 0, j = 0, k = 0;
+    while (k < ops.length) {
+      if (ops[k] === "eq") { put("", A[i]); i++; j++; k++; continue; }
+      // A run of changes, with only spaces between them, is one change.
+      let o = "", n = "";
+      while (k < ops.length) {
+        if (ops[k] === "del") o += A[i++];
+        else if (ops[k] === "ins") n += B[j++];
+        else if (!A[i].trim() && ops.slice(k + 1).some((x) => x !== "eq") && ops[k + 1] !== "eq") { o += A[i]; n += B[j]; i++; j++; }
+        else break;
+        k++;
+      }
+      change(o, n);
     }
-    // Spaces at the edge of a change are not part of it.
-    const lead = (s: string) => s.match(/^\s*/)![0], trail = (s: string) => s.match(/\s*$/)![0];
-    const d = del.trim(), w = ins.trim();
-    const before = d ? lead(del) : lead(ins), after = d ? trail(del) : trail(ins);
-    put("", before);
-    if (show !== "new" && d) put("del", d);
-    if (show !== "old" && w) { if (show === "both" && d) put("", " "); put("ins", w); }
-    put("", after);
-    k = e;
+  };
+  const LA = a.split("\n"), LB = b.split("\n"), ops = lcs(LA, LB);
+  let i = 0, j = 0, k = 0, first = true;
+  const nl = () => { if (!first) put("", "\n"); first = false; };
+  while (k < ops.length) {
+    if (ops[k] === "eq") { nl(); put("", LA[i]); i++; j++; k++; continue; }
+    const dl: string[] = [], il: string[] = [];
+    while (k < ops.length && ops[k] !== "eq") { if (ops[k] === "del") dl.push(LA[i++]); else il.push(LB[j++]); k++; }
+    for (let p = 0; p < Math.max(dl.length, il.length); p++) { nl(); if (p < dl.length && p < il.length) line(dl[p], il[p]); else change(dl[p] ?? "", il[p] ?? ""); }
   }
   return f;
 }
@@ -249,11 +269,7 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
   if (sug) {
     el.classList.add("sug");
     const t = h("div", "txt"); t.append(diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind)));
-    // v3: old and new in full, the reason, and the replies.
-    const full = h("details", "v3-full"); full.append(h("summary", "", "Show old and new text in full"));
-    const o = h("div", "v3-old"); o.append(h("span", "v3-lbl", "Old"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "old"));
-    const n2 = h("div", "v3-new"); n2.append(h("span", "v3-lbl", "Suggested"), diffNode(toText(sug.old, f.kind), toText(sug.new, f.kind), "new"));
-    full.append(o, n2);
+    // v3: the reason and the replies. Old and new are only in the text above: struck in red, new in green.
     const meta = h("div", "meta"); meta.append(h("span", "", `Suggested by ${sug.author} · ${when(sug.time)}`));
     const act = (text: string, a: string, cls = "small") => { const b = h("button", cls, text); b.dataset.act = a; b.dataset.id = sug.id; return b; };
     const role = $<HTMLSelectElement>("#role").value;
@@ -262,7 +278,6 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
-    el.append(full);
     for (const r of sug.replies ?? []) el.append(h("div", "v3-reply", `${r.by} (${ROLE_NAMES[r.role] ?? r.role}) · ${when(r.time)}: ${r.text}`));
     el.append(meta); return el;
   }
