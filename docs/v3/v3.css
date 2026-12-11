@@ -313,3 +313,6 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-banner { border: 0; }
 /* Close (X) in the changes bar */
 .v3-chgbar button.v3-x { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; }
+
+/* Flat: the "Alex made N suggestions" note and the suggestion card have square corners and no border line */
+.v3-banner, .sug, .v3-banner.v3-banner, #content .sug { border: 0 !important; border-radius: 0 !important; }
