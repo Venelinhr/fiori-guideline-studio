@@ -323,3 +323,6 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 /* Accept: filled blue, the same as "Show where" */
 .sug button.primary, .drawer .card button.primary { background: #0070f2; border-color: #0070f2; color: #fff; }
 .sug button.primary:hover, .drawer .card button.primary:hover { background: #0057d2; border-color: #0057d2; color: #fff; }
+
+/* The reply strip inside a suggestion has no colour of its own (only the blue line on the left): the whole card is one colour */
+.sug .v3-reply { background: transparent !important; }
