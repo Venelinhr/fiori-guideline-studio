@@ -2321,6 +2321,23 @@ function diffNode(a, b) {
 }
 var locked = () => review.state.status === "uploaded" || review.state.status === "approved";
 var openSug = (key) => review.suggestions.find((s) => s.key === key && s.status === "open");
+var collapsedComments = /* @__PURE__ */ new Set();
+function commentsEl(id, replies) {
+  const d = h("details", "v3-comments");
+  d.open = !collapsedComments.has(id);
+  const sum = h("summary", "v3-ctitle");
+  sum.append(h("span", "", `${replies.length} ${replies.length === 1 ? "comment" : "comments"}`));
+  const ch = h("span", "v3-cchev");
+  ch.innerHTML = svg("chevron", 16);
+  sum.append(ch);
+  d.append(sum);
+  for (const r of replies) d.append(replyEl(r));
+  d.addEventListener("toggle", () => {
+    if (d.open) collapsedComments.delete(id);
+    else collapsedComments.add(id);
+  });
+  return d;
+}
 function replyEl(r) {
   const w = h("div", "v3-reply"), head = h("div", "v3-rh");
   head.append(h("span", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}`));
@@ -2352,8 +2369,7 @@ function fieldEl(key, tag, ph = "") {
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
-    if (sug.replies?.length) el.append(h("div", "v3-ctitle", "Comments"));
-    for (const r of sug.replies ?? []) el.append(replyEl(r));
+    if (sug.replies?.length) el.append(commentsEl(sug.id, sug.replies));
     el.append(meta);
     return el;
   }
@@ -6989,8 +7005,7 @@ function sugBody(sg, kind) {
   const f = document.createDocumentFragment();
   f.append(diffNode(toText(sg.old, kind), toText(sg.new, kind)));
   if (sg.reason) f.append(h("div", "v3-why", `Why: ${sg.reason}`));
-  if (sg.replies?.length) f.append(h("div", "v3-ctitle", "Comments"));
-  for (const r of sg.replies ?? []) f.append(replyEl(r));
+  if (sg.replies?.length) f.append(commentsEl(sg.id, sg.replies));
   return f;
 }
 function askText(title2, label, value = "") {

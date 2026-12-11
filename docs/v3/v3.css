@@ -135,7 +135,11 @@ ol.v3-check li { display: flex; align-items: center; gap: 4px; }
 .sug del { background: #ffe3e3; color: #aa0808; text-decoration: line-through; text-decoration-color: #aa0808; }
 .sug ins { background: #dff5e3; color: #0e5a1f; text-decoration: none; }
 .v3-why { margin-top: 6px; font: italic 13px/19px var(--font); color: var(--grey9); }
-.v3-ctitle { margin-top: 10px; font: 600 12px/18px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--grey8); }
+.v3-ctitle { margin-top: 10px; font: 600 13px/18px var(--font); color: var(--grey9, #354a5f); cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 2px; user-select: none; }
+.v3-ctitle::-webkit-details-marker { display: none; }
+.v3-ctitle .v3-cchev { display: inline-flex; transition: transform .15s; }
+.v3-comments[open] > .v3-ctitle .v3-cchev { transform: rotate(180deg); }
+.v3-ctitle:hover { color: #0070f2; }
 .v3-reply { margin-top: 4px; padding: 2px 0 2px 10px; border-left: 2px solid #0070f2; }
 .v3-rh { font: 12px/18px var(--font); color: var(--grey8); }
 .v3-rn { font-weight: 400; color: #131e29; }
