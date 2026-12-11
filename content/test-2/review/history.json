@@ -698,5 +698,25 @@
     "author": "Veni",
     "time": "2026-12-10T08:43:37.146Z",
     "kind": "structure"
+  },
+  {
+    "key": "pokhc9rh:section",
+    "label": "Structure",
+    "section": "States",
+    "old": "",
+    "new": "deleted the section \"States\"",
+    "author": "Veni",
+    "time": "2026-12-11T10:25:07.794Z",
+    "kind": "structure"
+  },
+  {
+    "key": "o8s99fjl:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-11T10:25:15.827Z",
+    "kind": "structure"
   }
 ]
