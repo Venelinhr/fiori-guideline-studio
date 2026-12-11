@@ -140,7 +140,7 @@ ol.v3-check li { display: flex; align-items: center; gap: 4px; }
 .v3-ctitle .v3-cchev { display: inline-flex; transition: transform .15s; }
 .v3-comments[open] > .v3-ctitle .v3-cchev { transform: rotate(180deg); }
 .v3-ctitle:hover { color: #0070f2; }
-.v3-reply { margin-top: 4px; padding: 2px 0 2px 10px; border-left: 2px solid #0070f2; }
+.v3-reply { position: relative; margin-top: 4px; padding: 2px 28px 2px 10px; border-left: 2px solid #0070f2; }
 .v3-rh { font: 12px/18px var(--font); color: var(--grey8); }
 .v3-rn { font-weight: 400; color: #131e29; }
 .v3-rtx { margin-top: 2px; font: 400 15px/22px var(--font); color: #131e29; }
@@ -334,3 +334,11 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* The reply strip inside a suggestion has no colour of its own (only the blue line on the left): the whole card is one colour */
 .sug .v3-reply { background: transparent !important; }
+
+/* Delete a comment: a small trash icon on mouse over, then a question that covers the comment */
+.v3-reply button.v3-rdel { position: absolute; right: 0; top: 2px; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: none; color: #556b82; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; border-radius: 0; }
+.v3-reply:hover button.v3-rdel, .v3-reply button.v3-rdel:focus-visible { opacity: 1; }
+.v3-reply button.v3-rdel:hover { color: #aa0808; background: none; }
+@media (hover: none) { .v3-reply button.v3-rdel { opacity: 1; } }
+.v3-rconfirm { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #fff; border-left: 2px solid #aa0808; font: 13px/18px var(--font); color: #131e29; }
+.v3-rconfirm span { flex: 1; }
