@@ -2321,6 +2321,12 @@ function diffNode(a, b) {
 }
 var locked = () => review.state.status === "uploaded" || review.state.status === "approved";
 var openSug = (key) => review.suggestions.find((s) => s.key === key && s.status === "open");
+function replyEl(r) {
+  const w = h("div", "v3-reply"), head = h("div", "v3-rh");
+  head.append(h("strong", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}`));
+  w.append(head, h("div", "v3-rtx", r.text));
+  return w;
+}
 function fieldEl(key, tag, ph = "") {
   const f = F.get(key);
   const sug = openSug(key);
@@ -2341,12 +2347,12 @@ function fieldEl(key, tag, ph = "") {
       return b;
     };
     const role = $("#role").value;
-    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply", "small primary"));
+    if (role === "designer") meta.append(act("Accept", "accept", "small primary"), act("Reject", "reject"), act("Reply", "reply"));
     else if (sug.author === me()) meta.append(act("Edit", "edit"), act(sug.reason ? "Change reason" : "Add reason", "reason"), act("Cancel", "cancel"));
-    else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply", "small primary"));
+    else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
-    for (const r of sug.replies ?? []) el.append(h("div", "v3-reply", `${r.by} (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}: ${r.text}`));
+    for (const r of sug.replies ?? []) el.append(replyEl(r));
     el.append(meta);
     return el;
   }
@@ -6982,7 +6988,7 @@ function sugBody(sg, kind) {
   const f = document.createDocumentFragment();
   f.append(diffNode(toText(sg.old, kind), toText(sg.new, kind)));
   if (sg.reason) f.append(h("div", "v3-why", `Why: ${sg.reason}`));
-  for (const r of sg.replies ?? []) f.append(h("div", "v3-reply", `${r.by} (${ROLE_NAMES[r.role] ?? r.role}) \xB7 ${when(r.time)}: ${r.text}`));
+  for (const r of sg.replies ?? []) f.append(replyEl(r));
   return f;
 }
 function askText(title2, label, value = "") {
