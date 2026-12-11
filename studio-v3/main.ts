@@ -266,7 +266,7 @@ const openSug = (key: string) => review.suggestions.find((s) => s.key === key &&
 // A reply to a suggestion: who and when on the first line (small, grey), the comment itself on its own line (larger, dark).
 function replyEl(r: { by: string; role: string; time: string; text: string }): HTMLElement {
   const w = h("div", "v3-reply"), head = h("div", "v3-rh");
-  head.append(h("strong", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) · ${when(r.time)}`));
+  head.append(h("span", "v3-rn", r.by), h("span", "v3-rr", ` (${ROLE_NAMES[r.role] ?? r.role}) · ${when(r.time)}`));
   w.append(head, h("div", "v3-rtx", r.text)); return w;
 }
 function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
@@ -284,7 +284,7 @@ function fieldEl(key: string, tag: string, ph = ""): HTMLElement {
     else meta.append(h("span", "muted", "Waiting for the designer"), act("Reply", "reply"));
     el.append(t);
     if (sug.reason) el.append(h("div", "v3-why", `Why: ${sug.reason}`));
-    for (const r of sug.replies ?? []) el.append(replyEl(r));
+    if (sug.replies?.length) el.append(h("div", "v3-ctitle", "Comments")); for (const r of sug.replies ?? []) el.append(replyEl(r));
     el.append(meta); return el;
   }
   if (f.kind === "plain") el.textContent = f.get(); else el.innerHTML = clean(f.get(), f.kind === "inline");
@@ -2995,7 +2995,7 @@ function goChange(i: number) {
 function sugBody(sg: Sug, kind: Kind): Node {
   const f = document.createDocumentFragment(); f.append(diffNode(toText(sg.old, kind), toText(sg.new, kind)));
   if (sg.reason) f.append(h("div", "v3-why", `Why: ${sg.reason}`));
-  for (const r of sg.replies ?? []) f.append(replyEl(r));
+  if (sg.replies?.length) f.append(h("div", "v3-ctitle", "Comments")); for (const r of sg.replies ?? []) f.append(replyEl(r));
   return f;
 }
 function askText(title: string, label: string, value = ""): Promise<string | null> {
