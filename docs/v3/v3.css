@@ -131,9 +131,9 @@ ol.v3-check li { display: flex; align-items: center; gap: 4px; }
 
 /* Suggestions: old and new, reason, replies */
 /* A change has a clear start and end: a box around the struck old text and around the new text. */
-.sug del, .sug ins { padding: 1px 3px; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.sug del { background: #ffe3e3; color: #aa0808; text-decoration: line-through; text-decoration-color: #aa0808; box-shadow: inset 0 0 0 1px #f4b3b3; }
-.sug ins { background: #dff5e3; color: #0e5a1f; text-decoration: none; box-shadow: inset 0 0 0 1px #9fd8aa; }
+.sug del, .sug ins { padding: 1px 3px; border-radius: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sug del { background: #ffe3e3; color: #aa0808; text-decoration: line-through; text-decoration-color: #aa0808; }
+.sug ins { background: #dff5e3; color: #0e5a1f; text-decoration: none; }
 .v3-why { margin-top: 6px; font: italic 13px/19px var(--font); color: var(--grey9); }
 .v3-reply { margin-top: 6px; font: 13px/19px var(--font); padding: 4px 8px; border-left: 3px solid #bcd7f5; background: #f7fbff; }
 .workbar .v3-sugcount { background: #fffaf0; border-color: #f0c36d; color: var(--amber); }
