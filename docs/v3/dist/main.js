@@ -5440,13 +5440,13 @@ function showLanding() {
     const ds = localDrafts();
     if (ds.length) {
       const box2 = h("section", "v3-box v3-unf");
-      box2.append(h("h2", "ws-h", "Unfinished work"), h("p", "muted v3-sub", "Kept in this browser. Open it and go on any time. It is saved to GitHub with Save, or by itself after 15 minutes."));
+      box2.append(h("h2", "ws-h", "Unfinished work"));
       const ul2 = h("ul", "v3-tlist");
       for (const d of ds.slice(0, 6)) {
         const li = h("li", "v3-ti");
         const a = h("a", "");
         a.href = `#/${d.version}/${d.slug}`;
-        a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tarrow", "\u2192"), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
+        a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
         li.append(a);
         ul2.append(li);
       }
@@ -7163,7 +7163,7 @@ function taskRow(t, since, onlyNew) {
   a.addEventListener("click", () => openFromHome(since));
   const n = since ? t.times.filter((x) => x > since).length : 0;
   const parts = onlyNew ? n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version" : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
-  a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tarrow", "\u2192"), h("span", "v3-tc", parts));
+  a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tc", parts));
   if (n && !onlyNew) a.append(h("span", "v3-tnew", `${n} new`));
   a.append(h("span", "v3-topen", "Open"));
   li.append(a);
@@ -7175,7 +7175,6 @@ function renderSinceTasks(box) {
   const list = seen ? homeTasks.filter((t) => t.times.some((x) => x > seen.time) || !seen.versions.includes(`${t.slug}/${t.v}`)) : [];
   box.hidden = !seen || !list.length;
   if (!seen || !list.length) return;
-  box.append(h("p", "muted v3-sub", `Since ${when(seen.time)}. Open a task: the new changes are marked on the page.`));
   const ul = h("ul", "v3-tlist");
   for (const t of list.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen.time, true));
   box.append(ul);
