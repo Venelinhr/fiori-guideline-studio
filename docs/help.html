@@ -56,6 +56,7 @@
   <a href="#import">Import from Figma</a>
   <a href="#status">What the status means</a>
   <a href="#ai">AI check</a>
+  <a href="#assistant">AI chat assistant</a>
   <a href="#aem">Send to AEM</a>
   <a href="#qa">Questions and answers</a>
   <a href="./architecture.html">Architecture and user flow ↗</a>
@@ -207,6 +208,34 @@
   <h3>Where the report is stored</h3>
   <p>The report is saved on its own branch, <code>reports/&lt;version&gt;/&lt;guideline&gt;</code>, for example <code>reports/v1-158/expandable-text</code>. It does not mix with your saves.</p>
   <div class="box">The AI sends the article text to an external service. Do not put secrets or personal data in a guideline.</div>
+</section>
+
+<section id="assistant">
+  <h2>AI chat assistant</h2>
+  <p>The chat assistant is a separate page. Use it to ask questions about the writing style, to check a sentence, or to get a rewrite idea. It does not change any article. You copy the good answer into the Studio yourself.</p>
+  <h3>Use the chat in the Studio (one time setup)</h3>
+  <ol>
+    <li>Ask your admin for an <b>Anthropic API key</b>. It starts with <code>sk-ant-</code>.</li>
+    <li>Open the chat page: <a href="./v3/assistant/">AI chat assistant</a>.</li>
+    <li>Paste the key in <b>API key</b> and click <b>Use this key</b>. The key is kept only in this browser tab.</li>
+    <li>Choose a model. <b>Fast and low cost</b> is the default. Choose <b>Better answers</b> for hard text.</li>
+    <li>Type your question or paste the text, and press <b>Enter</b>. Use <b>Shift+Enter</b> for a new line.</li>
+  </ol>
+  <h3>How to ask good questions</h3>
+  <ul>
+    <li>Paste the exact sentence and say what you want: "Check this sentence for the Fiori writing style: …"</li>
+    <li>Ask for a list: "List each problem with the exact words and a fix."</li>
+    <li>Give context: "This is the Tab Bar guideline, section Usage."</li>
+    <li>Check every answer. The chat can be wrong. Compare it with the rules in the Studio.</li>
+  </ul>
+  <div class="box">Do not paste passwords, keys or personal data into the chat. The text goes to the AI service. Close the tab when you are done. The key is then removed.</div>
+  <h3>Install the Claude desktop app (optional, another way to chat)</h3>
+  <ol>
+    <li>Go to <code>claude.ai/download</code> and install the app for your computer.</li>
+    <li>Open the app and sign in with your company account.</li>
+    <li>Click <b>New chat</b>. Paste your text and ask your question, as above.</li>
+  </ol>
+  <p>Use the app for your own questions. Use the chat page when you need the chat next to the Studio.</p>
 </section>
 
 <section id="aem">
