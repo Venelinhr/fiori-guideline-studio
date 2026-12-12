@@ -372,3 +372,6 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-feed > .v3-box:nth-child(2) { flex-grow: 1.7; }
 .v3-tcol { display: flex; flex-direction: column; }
 .v3-tcol .v3-tstat { font-size: 13px; line-height: 18px; }
+
+/* Start screen lists: the same row spacing as the Guidelines list (rows 34px apart) */
+.v3-ti a { padding: 6px 10px; }
