@@ -5434,6 +5434,8 @@ function showLanding() {
     }
     if (keep.length !== list.length) store.set(histKey(), JSON.stringify(keep));
   })();
+  const feed = h("div", "v3-feed");
+  ws.append(feed);
   {
     const ds = localDrafts();
     if (ds.length) {
@@ -5449,14 +5451,11 @@ function showLanding() {
         ul2.append(li);
       }
       box2.append(ul2);
-      ws.append(box2);
+      feed.append(box2);
     }
   }
   const role0 = roleNow(), isEd = role0 === "editor";
-  const feed = h("div", "v3-feed");
-  ws.append(feed);
   const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box");
-  feed.classList.add("one");
   feed.append(sinceBox);
   sinceBox.append(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "Reading the versions\u2026"));
   sinceBox.hidden = isEd;

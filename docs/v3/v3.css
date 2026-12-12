@@ -342,3 +342,8 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 @media (hover: none) { .v3-reply button.v3-rdel { opacity: 1; } }
 .v3-rconfirm { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #fff; border-left: 2px solid #aa0808; font: 13px/18px var(--font); color: #131e29; }
 .v3-rconfirm span { flex: 1; }
+
+/* Start screen: "Unfinished work" and "Since your last visit" / "Your tasks" on one row, clearly visible, for every role */
+.v3-feed { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
+.v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: 0 6px 24px rgba(0, 0, 0, .10); padding: 6px 22px 18px; }
+.ws .v3-feed > .v3-box .ws-h { font: 700 22px/28px var(--brand); color: #131e29; margin: 14px 0 0; }
