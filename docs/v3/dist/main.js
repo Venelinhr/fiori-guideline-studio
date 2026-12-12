@@ -6951,7 +6951,8 @@ function othersChanges() {
   if (!time) return [];
   const mine = me();
   const hs = review.history.filter((x) => x.time > time && x.author !== mine && x.kind !== "assign" && x.key && !x.key.startsWith("step:")).map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.kind === "structure" ? x.new : VERB[x.kind] ?? "changed", label: x.label, section: x.section, old: x.old, new: x.new, sug: false }));
-  const ss = review.suggestions.filter((x) => x.time > time && x.author !== mine).map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.status === "open" ? "suggested new text for" : `suggested (${x.status}) new text for`, label: x.label, section: x.section, old: x.old, new: x.new, sug: true }));
+  const ss = review.suggestions.filter((x) => x.time > time && x.author !== mine).map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.status === "open" ? "suggested new text for" : `suggested new text (${x.status} by the designer) for`, label: x.label, section: x.section, old: x.old, new: x.new, sug: true }));
+  if (roleNow() === "editor") return ss.sort((a, b) => a.time.localeCompare(b.time));
   return [...hs, ...ss].sort((a, b) => a.time.localeCompare(b.time));
 }
 function chgEl(key) {

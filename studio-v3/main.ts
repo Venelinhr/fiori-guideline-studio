@@ -2976,7 +2976,10 @@ function othersChanges(): Chg[] {
   const hs: Chg[] = review.history.filter((x) => x.time > time && x.author !== mine && x.kind !== "assign" && x.key && !x.key.startsWith("step:"))
     .map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.kind === "structure" ? x.new : VERB[x.kind] ?? "changed", label: x.label, section: x.section, old: x.old, new: x.new, sug: false }));
   const ss: Chg[] = review.suggestions.filter((x) => x.time > time && x.author !== mine)
-    .map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.status === "open" ? "suggested new text for" : `suggested (${x.status}) new text for`, label: x.label, section: x.section, old: x.old, new: x.new, sug: true }));
+    .map((x) => ({ key: x.key, who: x.author, time: x.time, what: x.status === "open" ? "suggested new text for" : `suggested new text (${x.status} by the designer) for`, label: x.label, section: x.section, old: x.old, new: x.new, sug: true }));
+  // The editor needs only the text suggestions (old and new wording, open or decided by the designer), not every small
+  // edit, move or delete. Those stay in the side panel (Suggestions tab, "Changes by others").
+  if (roleNow() === "editor") return ss.sort((a, b) => a.time.localeCompare(b.time));
   return [...hs, ...ss].sort((a, b) => a.time.localeCompare(b.time));
 }
 /** The element on the page for a change key (a text, a heading, a block or a section). */
