@@ -76,7 +76,7 @@ Don’t use the <component> to:
 
 ## Anatomy
 
-This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.
+This is text introduction for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, and spacing - and how these parts relate to one another.
 
 ### Part 1
 

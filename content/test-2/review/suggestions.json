@@ -8,7 +8,7 @@
     "new": "<p>Your introduction text. Lets do it more nice here. </p>",
     "author": "Alex",
     "time": "2026-12-11T05:45:26.574Z",
-    "status": "open",
+    "status": "accepted",
     "reason": "123",
     "replies": [
       {
@@ -22,8 +22,16 @@
         "role": "designer",
         "time": "2026-12-11T10:33:42.570Z",
         "text": "you pick"
+      },
+      {
+        "by": "Veni",
+        "role": "designer",
+        "time": "2026-12-11T11:44:25.405Z",
+        "text": "432432423"
       }
-    ]
+    ],
+    "by": "Veni",
+    "byTime": "2026-12-11T11:46:38.111Z"
   },
   {
     "id": "um720ty1",
@@ -34,7 +42,9 @@
     "new": "<p>This is text introduction for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, and spacing - and how these parts relate to one another.</p>",
     "author": "Alex",
     "time": "2026-12-11T05:57:05.343Z",
-    "status": "open",
-    "reason": "fdsfsdsdfdsfds"
+    "status": "accepted",
+    "reason": "fdsfsdsdfdsfds",
+    "by": "Veni",
+    "byTime": "2026-12-11T11:45:28.157Z"
   }
 ]
