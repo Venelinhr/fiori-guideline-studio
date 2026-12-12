@@ -2037,6 +2037,9 @@ function showLanding() {
     if (keep.length !== list.length) store.set(histKey(), JSON.stringify(keep));
   })();
 
+  // v3: "Unfinished work" and "Since your last visit" (or "Your tasks") sit side by side on one row, for every role.
+  // The editor's "What do you want to do?" comes after this row.
+  const feed = h("div", "v3-feed"); ws.append(feed);
   // v3: work that is only in this browser. Open it and continue; Save puts it on GitHub.
   { const ds = localDrafts();
     if (ds.length) {
@@ -2047,14 +2050,13 @@ function showLanding() {
         a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tarrow", "→"), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` · ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
         li.append(a); ul.append(li);
       }
-      box.append(ul); ws.append(box);
+      box.append(ul); feed.append(box);
     } }
   // v3: what changed since your last visit, and the latest suggestions and edits. Filled while the versions are read.
   const role0 = roleNow(), isEd = role0 === "editor";
-  const feed = h("div", "v3-feed"); ws.append(feed);
   // "Suggestions and edits" is the quick overview for the designer and the UX writer. The editor does not get it.
   // Editor: "Since your last visit". Designer and UX writer: one short line per task (the full list is in the task, Suggestions tab).
-  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.classList.add("one"); feed.append(sinceBox);
+  const sinceBox = h("section", "v3-box"), editsBox = h("section", "v3-box"); feed.append(sinceBox);
   sinceBox.append(h("h2", "ws-h", isEd ? "Since your last visit" : "Your tasks"), h("p", "muted", "Reading the versions…"));
   // Editor: the box shows only when there is something new. It stays hidden while the versions are read.
   sinceBox.hidden = isEd;
