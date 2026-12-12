@@ -5447,7 +5447,12 @@ function showLanding() {
         const a = h("a", "");
         a.href = `#/${d.version}/${d.slug}`;
         const main = h("span", "v3-tmain");
-        main.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`));
+        main.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), (() => {
+          const c = h("span", "v3-tc");
+          c.append(h("span", "v3-tg", `${d.done} of ${TOTAL} steps`));
+          if (d.time) c.append(h("span", "v3-tg", ago(d.time)));
+          return c;
+        })());
         a.append(main, h("span", "v3-topen", "Continue"));
         li.append(a);
         ul2.append(li);
@@ -7164,13 +7169,14 @@ function taskRow(t, since, onlyNew) {
   a.href = `#/${t.v}/${t.slug}`;
   a.addEventListener("click", () => openFromHome(since));
   const n = since ? t.times.filter((x) => x > since).length : 0;
-  const parts = onlyNew ? n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version" : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
+  const parts = onlyNew ? [n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version"] : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`];
   const main = h("span", "v3-tmain");
   const nameCol = h("span", "v3-tcol");
   nameCol.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
   if (onlyNew) nameCol.append(h("span", "muted v3-tstat", STATUS[t.stage] ?? t.stage));
   main.append(nameCol);
-  const tc = h("span", "v3-tc", parts);
+  const tc = h("span", "v3-tc");
+  parts.forEach((x) => tc.append(h("span", "v3-tg", x)));
   if (n && !onlyNew) tc.append(h("span", "v3-tnew", `${n} new`));
   main.append(tc);
   a.append(main, h("span", "v3-topen", "Open"));

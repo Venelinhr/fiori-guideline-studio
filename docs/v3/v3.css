@@ -377,3 +377,7 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-ti a { padding: 6px 10px; }
 /* On a narrow window the boxes are small: a smaller space between the columns, so the text does not break into many lines */
 @media (max-width: 1100px) { .ws ul.v3-tlist { column-gap: 14px; } }
+
+/* A list row: the texts are groups with space between them (no dot) */
+.v3-tc .v3-tg { display: inline-block; margin-right: 28px; }
+.v3-tc .v3-tg:last-of-type { margin-right: 0; }
