@@ -5446,7 +5446,9 @@ function showLanding() {
         const li = h("li", "v3-ti");
         const a = h("a", "");
         a.href = `#/${d.version}/${d.slug}`;
-        a.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`), h("span", "v3-topen", "Continue"));
+        const main = h("span", "v3-tmain");
+        main.append(h("span", "v3-tname", `${d.title} ${toDisplayVersion(d.version)}`), h("span", "v3-tc", `${d.done} of ${TOTAL} steps${d.time ? ` \xB7 ${ago(d.time)}` : ""}`));
+        a.append(main, h("span", "v3-topen", "Continue"));
         li.append(a);
         ul2.append(li);
       }
@@ -7163,9 +7165,10 @@ function taskRow(t, since, onlyNew) {
   a.addEventListener("click", () => openFromHome(since));
   const n = since ? t.times.filter((x) => x > since).length : 0;
   const parts = onlyNew ? n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version" : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
-  a.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tc", parts));
-  if (n && !onlyNew) a.append(h("span", "v3-tnew", `${n} new`));
-  a.append(h("span", "v3-topen", "Open"));
+  const main = h("span", "v3-tmain");
+  main.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`), h("span", "muted", STATUS[t.stage] ?? t.stage), h("span", "v3-tc", parts));
+  if (n && !onlyNew) main.append(h("span", "v3-tnew", `${n} new`));
+  a.append(main, h("span", "v3-topen", "Open"));
   li.append(a);
   return li;
 }
@@ -7186,7 +7189,6 @@ function renderTaskPreview(box) {
     box.append(h("p", "muted", "No task for you now. The editor gives you the next task."));
     return;
   }
-  box.append(h("p", "muted v3-sub", "Open a task to see every change and suggestion in the Suggestions tab on the right."));
   const ul = h("ul", "v3-tlist");
   for (const t of homeTasks.sort((a, b) => a.title.localeCompare(b.title))) ul.append(taskRow(t, seen?.time ?? "", false));
   box.append(ul);
