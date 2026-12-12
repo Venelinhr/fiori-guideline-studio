@@ -3118,11 +3118,13 @@ function taskRow(t: typeof homeTasks[number], since: string, onlyNew: boolean): 
   const parts = onlyNew ? (n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version") : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" · ");
   // The text is one block that wraps inside itself. "Open" always stays at the right, on the same line as the name.
   const main = h("span", "v3-tmain");
-  main.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
-  // The editor sees where each task is (With designer, With UX writer...). The designer and the UX writer only see their own tasks, so no status.
-  if (onlyNew) main.append(h("span", "muted", STATUS[t.stage] ?? t.stage));
-  main.append(h("span", "v3-tc", parts));
-  if (n && !onlyNew) main.append(h("span", "v3-tnew", `${n} new`));
+  // The editor sees where each task is (With designer, With UX writer...): it is written under the name.
+  // The designer and the UX writer only see their own tasks, so no status.
+  const nameCol = h("span", "v3-tcol"); nameCol.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
+  if (onlyNew) nameCol.append(h("span", "muted v3-tstat", STATUS[t.stage] ?? t.stage));
+  main.append(nameCol);
+  const tc = h("span", "v3-tc", parts); if (n && !onlyNew) tc.append(h("span", "v3-tnew", `${n} new`));
+  main.append(tc);
   a.append(main, h("span", "v3-topen", "Open")); li.append(a); return li;
 }
 /** Editor: "Since your last visit" = only the tasks with new changes or suggestions, with a counter and a link. */

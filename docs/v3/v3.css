@@ -357,3 +357,18 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-ti a { flex-wrap: nowrap; align-items: flex-start; }
 .v3-tmain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; flex: 1 1 auto; min-width: 0; }
 .v3-ti .v3-topen { margin-left: 0; flex: none; }
+
+/* Start screen lists: the texts sit in columns, the same in every row (like the Guidelines list):
+   name | [status] | text | Open or Continue. A column is as wide as its widest text. */
+.ws ul.v3-tlist { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 14px; }
+.ws ul.v3-tlist > .v3-ti { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.v3-ti a { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; column-gap: inherit; }
+.v3-tmain { display: contents; }
+.v3-ti .v3-topen { justify-self: end; }
+.v3-tc .v3-tnew { margin-left: 6px; white-space: nowrap; }
+/* The second box (Since your last visit / Your tasks) is wider than the first, so its columns have room */
+.v3-feed { display: flex; flex-wrap: wrap; }
+.v3-feed > .v3-box { flex: 1 1 340px; min-width: 0; }
+.v3-feed > .v3-box:nth-child(2) { flex-grow: 1.7; }
+.v3-tcol { display: flex; flex-direction: column; }
+.v3-tcol .v3-tstat { font-size: 13px; line-height: 18px; }

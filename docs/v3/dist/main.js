@@ -7166,10 +7166,13 @@ function taskRow(t, since, onlyNew) {
   const n = since ? t.times.filter((x) => x > since).length : 0;
   const parts = onlyNew ? n ? `${n} new change${n === 1 ? "" : "s"} or suggestion${n === 1 ? "" : "s"}` : "new version" : [`${t.edits} change${t.edits === 1 ? "" : "s"}`, `${t.sugs} suggestion${t.sugs === 1 ? "" : "s"}${t.open ? ` (${t.open} open)` : ""}`].join(" \xB7 ");
   const main = h("span", "v3-tmain");
-  main.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
-  if (onlyNew) main.append(h("span", "muted", STATUS[t.stage] ?? t.stage));
-  main.append(h("span", "v3-tc", parts));
-  if (n && !onlyNew) main.append(h("span", "v3-tnew", `${n} new`));
+  const nameCol = h("span", "v3-tcol");
+  nameCol.append(h("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
+  if (onlyNew) nameCol.append(h("span", "muted v3-tstat", STATUS[t.stage] ?? t.stage));
+  main.append(nameCol);
+  const tc = h("span", "v3-tc", parts);
+  if (n && !onlyNew) tc.append(h("span", "v3-tnew", `${n} new`));
+  main.append(tc);
   a.append(main, h("span", "v3-topen", "Open"));
   li.append(a);
   return li;
