@@ -196,7 +196,7 @@ ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; f
 /* Home preview for the designer and the UX writer: one line per task */
 .v3-feed.one { grid-template-columns: 1fr; }
 .ws ul.v3-tlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.v3-ti + .v3-ti { border-top: 1px solid #eef0f2; }
+.v3-ti + .v3-ti { border-top: 0; }
 .v3-ti a { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font: 15px/22px var(--font); }
 .v3-ti a:hover { background: #eaf3fb; }
 .v3-tname { font-weight: 700; }
@@ -345,5 +345,5 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* Start screen: "Unfinished work" and "Since your last visit" / "Your tasks" on one row, clearly visible, for every role */
 .v3-feed { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
-.v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: 0 6px 24px rgba(0, 0, 0, .10); padding: 6px 22px 18px; }
+.v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: none; padding: 6px 22px 18px; }
 .ws .v3-feed > .v3-box .ws-h { font: 700 22px/28px var(--brand); color: #131e29; margin: 14px 0 0; }
