@@ -347,3 +347,9 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-feed { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
 .v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: none; padding: 6px 22px 18px; }
 .ws .v3-feed > .v3-box .ws-h { font: 700 22px/28px var(--brand); color: #131e29; margin: 14px 0 0; }
+
+/* Start screen: the same side space (24px) in "Continue where you stopped", "Unfinished work" and "Your tasks":
+   the titles and the texts start at the same distance from the card edge, and the links end at the same distance. */
+.ws .ws-cont { padding: 14px 24px; }
+.v3-feed > .v3-box { padding: 6px 23px 18px; }
+.ws ul.v3-tlist { margin: 0 -10px; }
