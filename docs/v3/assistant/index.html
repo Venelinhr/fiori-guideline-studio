@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guideline Studio: AI chat assistant</title>
+<style>
+  :root { --text: #131e29; --grey: #354a5f; --link: #0064d9; --line: #d5dadd; --soft: #f5f6f7; --hero: #2255cc; --warn: #b00020; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/24px Arial, Helvetica, sans-serif; color: var(--text); background: #fff; }
+  header { background: var(--hero); color: #fff; padding: 24px 16px 28px; }
+  header .in, main { max-width: 860px; margin: 0 auto; }
+  header a { color: #fff; font-size: 14px; }
+  header h1 { margin: 12px 0 4px; font: 600 32px/38px Arial, sans-serif; }
+  header p { margin: 0; opacity: .9; }
+  main { padding: 20px 16px 48px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 18px; }
+  label { display: block; font-size: 14px; color: var(--grey); margin: 8px 0 4px; }
+  input, select, textarea { width: 100%; font: 15px/22px Arial, sans-serif; padding: 8px 10px; border: 1px solid #9aa5b1; border-radius: 6px; }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  button { font: 600 15px/20px Arial, sans-serif; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--hero); background: var(--hero); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--hero); }
+  button:disabled { opacity: .5; cursor: default; }
+  .note { font-size: 14px; color: var(--grey); }
+  .warn { color: var(--warn); font-size: 14px; }
+  #log { display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+  .msg { padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.user { background: #e6f1fb; align-self: flex-end; max-width: 88%; }
+  .msg.bot { background: var(--soft); align-self: flex-start; max-width: 92%; }
+  .msg.err { background: #fde8ea; color: var(--warn); }
+  footer { max-width: 860px; margin: 0 auto; padding: 0 16px 32px; font-size: 14px; }
+  footer a { color: var(--link); }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="../">← Back to Guideline Studio</a>
+  <h1>AI chat assistant</h1>
+  <p>Ask questions about guideline text. The chat is separate from the Studio. It does not change any article.</p>
+</div></header>
+<main>
+
+<section class="card">
+  <h2>1. Your API key</h2>
+  <p class="note">You need your own Anthropic API key. Your admin can give you one. The key stays in this browser tab only. It is not saved to GitHub and it is removed when you close the tab.</p>
+  <label for="key">API key (starts with sk-ant-)</label>
+  <input id="key" type="password" autocomplete="off" placeholder="sk-ant-...">
+  <label for="model">Model</label>
+  <select id="model">
+    <option value="claude-haiku-5-5">Fast and low cost (Claude Haiku 5.5)</option>
+    <option value="claude-sonnet-5-5">Better answers (Claude Sonnet 5.5)</option>
+  </select>
+  <div class="row"><button id="saveKey">Use this key</button><span id="keyState" class="note"></span></div>
+</section>
+
+<section class="card">
+  <h2>2. Chat</h2>
+  <div id="log" aria-live="polite"></div>
+  <label for="input">Your question or the text to check</label>
+  <textarea id="input" placeholder="Example: Check this sentence for the Fiori writing style: 'Click on the button to saves your changes.'"></textarea>
+  <div class="row">
+    <button id="send" disabled>Send</button>
+    <button id="clear" class="ghost">Clear chat</button>
+    <span class="note">Enter sends. Shift+Enter starts a new line.</span>
+  </div>
+  <p class="warn">Do not paste passwords, keys or personal data. The text goes to the AI service.</p>
+</section>
+
+</main>
+<footer>Guideline Studio · <a href="../help.html#assistant">How to use the chat (help page)</a></footer>
+
+<script>
+(() => {
+  const API = 'https://api.anthropic.com/v1/messages';
+  const KEY = 'gs-chat-key';
+  const SYSTEM = 'You help editors of SAP Fiori design guideline articles. Answer in short, plain English. ' +
+    'When asked to check text, list each problem with the exact words, why it is a problem, and a suggested fix. ' +
+    'You never change an article yourself. The editor decides. If the text is missing, ask for it.';
+  const history = [];
+  const $ = id => document.getElementById(id);
+  const keyBox = $('key'), send = $('send'), log = $('log');
+
+  function getKey() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setKeyStored(k) { try { if (k) sessionStorage.setItem(KEY, k); else sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  function refresh() {
+    const has = !!getKey();
+    send.disabled = !has;
+    $('keyState').textContent = has ? 'Key is set for this tab.' : 'No key set yet.';
+  }
+
+  function add(role, text) {
+    const d = document.createElement('div');
+    d.className = 'msg ' + role;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+    return d;
+  }
+
+  $('saveKey').addEventListener('click', () => {
+    const k = keyBox.value.trim();
+    if (!k.startsWith('sk-ant-')) { $('keyState').textContent = 'That does not look like an Anthropic key (it should start with sk-ant-).'; return; }
+    setKeyStored(k);
+    keyBox.value = '';
+    refresh();
+  });
+
+  $('clear').addEventListener('click', () => { history.length = 0; log.innerHTML = ''; });
+
+  async function ask() {
+    const text = $('input').value.trim();
+    if (!text || send.disabled) return;
+    $('input').value = '';
+    history.push({ role: 'user', content: text });
+    add('user', text);
+    const wait = add('bot', 'Thinking...');
+    send.disabled = true;
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': getKey(),
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({ model: $('model').value, max_tokens: 1200, system: SYSTEM, messages: history })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+      const answer = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim() || '(no answer)';
+      history.push({ role: 'assistant', content: answer });
+      wait.textContent = answer;
+    } catch (e) {
+      history.pop();
+      wait.className = 'msg err';
+      wait.textContent = 'Error: ' + e.message + '. Check the key, the model and your connection.';
+    } finally {
+      send.disabled = !getKey();
+    }
+  }
+
+  send.addEventListener('click', ask);
+  $('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+  refresh();
+})();
+</script>
+</body>
+</html>
