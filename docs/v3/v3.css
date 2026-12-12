@@ -360,7 +360,7 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* Start screen lists: the texts sit in columns, the same in every row (like the Guidelines list):
    name | [status] | text | Open or Continue. A column is as wide as its widest text. */
-.ws ul.v3-tlist { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 14px; }
+.ws ul.v3-tlist { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 28px; }
 .ws ul.v3-tlist > .v3-ti { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .v3-ti a { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; column-gap: inherit; }
 .v3-tmain { display: contents; }
@@ -375,3 +375,5 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 
 /* Start screen lists: the same row spacing as the Guidelines list (rows 34px apart) */
 .v3-ti a { padding: 6px 10px; }
+/* On a narrow window the boxes are small: a smaller space between the columns, so the text does not break into many lines */
+@media (max-width: 1100px) { .ws ul.v3-tlist { column-gap: 14px; } }
