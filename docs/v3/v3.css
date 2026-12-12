@@ -347,3 +347,8 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v3-feed { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
 .v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: none; padding: 6px 22px 18px; }
 .ws .v3-feed > .v3-box .ws-h { font: 700 22px/28px var(--brand); color: #131e29; margin: 14px 0 0; }
+
+/* A task row: the text wraps inside its own block; the Open / Continue link stays at the right, on the first line */
+.v3-ti a { flex-wrap: nowrap; align-items: flex-start; }
+.v3-tmain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; flex: 1 1 auto; min-width: 0; }
+.v3-ti .v3-topen { margin-left: 0; flex: none; }
