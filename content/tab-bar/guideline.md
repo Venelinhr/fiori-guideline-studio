@@ -3,6 +3,7 @@ title: "Tab Bar"
 component: "tab-bar"
 figmaUrl: "https://www.figma.com/design/Em0Gv9BUPSiVdcXM56W7lr/-TEST--Tab-Bar--Guideline-1.157?node-id=0-1"
 fileKey: "Em0Gv9BUPSiVdcXM56W7lr"
+version: "1.156"
 ---
 
 ::: message-strip information
