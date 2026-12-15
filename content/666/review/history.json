@@ -1,0 +1,22 @@
+[
+  {
+    "key": "zi12wifr:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-15T14:19:18.024Z",
+    "kind": "structure"
+  },
+  {
+    "key": "zi12wifr:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "deleted the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-15T14:19:21.184Z",
+    "kind": "structure"
+  }
+]
