@@ -4,7 +4,7 @@
     "writer": "",
     "editor": ""
   },
-  "status": "writer",
+  "status": "designer",
   "signoffs": [
     {
       "role": "editor",
@@ -17,6 +17,12 @@
       "name": "Veni",
       "action": "assign-writer",
       "time": "2026-12-15T19:01:21.930Z"
+    },
+    {
+      "role": "writer",
+      "name": "Alex",
+      "action": "assign-designer",
+      "time": "2026-12-15T19:26:18.697Z"
     }
   ],
   "skipped": [],

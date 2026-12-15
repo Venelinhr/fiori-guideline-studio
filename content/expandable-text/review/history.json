@@ -188,5 +188,125 @@
     "author": "Veni",
     "time": "2026-12-15T19:01:21.930Z",
     "kind": "assign"
+  },
+  {
+    "key": "tg5d24dq:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added the section \"Types\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:15.162Z",
+    "kind": "structure"
+  },
+  {
+    "key": "he217hcn:section",
+    "label": "Structure",
+    "section": "States",
+    "old": "",
+    "new": "added the section \"States\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:19.154Z",
+    "kind": "structure"
+  },
+  {
+    "key": "jdw6elvk:section",
+    "label": "Structure",
+    "section": "Behavior and Interaction",
+    "old": "",
+    "new": "added the section \"Behavior and Interaction\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:24.206Z",
+    "kind": "structure"
+  },
+  {
+    "key": "n4hx8bya:section",
+    "label": "Structure",
+    "section": "Responsiveness",
+    "old": "",
+    "new": "added the section \"Responsiveness\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:27.289Z",
+    "kind": "structure"
+  },
+  {
+    "key": "2eqn1nhj:section",
+    "label": "Structure",
+    "section": "Accessibility",
+    "old": "",
+    "new": "added the section \"Accessibility\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:31.333Z",
+    "kind": "structure"
+  },
+  {
+    "key": "4teyg836:section",
+    "label": "Structure",
+    "section": "Content",
+    "old": "",
+    "new": "added the section \"Content\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:34.831Z",
+    "kind": "structure"
+  },
+  {
+    "key": "sghs5lyd:section",
+    "label": "Structure",
+    "section": "Component-Specific Section",
+    "old": "",
+    "new": "added the section \"Component-Specific Section\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:36.589Z",
+    "kind": "structure"
+  },
+  {
+    "key": "4teyg836:section",
+    "label": "Structure",
+    "section": "Content",
+    "old": "",
+    "new": "deleted the section \"Content\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:52.184Z",
+    "kind": "structure"
+  },
+  {
+    "key": "sghs5lyd:section",
+    "label": "Structure",
+    "section": "Component-Specific Section",
+    "old": "",
+    "new": "deleted the section \"Component-Specific Section\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:19:55.696Z",
+    "kind": "structure"
+  },
+  {
+    "key": "2eqn1nhj:section",
+    "label": "Structure",
+    "section": "Accessibility",
+    "old": "",
+    "new": "deleted the section \"Accessibility\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:20:11.368Z",
+    "kind": "structure"
+  },
+  {
+    "key": "n4hx8bya:section",
+    "label": "Structure",
+    "section": "Responsiveness",
+    "old": "",
+    "new": "deleted the section \"Responsiveness\"",
+    "author": "Krisi",
+    "time": "2026-12-15T19:20:15.712Z",
+    "kind": "structure"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "With UX writer",
+    "new": "With designer (Designer)",
+    "author": "Alex",
+    "time": "2026-12-15T19:26:18.697Z",
+    "kind": "assign"
   }
 ]

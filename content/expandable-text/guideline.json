@@ -183,6 +183,429 @@
         "id": "469t35a7",
         "step": "anatomy",
         "variant": "small"
+      },
+      {
+        "title": "Types",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Use this section to introduce the component types (variants).</p>\n<p>Provide visual examples for each type. Prefer full-width layout. Only use a 2-column layout if the visuals are small and if using columns doesn't create too much white space below either the text or the image.</p>\n<p>If annotations are needed, use letters.</p>",
+            "id": "8opk11sw"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 1</h3>",
+            "id": "cifb380f"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "oqp0ej3h"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Raiting Indicator_New image 0mcjx2c1_v1.161",
+            "alt": "",
+            "id": "0mcjx2c1"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 2 :badge, info, large, _, SAPUI5 Only:</h3>",
+            "id": "2zifix17"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "u3dgatv7"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Raiting Indicator_New image vjwv6f0l_v1.161",
+            "alt": "",
+            "id": "vjwv6f0l"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Type 3 :badge, info, large, _, SAP Web Components Only:</h3>",
+            "id": "rtpl1wof"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "03_Raiting Indicator_New image x9ahschi_v1.161",
+            "alt": "",
+            "id": "x9ahschi"
+          },
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+            "id": "9onbenui"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "tg5d24dq",
+        "step": "types",
+        "variant": "big"
+      },
+      {
+        "title": "States",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Describe the supported states. The relevant states can differ by component. The template includes all states and will need to be adapted/cut down as needed. Use lettering for annotations.</p>",
+            "id": "8676ddpe"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "he217hcn",
+        "step": "states",
+        "variant": "cols"
+      },
+      {
+        "title": "Component states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following component states:</p>\n<p><strong>A. Enabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Disabled:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Read only:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Hidden:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-component-states\">Component States</a>.</p>",
+                  "id": "664vuttl"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your component – component states",
+                  "variant": "large",
+                  "figmaName": "06_Raiting Indicator_New image dovl2nkq_v1.161",
+                  "alt": "",
+                  "id": "dovl2nkq"
+                }
+              ]
+            ],
+            "id": "fjr14qus"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "b7zy5jsu"
+      },
+      {
+        "title": "Interaction states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following interaction states:</p>\n<p><strong>A. Regular:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Hover:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Down:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-interaction-states\">Interaction States</a>.</p>",
+                  "id": "nq2uasfg"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your component – interaction states",
+                  "variant": "large",
+                  "figmaName": "06_Raiting Indicator_New image hr013a6y_v1.161",
+                  "alt": "",
+                  "id": "hr013a6y"
+                }
+              ]
+            ],
+            "id": "wea8jswo"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "fbpcdm8i"
+      },
+      {
+        "title": "Value states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The &lt;component&gt; component supports the following value states:</p>\n<p><strong>A. Negative:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Critical:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C. Positive:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>D. Information:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>E. Custom:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-value-states\" title=\"\">Value States</a>.</p>",
+                  "id": "s7peg6fd"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your component – value states",
+                  "variant": "large",
+                  "figmaName": "06_Raiting Indicator_New image 9b0uy9ed_v1.161",
+                  "alt": "",
+                  "id": "9b0uy9ed"
+                }
+              ]
+            ],
+            "id": "pyg7qydu"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "hl2jus7g"
+      },
+      {
+        "title": "Focus states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The focus state indicates which element is focused.</p>\n<p><strong>A. Unfocused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Focused:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-focus-states\">Focus States</a>.</p>",
+                  "id": "i8ud82e3"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your component – focus states",
+                  "variant": "large",
+                  "figmaName": "06_Raiting Indicator_New image cuq9xuui_v1.161",
+                  "alt": "",
+                  "id": "cuq9xuui"
+                }
+              ]
+            ],
+            "id": "6ykzvbnd"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "52beseom"
+      },
+      {
+        "title": "Selection states",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>The selection state is applied after the user selects an element. The selected element is visually distinct from other elements.</p>\n<p><strong>A. Unselected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>B. Selected:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr<br><strong>C: Indeterminate:</strong> Lorem ipsum dolor sit amet, consetetur sadipscing elitr</p><p>For more information, see <a href=\"/design-system/fiori-design-web/foundations/interaction/states/interaction-foundations-selection-states\">Selection States</a>.</p>",
+                  "id": "wi4v4whq"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your component – selection states",
+                  "variant": "large",
+                  "figmaName": "06_Raiting Indicator_New image zq0z7m7l_v1.161",
+                  "alt": "",
+                  "id": "zq0z7m7l"
+                }
+              ]
+            ],
+            "id": "r1i72kfl"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "c4hhbq45"
+      },
+      {
+        "title": "Behavior and Interaction",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Introductory paragraph. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>",
+            "id": "hppz0f1a"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "jdw6elvk",
+        "step": "behavior",
+        "variant": "behavior"
+      },
+      {
+        "title": "Subheading 1 (full-width example)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<ul>\n <li>At vero eos et accusam et justo duo dolores et ea rebum</li>\n <li>Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet</li>\n</ul>",
+            "id": "s6118t4m"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "11_Raiting Indicator_New image b1hf7t5f_v1.161",
+            "alt": "",
+            "id": "b1hf7t5f"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "kwjayysb"
+      },
+      {
+        "title": "Subheading 2 (2-column example)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Description of the behavior/interaction. Use letters and arrows for annotations.</p>\n<p><strong>A: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>B: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>C: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.<br><strong>D: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "3xikh0bg"
+                }
+              ],
+              [
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption",
+                  "variant": "large",
+                  "figmaName": "11_Raiting Indicator_New image 8vmy266j_v1.161",
+                  "alt": "",
+                  "id": "8vmy266j"
+                }
+              ]
+            ],
+            "id": "k8qtoqqw"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "vyhzi7tz"
+      },
+      {
+        "title": "Subheading 3 (Text only example, with H4 subheadings)",
+        "blocks": [
+          {
+            "type": "text",
+            "html": "<p>Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>\n<h4>H4 Subsection</h4>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>\n<ul>\n <li>At vero eos et accusam et justo duo dolores et ea rebum</li>\n <li>Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet</li>\n</ul>\n<h4>H4 Subsection</h4>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum.</p>",
+            "id": "yurjkvta"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "0vefqaqg"
+      },
+      {
+        "title": "Subheading 3 (Do/Don't example, full width)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 1,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Do</p>\n<p>Description of the recommended approach.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "fpyav8y1"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (positive statement describing what to do)",
+                  "variant": "large",
+                  "figmaName": "11_Raiting Indicator_New image 037jq7k3_v1.161",
+                  "alt": "",
+                  "id": "037jq7k3"
+                }
+              ]
+            ],
+            "id": "wkj0f8un"
+          },
+          {
+            "type": "columns",
+            "columnCount": 1,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Don't</p>\n<p>What not to do.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.</p>",
+                  "id": "8xqptop9"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (Don't ...)",
+                  "variant": "large",
+                  "figmaName": "11_Raiting Indicator_New image 9wwok6rh_v1.161",
+                  "alt": "",
+                  "id": "9wwok6rh"
+                }
+              ]
+            ],
+            "id": "k3jrwz8g"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "q0ldzufh"
+      },
+      {
+        "title": "Subheading 3 (Do/Don't example, 2 columns)",
+        "blocks": [
+          {
+            "type": "columns",
+            "columnCount": 2,
+            "columns": [
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Do</p>\n<p>Description of the recommended approach.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>",
+                  "id": "0fqhrk5e"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (positive statement describing what to do)",
+                  "variant": "large",
+                  "figmaName": "11_Raiting Indicator_New image 6jj2lx63_v1.161",
+                  "alt": "",
+                  "id": "6jj2lx63"
+                }
+              ],
+              [
+                {
+                  "type": "text",
+                  "html": "<p>Don't</p>\n<p>What not to do.</p>\n<p>At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.</p>",
+                  "id": "31w3klz3"
+                },
+                {
+                  "type": "image",
+                  "ref": "",
+                  "caption": "Your image caption (Don't ...)",
+                  "variant": "large",
+                  "figmaName": "11_Raiting Indicator_New image ayomnlsw_v1.161",
+                  "alt": "",
+                  "id": "ayomnlsw"
+                }
+              ]
+            ],
+            "id": "y7n1apwo"
+          }
+        ],
+        "titleLevel": "h3",
+        "id": "nhab8gwv"
       }
     ],
     "pageTitle": "Raiting Indicator"
