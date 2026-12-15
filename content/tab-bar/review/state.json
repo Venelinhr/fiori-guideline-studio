@@ -1,0 +1,38 @@
+{
+  "team": {
+    "designer": "Venelin H.",
+    "writer": "",
+    "editor": ""
+  },
+  "status": "approved",
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-designer",
+      "time": "2026-12-15T19:38:29.883Z"
+    },
+    {
+      "role": "designer",
+      "name": "Veni",
+      "action": "assign-editor",
+      "time": "2026-12-15T19:39:26.362Z"
+    },
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "approved",
+      "time": "2026-12-15T19:40:31.327Z"
+    }
+  ],
+  "lastCheck": {
+    "by": "Krisi",
+    "role": "editor",
+    "time": "2026-12-15T19:40:31.321Z",
+    "errors": 9,
+    "hints": 41,
+    "fixes": 0,
+    "copilot": "skipped, checked by a person",
+    "skipped": true
+  }
+}
