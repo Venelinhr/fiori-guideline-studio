@@ -1,0 +1,101 @@
+# Task notices for Guideline Studio v2. Started by Studio (Assign) or by the AEM extension (Uploaded).
+# A bot posts the notice, so the receiver gets the email even when the person who clicked is the same person.
+# It reads the people of a role from content/team.json on main, for example { "writer": ["github-login"] }.
+# One open issue per version: "<Guideline> <version> · tasks". Needs no secret.
+name: Notify
+on:
+  workflow_dispatch:
+    inputs:
+      event:
+        description: "assign or uploaded"
+        required: true
+      guideline:
+        description: "Guideline title, for example Expandable Text"
+        required: true
+      slug:
+        description: "Guideline folder, for example expandable-text"
+        required: true
+      version:
+        description: "Version, for example 1.159"
+        required: true
+      role:
+        description: "designer, writer or editor (assign only)"
+        required: false
+      from:
+        description: "Status before"
+        required: false
+      to:
+        description: "Status after"
+        required: false
+      by:
+        description: "Who did it"
+        required: false
+      link:
+        description: "Link that opens the article in Studio"
+        required: false
+      summary:
+        description: "One line summary"
+        required: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      EVENT: ${{ inputs.event }}
+      GUIDELINE: ${{ inputs.guideline }}
+      SLUG: ${{ inputs.slug }}
+      VERSION: ${{ inputs.version }}
+      ROLE: ${{ inputs.role }}
+      FROM_STATUS: ${{ inputs.from }}
+      TO_STATUS: ${{ inputs.to }}
+      BY: ${{ inputs.by }}
+      LINK: ${{ inputs.link }}
+      SUMMARY: ${{ inputs.summary }}
+    steps:
+      - name: Team list (main)
+        uses: actions/checkout@v4
+      - name: Post the notice
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // All values come from environment variables, never pasted into this script.
+            const env = process.env;
+            const ROLE_NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+            const clean = (s) => String(s || "").replace(/[\r\n]+/g, " ").slice(0, 300);
+            const title = `${clean(env.GUIDELINE)} ${clean(env.VERSION)} · tasks`;
+            const { owner, repo } = context.repo;
+
+            // One open issue per version.
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: "open", per_page: 100 });
+            let issue = open.find((i) => i.title === title && !i.pull_request);
+            if (!issue) {
+              const made = await github.rest.issues.create({ owner, repo, title, body: `Hand-offs for **${clean(env.GUIDELINE)}** version ${clean(env.VERSION)}.${env.LINK ? ` Open it in Guideline Studio: ${clean(env.LINK)}` : ""}` });
+              issue = made.data;
+            }
+
+            if (env.EVENT === "assign") {
+              const role = clean(env.ROLE);
+              if (!ROLE_NAMES[role]) { core.setFailed(`Unknown role: ${role}`); return; }
+              let team = {};
+              try { team = JSON.parse(require("fs").readFileSync("content/team.json", "utf8")); } catch (e) { /* no team file */ }
+              const logins = (Array.isArray(team[role]) ? team[role] : []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+              const mention = logins.length ? logins.map((l) => "@" + l).join(" ") : `(no GitHub name for the ${ROLE_NAMES[role]} in content/team.json)`;
+              const body = [
+                `${mention} **${clean(env.GUIDELINE)} ${clean(env.VERSION)}** is assigned to you as **${ROLE_NAMES[role]}**.`,
+                ``,
+                `- **From:** ${clean(env.BY)}`,
+                `- **What:** ${clean(env.FROM_STATUS)} → ${clean(env.TO_STATUS)}`,
+                ...(env.LINK ? [`- **Open it:** ${clean(env.LINK)}`] : []),
+                ``,
+                `**Summary**`,
+                `- ${clean(env.SUMMARY)}`,
+              ].join("\n");
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+            } else if (env.EVENT === "uploaded") {
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: `🚀 **${clean(env.GUIDELINE)} ${clean(env.VERSION)}** is uploaded to AEM${env.BY ? ` (${clean(env.BY)})` : ""}. This task list is closed.` });
+              await github.rest.issues.update({ owner, repo, issue_number: issue.number, state: "closed", state_reason: "completed" });
+            } else {
+              core.setFailed(`Unknown event: ${clean(env.EVENT)}`);
+            }

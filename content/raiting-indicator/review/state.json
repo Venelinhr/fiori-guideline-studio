@@ -1,0 +1,18 @@
+{
+  "team": {
+    "designer": "Venelin H.",
+    "writer": "",
+    "editor": ""
+  },
+  "status": "designer",
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-designer",
+      "time": "2026-12-15T18:46:42.069Z"
+    }
+  ],
+  "skipped": [],
+  "aiDone": []
+}

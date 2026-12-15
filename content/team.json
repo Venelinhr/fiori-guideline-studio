@@ -1,0 +1,13 @@
+{
+  "_comment": "Who gets the email when a version is assigned to a role. Write GitHub user names (not email addresses). GitHub sends the email to the address of that account. More than one name per role is fine.",
+  "designer": [
+    "Venelinhr"
+  ],
+  "writer": [],
+  "editor": [],
+  "names": {
+    "designer": "Venelin H.",
+    "writer": "Alex. M",
+    "editor": "Kristina K."
+  }
+}

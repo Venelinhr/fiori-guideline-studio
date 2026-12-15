@@ -1,0 +1,94 @@
+{
+  "time": "2026-12-15T18:57:06.772Z",
+  "model": "claude-haiku-5-5",
+  "slug": "raiting-indicator",
+  "errors": 7,
+  "hints": 5,
+  "dropped": 0,
+  "findings": [
+    {
+      "where": "Intro > description",
+      "severity": "error",
+      "problem": "Placeholder text left in place of the intro description.",
+      "original": "Your introduction text.",
+      "fix": "Describe the rating indicator and what users use it for, in one or two sentences."
+    },
+    {
+      "where": "Intro > hero image",
+      "severity": "error",
+      "problem": "The image caption is a placeholder, not a label for the picture.",
+      "original": "Your image caption",
+      "fix": "Rating indicator"
+    },
+    {
+      "where": "Intro > hero image",
+      "severity": "error",
+      "problem": "The image has no alt text.",
+      "original": "Image alt text:",
+      "fix": "Image alt text: Rating indicator showing a rating of three out of five stars."
+    },
+    {
+      "where": "Intro > first text",
+      "severity": "hint",
+      "problem": "Link text 'Learn more' does not say where the link goes.",
+      "original": "Learn more.",
+      "fix": "See the SAPUI5 and SAP Web Components documentation."
+    },
+    {
+      "where": "When to Use > Do",
+      "severity": "error",
+      "problem": "Placeholder component name in the usage sentence.",
+      "original": "Use the <component> to:",
+      "fix": "Use the rating indicator to:"
+    },
+    {
+      "where": "When to Use > Do",
+      "severity": "hint",
+      "problem": "List items are placeholders and are not full sentences with a full stop.",
+      "original": "- Do bullet",
+      "fix": "Write each item as a complete sentence ending with a full stop, for example: Use the rating indicator to collect feedback from users."
+    },
+    {
+      "where": "When to Use > Don't",
+      "severity": "hint",
+      "problem": "Apostrophe style differs from the 'Don't' label above and is inconsistent.",
+      "original": "Don’t use the <component> to:",
+      "fix": "Don't use the rating indicator to:"
+    },
+    {
+      "where": "When to Use",
+      "severity": "hint",
+      "problem": "Top tips sit in the usage list. They belong in the info box ('Top Tips') after the availability table in the Intro.",
+      "original": "- Top tip 1",
+      "fix": "Move the top tips into the info box after the availability table in Intro."
+    },
+    {
+      "where": "Anatomy > introduction",
+      "severity": "hint",
+      "problem": "Placeholder introduction text. Also the sentence is not grammatical: 'labels its core element' should be plural.",
+      "original": "labels its core element",
+      "fix": "labels its core elements"
+    },
+    {
+      "where": "Anatomy > element list",
+      "severity": "error",
+      "problem": "List items are placeholder Lorem ipsum text and do not end with a full stop.",
+      "original": "Element: Lorem ipsum dolor sit amet, consetetur sadipscing elitr",
+      "fix": "Element: Describe the element in one sentence ending with a full stop."
+    },
+    {
+      "where": "Anatomy > image",
+      "severity": "error",
+      "problem": "The image caption is a placeholder, not a label for the picture.",
+      "original": "Your anatomy image caption",
+      "fix": "Rating indicator anatomy"
+    },
+    {
+      "where": "Anatomy > image",
+      "severity": "error",
+      "problem": "The image has no alt text.",
+      "original": "Image alt text:",
+      "fix": "Image alt text: Rating indicator with its labelled elements: container, rating stars and value."
+    }
+  ]
+}
