@@ -4,7 +4,7 @@
     "writer": "",
     "editor": ""
   },
-  "status": "editor",
+  "status": "approved",
   "signoffs": [
     {
       "role": "editor",
@@ -23,7 +23,18 @@
       "name": "Veni",
       "action": "assign-editor",
       "time": "2026-12-16T08:40:20.813Z"
+    },
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "approved",
+      "time": "2026-12-16T08:41:33.659Z"
     }
   ],
-  "skipped": []
+  "skipped": [],
+  "dismissed": {
+    "by": "Krisi",
+    "role": "editor",
+    "time": "2026-12-16T08:40:45.738Z"
+  }
 }
