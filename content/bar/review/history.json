@@ -99,5 +99,15 @@
     "time": "2026-12-16T08:38:08.172Z",
     "kind": "suggestion",
     "acceptedBy": "Veni"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "With UX writer",
+    "new": "In editor review (Editor)",
+    "author": "Veni",
+    "time": "2026-12-16T08:40:20.813Z",
+    "kind": "assign"
   }
 ]
