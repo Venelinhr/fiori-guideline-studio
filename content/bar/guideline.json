@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "guided": true,
+    "version": "1.163"
+  },
+  "model": {
+    "component": "bar",
+    "source": "figma",
+    "sections": [],
+    "pageTitle": "Bar"
+  }
+}
