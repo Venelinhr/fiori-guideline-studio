@@ -12,7 +12,7 @@ version: "1.161"
 This guideline now covers both SAPUI5 and SAP Web Components. [Learn more.](https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines)
 :::
 
-Your introduction text.
+Suggest new text.
 
 ![](images/01-raiting-indicator-new-image-crf6vqpy-v1-161.png "01_Raiting Indicator_New image crf6vqpy_v1.161")
 Caption: Your image caption
@@ -44,12 +44,10 @@ This component is available in the following libraries:
 ## When to Use
 
 ::: do
-Use the <component> to:
+add component name to:
 
 - Do bullet
-
 - Do bullet
-
 - Do bullet
 :::
 

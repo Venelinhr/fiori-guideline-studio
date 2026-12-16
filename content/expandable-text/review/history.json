@@ -308,5 +308,27 @@
     "author": "Alex",
     "time": "2026-12-15T19:26:18.697Z",
     "kind": "assign"
+  },
+  {
+    "key": "i9vnp829:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Your introduction text.</p>",
+    "new": "<p>Suggest new text.</p>",
+    "author": "Alex",
+    "time": "2026-12-15T19:27:57.948Z",
+    "kind": "suggestion",
+    "acceptedBy": "Veni"
+  },
+  {
+    "key": "bh4xst38:items.0",
+    "label": "Do",
+    "section": "When to Use",
+    "old": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+    "new": "<p>add component name to:</p><ul><li>Do bullet</li><li>Do bullet</li><li>Do bullet</li></ul>",
+    "author": "Alex",
+    "time": "2026-12-15T19:28:22.717Z",
+    "kind": "suggestion",
+    "acceptedBy": "Veni"
   }
 ]

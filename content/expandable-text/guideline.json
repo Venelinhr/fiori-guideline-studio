@@ -19,7 +19,7 @@
           },
           {
             "type": "text",
-            "html": "<p>Your introduction text.</p>",
+            "html": "<p>Suggest new text.</p>",
             "id": "i9vnp829"
           },
           {
@@ -122,7 +122,7 @@
             "items": [
               {
                 "doOrDont": "do",
-                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+                "html": "<p>add component name to:</p><ul><li>Do bullet</li><li>Do bullet</li><li>Do bullet</li></ul>",
                 "showDivider": false
               },
               {

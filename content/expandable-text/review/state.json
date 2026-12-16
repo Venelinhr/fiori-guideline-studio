@@ -27,13 +27,9 @@
   ],
   "skipped": [],
   "aiDone": [],
-  "lastCheck": {
-    "by": "Krisi",
-    "role": "editor",
-    "time": "2026-12-15T18:59:53.394Z",
-    "errors": 0,
-    "hints": 4,
-    "fixes": 0,
-    "copilot": "not asked (no pull request yet)"
+  "dismissed": {
+    "by": "Veni",
+    "role": "designer",
+    "time": "2026-12-15T19:28:45.634Z"
   }
 }
