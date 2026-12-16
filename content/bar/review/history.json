@@ -88,5 +88,16 @@
     "author": "Veni",
     "time": "2026-12-16T08:35:20.380Z",
     "kind": "assign"
+  },
+  {
+    "key": "soh2dv65:html",
+    "label": "Text",
+    "section": "Intro",
+    "old": "<p>Your introduction text.</p>",
+    "new": "<p>new!</p>",
+    "author": "Alex",
+    "time": "2026-12-16T08:38:08.172Z",
+    "kind": "suggestion",
+    "acceptedBy": "Veni"
   }
 ]

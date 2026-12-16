@@ -11,7 +11,7 @@ version: "1.163"
 This guideline now covers both SAPUI5 and SAP Web Components. [Learn more.](https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines)
 :::
 
-Your introduction text.
+new!
 
 ![](images/01-bar-new-image-chaudb36-v1-163.png "01_Bar_New image chaudb36_v1.163")
 Caption: Your image caption
