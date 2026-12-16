@@ -8,5 +8,85 @@
     "author": "Krisi",
     "time": "2026-12-16T08:29:40.066Z",
     "kind": "assign"
+  },
+  {
+    "key": "6hfgaq83:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-16T08:30:45.344Z",
+    "kind": "structure"
+  },
+  {
+    "key": "soh2dv65:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "moved a Text down",
+    "author": "Krisi",
+    "time": "2026-12-16T08:31:49.721Z",
+    "kind": "structure"
+  },
+  {
+    "key": "soh2dv65:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "moved a Text up",
+    "author": "Krisi",
+    "time": "2026-12-16T08:31:51.821Z",
+    "kind": "structure"
+  },
+  {
+    "key": "4gw2nc0w:section",
+    "label": "Structure",
+    "section": "When to Use",
+    "old": "",
+    "new": "added the section \"When to Use\"",
+    "author": "Krisi",
+    "time": "2026-12-16T08:32:14.776Z",
+    "kind": "structure"
+  },
+  {
+    "key": "x78gs0gs:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "added the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-16T08:32:40.927Z",
+    "kind": "structure"
+  },
+  {
+    "key": "x78gs0gs:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "replaced the layout of \"Anatomy\" with Small component, with sub-sections",
+    "author": "Krisi",
+    "time": "2026-12-16T08:32:47.736Z",
+    "kind": "structure"
+  },
+  {
+    "key": "x78gs0gs:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "deleted the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-16T08:33:01.631Z",
+    "kind": "structure"
+  },
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "With designer",
+    "new": "With UX writer (UX writer)",
+    "author": "Veni",
+    "time": "2026-12-16T08:35:20.380Z",
+    "kind": "assign"
   }
 ]

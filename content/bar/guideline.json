@@ -6,7 +6,145 @@
   "model": {
     "component": "bar",
     "source": "figma",
-    "sections": [],
+    "sections": [
+      {
+        "title": "Intro",
+        "blocks": [
+          {
+            "type": "message-strip",
+            "style": "information",
+            "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/get-started/ui-elements-sap-design-system#transition-to-unified-component-guidelines\">Learn more.</a></p>",
+            "id": "eywonmpq"
+          },
+          {
+            "type": "text",
+            "html": "<p>Your introduction text.</p>",
+            "id": "soh2dv65"
+          },
+          {
+            "type": "image",
+            "ref": "",
+            "caption": "Your image caption",
+            "variant": "large",
+            "figmaName": "01_Bar_New image chaudb36_v1.163",
+            "alt": "",
+            "id": "chaudb36"
+          },
+          {
+            "type": "text",
+            "html": "<h3>Component availability</h3>\n<p>This component is available in the following libraries:</p>",
+            "id": "jep4i0rn"
+          },
+          {
+            "type": "text",
+            "html": "<p>[internal_only]</p>",
+            "id": "674gtr5j"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>internal</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "q2hdqy9h"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/internal_only]</p>",
+            "id": "y7po7f51"
+          },
+          {
+            "type": "text",
+            "html": "<p>[external_only]</p>",
+            "id": "f2qnmtnw"
+          },
+          {
+            "type": "table",
+            "rows": [
+              [
+                "<p>Library</p>",
+                "<p>Technical Name</p>",
+                "<p>Identifier</p>"
+              ],
+              [
+                "<p>SAPUI5 Demo Kit</p>",
+                "<p>&lt;SAPUI5 component name&gt; [link to sample]</p>",
+                "<p>:badge, info, large, _, SAPUI5:</p>"
+              ],
+              [
+                "<p>SAP Web Components</p>",
+                "<p>&lt;Web component name&gt; [link to documentation]</p>",
+                "<p>:badge, info, large, _, SAP Web Components:&nbsp;</p>"
+              ],
+              [
+                "<p>SAP Fiori for Web UI Kit (Figma)</p>",
+                "<p>&lt;Component name in Figma UI Kit&gt; [link to <strong>external</strong> UI Kit]</p>",
+                "<p>:badge, info, large, _, Figma:&nbsp;</p>"
+              ]
+            ],
+            "id": "c0w6znrj"
+          },
+          {
+            "type": "text",
+            "html": "<p>[/external_only]</p>",
+            "id": "e247ydsh"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "6hfgaq83",
+        "step": "intro",
+        "variant": "intro"
+      },
+      {
+        "title": "When to Use",
+        "blocks": [
+          {
+            "type": "when-to-use",
+            "items": [
+              {
+                "doOrDont": "do",
+                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
+                "showDivider": false
+              },
+              {
+                "doOrDont": "dont",
+                "html": "<p>Don’t use the &lt;component&gt; to:</p>\n<ul>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n</ul>",
+                "showDivider": false
+              }
+            ],
+            "id": "zkefj6nt"
+          },
+          {
+            "type": "info",
+            "infoClass": "toptip",
+            "html": "<ul>\n <li>Top tip 1</li>\n <li>Top tip 2</li>\n <li>Top tip 3</li>\n <li>Top tip 4</li>\n <li>Top tip 5</li>\n</ul>",
+            "id": "87tqozs8"
+          }
+        ],
+        "titleLevel": "h2",
+        "id": "4gw2nc0w",
+        "step": "when",
+        "variant": "when"
+      }
+    ],
     "pageTitle": "Bar"
   }
 }
