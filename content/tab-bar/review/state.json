@@ -25,14 +25,9 @@
       "time": "2026-12-15T19:40:31.327Z"
     }
   ],
-  "lastCheck": {
+  "dismissed": {
     "by": "Krisi",
     "role": "editor",
-    "time": "2026-12-15T19:40:31.321Z",
-    "errors": 9,
-    "hints": 41,
-    "fixes": 0,
-    "copilot": "skipped, checked by a person",
-    "skipped": true
+    "time": "2026-12-16T08:09:37.409Z"
   }
 }
