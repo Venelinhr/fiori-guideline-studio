@@ -1,0 +1,202 @@
+[
+  {
+    "key": "",
+    "label": "Assigned",
+    "section": "",
+    "old": "Draft",
+    "new": "With designer (Designer)",
+    "author": "Krisi",
+    "time": "2026-12-15T18:46:42.069Z",
+    "kind": "assign"
+  },
+  {
+    "key": "uh949ngl:section",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "added the section \"Intro\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:49:32.453Z",
+    "kind": "structure"
+  },
+  {
+    "key": "qi4od1c6:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "moved a Message Strip down",
+    "author": "Krisi",
+    "time": "2026-12-15T18:49:48.114Z",
+    "kind": "structure"
+  },
+  {
+    "key": "qi4od1c6:block",
+    "label": "Structure",
+    "section": "Intro",
+    "old": "",
+    "new": "moved a Message Strip up",
+    "author": "Krisi",
+    "time": "2026-12-15T18:49:49.068Z",
+    "kind": "structure"
+  },
+  {
+    "key": "1rpsqosj:section",
+    "label": "Structure",
+    "section": "When to Use",
+    "old": "",
+    "new": "added the section \"When to Use\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:51:40.285Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "added the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:52:19.924Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "replaced the layout of \"Anatomy\" with Small component, with sub-sections",
+    "author": "Krisi",
+    "time": "2026-12-15T18:52:57.957Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "replaced the layout of \"Anatomy\" with Big component",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:00.032Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "replaced the layout of \"Anatomy\" with Small component",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:02.651Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "removed \"Part 1\" from \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:31.308Z",
+    "kind": "structure"
+  },
+  {
+    "key": "elcnmbi0:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "deleted the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:34.612Z",
+    "kind": "structure"
+  },
+  {
+    "key": "fvhhafs1:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "added the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:37.015Z",
+    "kind": "structure"
+  },
+  {
+    "key": "fvhhafs1:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "deleted the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:39.586Z",
+    "kind": "structure"
+  },
+  {
+    "key": "469t35a7:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "added the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:41.994Z",
+    "kind": "structure"
+  },
+  {
+    "key": "469t35a7:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "duplicated the section \"Anatomy\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:52.622Z",
+    "kind": "structure"
+  },
+  {
+    "key": "xwzc3yq0:section",
+    "label": "Structure",
+    "section": "Anatomy (copy)",
+    "old": "",
+    "new": "deleted the section \"Anatomy (copy)\"",
+    "author": "Krisi",
+    "time": "2026-12-15T18:53:55.987Z",
+    "kind": "structure"
+  },
+  {
+    "key": "469t35a7:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "moved the section \"Anatomy\" up",
+    "author": "Krisi",
+    "time": "2026-12-15T18:54:07.792Z",
+    "kind": "structure"
+  },
+  {
+    "key": "469t35a7:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "moved the section \"Anatomy\" down",
+    "author": "Krisi",
+    "time": "2026-12-15T18:54:08.642Z",
+    "kind": "structure"
+  },
+  {
+    "key": "u5svydfr:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-18T15:20:34.146Z",
+    "kind": "structure"
+  },
+  {
+    "key": "u5svydfr:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-18T15:20:38.749Z",
+    "kind": "structure"
+  }
+]

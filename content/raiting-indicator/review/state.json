@@ -1,0 +1,27 @@
+{
+  "team": {
+    "designer": "Venelin H.",
+    "writer": "",
+    "editor": ""
+  },
+  "status": "designer",
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Krisi",
+      "action": "assign-designer",
+      "time": "2026-12-15T18:46:42.069Z"
+    }
+  ],
+  "skipped": [],
+  "aiDone": [],
+  "lastCheck": {
+    "by": "Krisi",
+    "role": "editor",
+    "time": "2026-12-15T18:59:53.394Z",
+    "errors": 0,
+    "hints": 4,
+    "fixes": 0,
+    "copilot": "not asked (no pull request yet)"
+  }
+}
