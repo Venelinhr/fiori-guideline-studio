@@ -198,5 +198,45 @@
     "author": "Veni",
     "time": "2026-12-18T15:20:38.749Z",
     "kind": "structure"
+  },
+  {
+    "key": "udzadkqg:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "added the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-18T15:21:01.895Z",
+    "kind": "structure"
+  },
+  {
+    "key": "udzadkqg:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "replaced the layout of \"Types\" with Small images",
+    "author": "Veni",
+    "time": "2026-12-18T15:23:46.177Z",
+    "kind": "structure"
+  },
+  {
+    "key": "udzadkqg:section",
+    "label": "Structure",
+    "section": "Types",
+    "old": "",
+    "new": "deleted the section \"Types\"",
+    "author": "Veni",
+    "time": "2026-12-18T15:23:51.075Z",
+    "kind": "structure"
+  },
+  {
+    "key": "469t35a7:section",
+    "label": "Structure",
+    "section": "Anatomy",
+    "old": "",
+    "new": "deleted the section \"Anatomy\"",
+    "author": "Veni",
+    "time": "2026-12-18T15:23:57.817Z",
+    "kind": "structure"
   }
 ]

@@ -142,45 +142,6 @@
         "id": "1rpsqosj",
         "step": "when",
         "variant": "when"
-      },
-      {
-        "title": "Anatomy",
-        "blocks": [
-          {
-            "type": "text",
-            "html": "<p>This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.</p>",
-            "id": "54qshuw0"
-          },
-          {
-            "type": "columns",
-            "columnCount": 2,
-            "columns": [
-              [
-                {
-                  "type": "text",
-                  "html": "<ol>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element: </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n <li><strong>Element (optional): </strong>Lorem ipsum dolor sit amet, consetetur sadipscing elitr</li>\n</ol>",
-                  "id": "1vmjx6mb"
-                }
-              ],
-              [
-                {
-                  "type": "image",
-                  "ref": "",
-                  "caption": "Your anatomy image caption",
-                  "variant": "large",
-                  "figmaName": "02_Raiting Indicator_New image bwpl35vu_v1.161",
-                  "alt": "",
-                  "id": "bwpl35vu"
-                }
-              ]
-            ],
-            "id": "fz352d8s"
-          }
-        ],
-        "titleLevel": "h2",
-        "id": "469t35a7",
-        "step": "anatomy",
-        "variant": "small"
       }
     ],
     "pageTitle": "Raiting Indicator"

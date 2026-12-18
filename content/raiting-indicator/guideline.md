@@ -72,22 +72,3 @@ Don’t use the <component> to:
 
 - Top tip 5
 :::
-
-## Anatomy
-
-This is placeholder introduction text for the component anatomy illustration. It explains how the component is structured and labels its core element - such as container, header or title, content area, actions, icons, states, and spacing - and how these parts relate to one another.
-
-::: columns 2
-1. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
-
-2. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
-
-3. **Element:** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
-
-4. **Element (optional):** Lorem ipsum dolor sit amet, consetetur sadipscing elitr
-
---- column ---
-
-![](images/02-raiting-indicator-new-image-bwpl35vu-v1-161.png "02_Raiting Indicator_New image bwpl35vu_v1.161")
-Caption: Your anatomy image caption
-:::
