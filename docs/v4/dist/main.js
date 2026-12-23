@@ -835,8 +835,8 @@ function publishState(mine, myVersion, main, mainVersion) {
   return mainVersion === myVersion && JSON.stringify(mine) === JSON.stringify(main) ? "published" : "unfinished";
 }
 var aiWritable = (f) => f.type === "write" || isPlaceholderText(f.original) || /^(describe|write|add|replace|move|put|insert|remove|explain|list)\b/i.test(f.fix.trim());
-var noticeText = (role, logins) => {
-  const name = role === "writer" ? "UX writer" : role === "editor" ? "Editor" : "Designer";
+var noticeText = (role, logins, label = "") => {
+  const name = label || (role === "writer" ? "UX writer" : role === "editor" ? "Editor" : "Designer");
   return logins.length ? `${logins.map((l) => "@" + l).join(", ")} gets an email in about a minute.` : `No email: the ${name} has no GitHub name. Ask the admin to add one.`;
 };
 
@@ -2082,6 +2082,22 @@ var ROLES = ["designer", "writer", "editor"];
 var RIGHTS = { edit: "Change text and layout", suggest: "Suggest new text", decide: "Accept or reject suggestions", assign: "Assign the task", approve: "Approve", send: "Send to AEM", delete: "Delete a version" };
 var DEFAULT_RIGHTS = { designer: ["edit", "decide", "assign"], writer: ["suggest", "assign"], editor: ["edit", "decide", "assign", "approve", "send", "delete"] };
 var has = (list, login) => !!login && (list ?? []).some((x) => x.toLowerCase() === login.toLowerCase());
+var DEFAULT_LABELS = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+var labelOf = (team3, r) => team3.labels?.[r] || DEFAULT_LABELS[r];
+function cleanName(team3, label, except) {
+  const name = label.trim().replace(/\s+/g, " ");
+  if (!/\p{L}/u.test(name)) throw new Error("Type a name for the role.");
+  if (name.length > 30) throw new Error("Use a name of 30 letters or less.");
+  const others = [...ROLES.filter((r) => r !== except).map((r) => labelOf(team3, r)), ...Object.entries(team3.personas ?? {}).filter(([k]) => k !== except).map(([, p]) => p.label), "Super admin"];
+  if (others.some((o) => o.toLowerCase() === name.toLowerCase())) throw new Error(`A role "${name}" exists already.`);
+  return name;
+}
+function saveRole(team3, r, label, rights) {
+  const name = cleanName(team3, label, r), labels = { ...team3.labels ?? {} };
+  if (name === DEFAULT_LABELS[r]) delete labels[r];
+  else labels[r] = name;
+  return { ...team3, labels, rights: { ...team3.rights ?? {}, [r]: rights } };
+}
 var rightsOf = (team3, r) => team3.rights?.[r] ?? DEFAULT_RIGHTS[r];
 var grantsOf = (team3, login) => [
   ...ROLES.filter((r) => has(team3[r], login)).map((r) => ({ like: r, rights: rightsOf(team3, r) })),
@@ -2129,12 +2145,11 @@ function removePerson(team3, login, owner2) {
   delete out.people[login.toLowerCase()];
   return out;
 }
-var keyOf = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+var keyOf = (label) => label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
 function savePersona(team3, key, label, like, rights) {
-  const name = label.trim();
-  if (!/[a-z]/i.test(name)) throw new Error("Type a name for the role.");
-  const k = key || keyOf(name);
-  if (!key && (team3.personas?.[k] || ROLES.includes(k) || k === "admin")) throw new Error(`A role "${name}" exists already.`);
+  const name = cleanName(team3, label, key);
+  let k = key || keyOf(name);
+  if (!key) for (let i = 2; team3.personas?.[k] || ROLES.includes(k) || k === "admin"; i++) k = `${keyOf(name)}-${i}`;
   return { ...team3, personas: { ...team3.personas ?? {}, [k]: { label: name, like, rights, members: team3.personas?.[k]?.members ?? [] } } };
 }
 function removePersona(team3, key) {
@@ -2144,7 +2159,6 @@ function removePersona(team3, key) {
 }
 
 // studio-v4/admin.ts
-var NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
 var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
 var h = (tag, cls = "", text = "") => {
   const e = document.createElement(tag);
@@ -2189,7 +2203,7 @@ var check = (text, on, value, off = false) => {
   const l = h("label", "v4-chk");
   const c = h("input");
   c.type = "checkbox";
-  c.checked = on;
+  c.defaultChecked = c.checked = on;
   c.value = value;
   c.disabled = off;
   l.append(c, document.createTextNode(text));
@@ -2240,8 +2254,14 @@ async function renderAdmin(box, d) {
     forgetSaved(MAIN);
     await commitFiles(MAIN, [{ path: "content/team.json", content: JSON.stringify(t, null, 2) + "\n" }], message);
     d.setTeam(t);
+    names();
   };
   const extras = () => Object.entries(d.team().personas ?? {});
+  const NAMES = {};
+  const names = () => {
+    for (const r of ROLES) NAMES[r] = labelOf(d.team(), r);
+  };
+  names();
   const redraw = [];
   const refresh = () => Promise.all(redraw.map((f) => f()));
   const nameOf = (login) => d.team().people?.[login.toLowerCase()] || login;
@@ -2274,14 +2294,24 @@ async function renderAdmin(box, d) {
         const act = h("td", "v4-act");
         act.append(btn("Save", () => {
           const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
-          void save2((team3) => {
-            const next = setRoles(team3, p.login, on.filter((x) => ROLES.includes(x)), name.value.trim(), on.includes("admin"), on.filter((x) => x.startsWith("+")).map((x) => x.slice(1)));
-            if (!next.admin?.length) throw new Error("There must be one super admin.");
-            return next;
-          }, `Roles of ${p.login}`).then(() => {
+          void (async () => {
+            const text = (b) => b.l.textContent ?? "";
+            const added = boxes.filter((b) => b.c.checked && !b.c.defaultChecked).map(text), removed = boxes.filter((b) => !b.c.checked && b.c.defaultChecked).map(text);
+            const renamed = name.value.trim() !== p.name && !!name.value.trim();
+            if (!added.length && !removed.length && !renamed) {
+              d.toast("Nothing changed.", "ok");
+              return;
+            }
+            const what2 = [added.length ? `Gets: ${added.join(", ")}.` : "", removed.length ? `Loses: ${removed.join(", ")}.` : "", renamed ? `New name: ${name.value.trim()}.` : "", added.includes("Super admin") ? "A super admin can change everything, also your own rights." : ""].filter(Boolean).join(" ");
+            if (!await d.confirm(`Change the rights of @${p.login}?`, what2, "Yes, change", added.includes("Super admin") || removed.length ? "dangerfill" : "primary")) return;
+            await save2((team3) => {
+              const next = setRoles(team3, p.login, on.filter((x) => ROLES.includes(x)), name.value.trim(), on.includes("admin"), on.filter((x) => x.startsWith("+")).map((x) => x.slice(1)));
+              if (!next.admin?.length) throw new Error("There must be one super admin.");
+              return next;
+            }, `Roles of ${p.login}`);
             d.toast("Saved.", "ok");
-            return refresh();
-          }).catch(fail);
+            await refresh();
+          })().catch(fail);
         }, "primary"));
         if (invited) act.append(btn("Cancel invitation", () => {
           void (async () => {
@@ -2326,22 +2356,37 @@ async function renderAdmin(box, d) {
       const team3 = d.team();
       const card2 = (key, label, like, rights, kind, members) => {
         const c = h("div", "v4-card");
-        const name = input("Role name");
+        const name = input("Role name", kind === "new" ? "Type any new name" : "Role name");
         name.value = label;
-        name.disabled = kind === "base";
-        const works = select("Works like", ROLES.map((r) => [r, NAMES[r]]));
+        const works = select("Takes its turn at", [...kind === "new" ? [["", "Choose a step\u2026"]] : [], ...ROLES.map((r) => [r, `${NAMES[r]} step`])]);
         works.value = like;
         works.disabled = kind === "base";
         const boxes = Object.keys(RIGHTS).map((r) => check(RIGHTS[r], rights.includes(r), r));
         const list = h("div", "v4-rights");
         list.append(...boxes.map((b) => b.l));
         const act = row(btn(kind === "new" ? "Create role" : "Save", () => {
-          const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
-          void save2((x) => kind === "base" ? { ...x, rights: { ...x.rights ?? {}, [key]: on } } : savePersona(x, key, name.value, works.value, on), `Rights of ${name.value || key}`).then(() => {
+          void (async () => {
+            const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
+            const newName = name.value.trim(), who2 = `${members} person${members === 1 ? "" : "s"}`;
+            const change = (x) => kind === "base" ? saveRole(x, key, newName, on) : savePersona(x, key, newName, works.value, on);
+            if (kind !== "base" && !works.value) {
+              d.toast("Choose the step where this role takes its turn.", "err");
+              return;
+            }
+            change(d.team());
+            const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
+            const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && works.value !== like;
+            if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) {
+              d.toast("Nothing changed.", "ok");
+              return;
+            }
+            const what2 = kind === "new" ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. Takes its turn at: ${works.selectedOptions[0].textContent}.` : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `Turn moves to: ${works.selectedOptions[0].textContent}.` : "", `This changes ${who2}.`].filter(Boolean).join(" ");
+            if (!await d.confirm(kind === "new" ? `Create the role "${newName}"?` : `Change the role "${label}"?`, what2, kind === "new" ? "Create role" : "Yes, change", removed.length ? "dangerfill" : "primary")) return;
+            await save2(change, `Role ${newName}`);
             d.toast("Role saved.", "ok");
             draw();
-            return refresh();
-          }).catch(fail);
+            await refresh();
+          })().catch(fail);
         }, "primary"));
         if (kind === "extra") act.append(btn("Delete role", () => {
           void (async () => {
@@ -2356,7 +2401,7 @@ async function renderAdmin(box, d) {
           })();
         }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
-        c.append(field("Name", name), field("Works like (screen and turn)", works), list, act);
+        c.append(field("Name", name), field("Takes its turn at", works), list, act);
         if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
         return c;
       };
@@ -2365,7 +2410,11 @@ async function renderAdmin(box, d) {
       const admin = h("div", "v4-card");
       admin.append(h("strong", "", "Super admin"), h("p", "v4-note", "Every right, plus this page. It cannot be changed, so you cannot lock yourself out."));
       host.append(admin);
-      const add = btn("+ New role", () => host.insertBefore(card2("", "", "writer", ["suggest"], "new", 0), add), "v4-add");
+      const add = btn("+ New role", () => {
+        const c = card2("", "", "", [], "new", 0);
+        host.insertBefore(c, add);
+        c.querySelector("input")?.focus();
+      }, "v4-add");
       host.append(add);
     };
     redraw.push(draw);
@@ -2453,9 +2502,9 @@ async function renderAdmin(box, d) {
   });
   let tasksP = null;
   const loadTasks = () => tasksP ??= (async () => {
-    const names = (await listBranches(true)).filter((n) => /^v\d+-\d+\/[a-z0-9-]+$/.test(n));
+    const names2 = (await listBranches(true)).filter((n) => /^v\d+-\d+\/[a-z0-9-]+$/.test(n));
     const issues = await allIssues().catch(() => []);
-    return Promise.all(names.map(async (n) => {
+    return Promise.all(names2.map(async (n) => {
       const [bv, slug3] = n.split("/");
       const [state, history2, doc] = await Promise.all([
         readJson(`content/${slug3}/review/state.json`, n, {}),
@@ -4394,7 +4443,7 @@ function assignWithBox(role) {
       void assignTo(role, false).then(done2);
     };
     d.append(h2("h3", "", `Give to ${ROLE_NAMES[role]}`));
-    d.append(to.length ? sel : h2("p", "v4-warn", noticeText(role, [])));
+    d.append(to.length ? sel : h2("p", "v4-warn", noticeText(role, [], ROLE_NAMES[role])));
     if (left.length) d.append(h2("p", "v4-warn", `Not finished: ${left.join("; ")}.`));
     const row2 = h2("div", "row");
     row2.append(btn2("Cancel", () => end(false), "small"), btn2("Assign", () => end(true), "small primary"));
@@ -4408,7 +4457,16 @@ async function autoRole() {
   team2 = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((x) => x.ok ? x.json() : {}).catch(() => ({}));
   applyRole();
 }
+function renameRoles() {
+  for (const r of ROLES) ROLE_NAMES[r] = labelOf(team2, r);
+  STATUS2.writer = `With ${ROLE_NAMES.writer}`;
+  STATUS2.designer = `With ${ROLE_NAMES.designer}`;
+  STATUS2.editor = `In ${ROLE_NAMES.editor} review`;
+  document.querySelectorAll("#rolemenu [data-role]").forEach((b) => b.textContent = ROLE_NAMES[b.dataset.role]);
+  document.querySelectorAll("#role option").forEach((o) => o.textContent = ROLE_NAMES[o.value]);
+}
 function applyRole() {
+  renameRoles();
   const mine = myRoles();
   const sel = $("#role");
   const picked = store.get("v4role"), turn = model ? stageRole(String(review.state.status ?? "draft")) : void 0;
@@ -4454,7 +4512,7 @@ async function notifyAssignee(role, from, toStatus) {
       if (!/to_user|Unexpected inputs/i.test(e.message)) throw e;
       await dispatchNotify(inputs);
     }
-    return noticeText(role, logins);
+    return noticeText(role, logins, ROLE_NAMES[role]);
   } catch (e) {
     return `${await notifyAssigneeComment(role, from, toStatus)} (The bot job did not start: ${e.message}.)`;
   }
@@ -5116,7 +5174,7 @@ function buildBar() {
 var blockKey = (b) => b.type === "title" ? `${b.id}:text` : `${b.id}:html`;
 function guard() {
   if (isWriter()) {
-    toast("As UX writer you suggest new text. The designer adds, removes and replaces sections.", "err");
+    toast(`As ${ROLE_NAMES.writer} you suggest new text. The ${ROLE_NAMES.designer} adds, removes and replaces sections.`, "err");
     return false;
   }
   if (locked()) {
@@ -6546,7 +6604,7 @@ function showLanding() {
   if (isEd) ws.append(h2("h2", "ws-h", "Guidelines"));
   const bar2 = h2("div", "ws-filter"), fchips = h2("div", "ws-chips");
   const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]];
-  const STAGES = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
+  const STAGES = ROLES.map((r) => [r, ROLE_NAMES[r]]);
   const CHIPST = [["approved", "Approved"], ["uploaded", "In AEM"]];
   let filter = isEd ? "all" : "mine", touched = !isEd, q = "";
   const fb = /* @__PURE__ */ new Map();
@@ -7759,7 +7817,7 @@ function fillGuide(g) {
   left.append(head);
   const line = h2("p", "v3-line");
   if (isWriter()) {
-    line.append(h2("strong", "", "UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
+    line.append(h2("strong", "", `${ROLE_NAMES.writer}. `), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
     left.append(line);
     g.append(left);
     return;
@@ -7776,7 +7834,7 @@ function fillGuide(g) {
     if (nx.step.optional) right.append(btn2("Skip", () => skipStep(nx.step.id), "small"));
     right.append(btn2(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"), infoBtn(nx.step.id));
   } else {
-    line.append(h2("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
+    line.append(h2("strong", "", "All steps are done. "), document.createTextNode(`Next: run the check, then use Assign to give the guideline to the ${ROLE_NAMES.writer}.`));
     left.append(line);
     right.append(btn2("Run check", () => $("#runcheck").click(), "small primary"));
   }
@@ -7815,7 +7873,7 @@ function nextCard() {
     w.append(
       h2("span", "v3-kicker", "End of the guideline"),
       h2("h3", "", "You see all the parts that are ready"),
-      h2("p", "", nx ? `As UX writer you change the wording only. The designer adds the next part: ${nx.step.title}.` : "As UX writer you change the wording only. All parts are added.")
+      h2("p", "", nx ? `As ${ROLE_NAMES.writer} you change the wording only. The ${ROLE_NAMES.designer} adds the next part: ${nx.step.title}.` : `As ${ROLE_NAMES.writer} you change the wording only. All parts are added.`)
     );
     const row2 = h2("div", "row");
     row2.append(btn2("Switch to Designer to add parts", () => {
@@ -7837,7 +7895,7 @@ function nextCard() {
     c.append(row2);
     c.append(infoBtn(nx.step.id, "card-i"));
   } else {
-    c.append(h2("span", "v3-kicker", "What's next"), h2("h3", "", `All ${TOTAL} steps are done`), h2("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
+    c.append(h2("span", "v3-kicker", "What's next"), h2("h3", "", `All ${TOTAL} steps are done`), h2("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give it to the next person."));
     const row2 = h2("div", "row");
     row2.append(btn2("Run check", () => $("#runcheck").click(), "primary"));
     c.append(row2);
@@ -8418,7 +8476,7 @@ function ownerStep(o, what) {
       note.addEventListener("input", () => {
         o.note = note.value.trim();
       });
-      body.append(labelled("Designer", sel), other, labelled("What is new (the designer sees it)", note));
+      body.append(labelled(ROLE_NAMES.designer, sel), other, labelled("What is new (the designer sees it)", note));
     },
     ok: () => o.owner ? true : "Pick the designer."
   };

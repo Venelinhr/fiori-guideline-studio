@@ -19,8 +19,8 @@ export function publishState(mine: unknown, myVersion: string, main: unknown, ma
 export const aiWritable = (f: { original: string; fix: string; type?: string }): boolean =>
   f.type === "write" || isPlaceholderText(f.original) || /^(describe|write|add|replace|move|put|insert|remove|explain|list)\b/i.test(f.fix.trim());
 
-export const noticeText = (role: string, logins: string[]): string => {
-  const name = role === "writer" ? "UX writer" : role === "editor" ? "Editor" : "Designer";
+export const noticeText = (role: string, logins: string[], label = ""): string => {
+  const name = label || (role === "writer" ? "UX writer" : role === "editor" ? "Editor" : "Designer");
   return logins.length ? `${logins.map((l) => "@" + l).join(", ")} gets an email in about a minute.`
     : `No email: the ${name} has no GitHub name. Ask the admin to add one.`;
 };

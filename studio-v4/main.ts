@@ -15,7 +15,7 @@ import * as FL from "./flow";
 import * as P from "./presets";
 import * as AS from "./autosave";
 import * as IDB from "./idb";
-import { rolesOf, grantsOf, membersLike, isAdmin, can, stageRole, ROLES, type Team as People, type Role, type Action } from "./access";
+import { rolesOf, grantsOf, membersLike, labelOf, isAdmin, can, stageRole, ROLES, type Team as People, type Role, type Action } from "./access";
 import { wrongArticle, publishState, aiWritable, noticeText } from "./trust";
 import { renderAdmin } from "./admin";
 
@@ -989,7 +989,7 @@ function assignWithBox(role: Role): Promise<void> {
     const note = h("textarea") as HTMLTextAreaElement; note.rows = 2; note.placeholder = "Note for them (optional)"; note.setAttribute("aria-label", "Note");
     const end = (go: boolean) => { d.close(); d.remove(); if (!go) { done(); return; } review.state.assignee = sel.value || undefined; review.state.note = note.value.trim() || undefined; void assignTo(role, false).then(done); };
     d.append(h("h3", "", `Give to ${ROLE_NAMES[role]}`));
-    d.append(to.length ? sel : h("p", "v4-warn", noticeText(role, [])));
+    d.append(to.length ? sel : h("p", "v4-warn", noticeText(role, [], ROLE_NAMES[role])));
     if (left.length) d.append(h("p", "v4-warn", `Not finished: ${left.join("; ")}.`));
     const row = h("div", "row"); row.append(btn("Cancel", () => end(false), "small"), btn("Assign", () => end(true), "small primary"));
     d.append(note, row); d.addEventListener("cancel", () => end(false));
@@ -1002,7 +1002,15 @@ async function autoRole() {
   applyRole();
 }
 /** V4: the role on screen. Only roles you have. With one role there is nothing to pick. */
+/** The names the super admin gave the roles, everywhere they are shown. */
+function renameRoles() {
+  for (const r of ROLES) ROLE_NAMES[r] = labelOf(team, r);
+  STATUS.writer = `With ${ROLE_NAMES.writer}`; STATUS.designer = `With ${ROLE_NAMES.designer}`; STATUS.editor = `In ${ROLE_NAMES.editor} review`;
+  document.querySelectorAll<HTMLElement>("#rolemenu [data-role]").forEach((b) => (b.textContent = ROLE_NAMES[b.dataset.role!]));
+  document.querySelectorAll<HTMLOptionElement>("#role option").forEach((o) => (o.textContent = ROLE_NAMES[o.value]));
+}
 function applyRole() {
+  renameRoles();
   const mine = myRoles(); const sel = $<HTMLSelectElement>("#role");
   const picked = store.get("v4role") as Role, turn = model ? stageRole(String(review.state.status ?? "draft")) : undefined;
   const role: Role = viewAs || (mine.includes(picked) ? picked : turn && mine.includes(turn) ? turn : mine[0]) || "designer";
@@ -1035,7 +1043,7 @@ async function notifyAssignee(role: string, from: string, toStatus: string): Pro
     // "to_user" is new in notify.yml. The old workflow refuses it, so send without it then.
     try { await gh.dispatchNotify(chosen ? { ...inputs, to_user: chosen } : inputs); }
     catch (e) { if (!/to_user|Unexpected inputs/i.test((e as Error).message)) throw e; await gh.dispatchNotify(inputs); }
-    return noticeText(role, logins);
+    return noticeText(role, logins, ROLE_NAMES[role]);
   } catch (e) {
     return `${await notifyAssigneeComment(role, from, toStatus)} (The bot job did not start: ${(e as Error).message}.)`;
   }
@@ -1405,7 +1413,7 @@ function buildBar() {
 const blockKey = (b: any) => (b.type === "title" ? `${b.id}:text` : `${b.id}:html`);
 
 function guard(): boolean {
-  if (isWriter()) { toast("As UX writer you suggest new text. The designer adds, removes and replaces sections.", "err"); return false; }
+  if (isWriter()) { toast(`As ${ROLE_NAMES.writer} you suggest new text. The ${ROLE_NAMES.designer} adds, removes and replaces sections.`, "err"); return false; }
   if (locked()) { toast("This version is approved and locked. Start a new update to change its structure.", "err"); return false; }
   if (!may("edit")) { toast("You cannot change this page now. It is not your turn, or you have no role.", "err"); return false; }
   return true;
@@ -2220,7 +2228,7 @@ function showLanding() {
   if (isEd) ws.append(h("h2", "ws-h", "Guidelines"));
   const bar2 = h("div", "ws-filter"), fchips = h("div", "ws-chips");
   const FIL = [["mine", "My tasks"], ["wip", "In progress"], ["st:approved", "Approved"], ["st:uploaded", "In AEM"], ["pub", "Published"], ["all", "All"]] as const;
-  const STAGES: [string, string][] = [["designer", "Designer"], ["writer", "UX writer"], ["editor", "Editor"]];
+  const STAGES: [string, string][] = ROLES.map((r) => [r, ROLE_NAMES[r]]);
   const CHIPST: [string, string][] = [["approved", "Approved"], ["uploaded", "In AEM"]]; let filter: string = isEd ? "all" : "mine", touched = !isEd, q = "";
   const fb = new Map<string, HTMLButtonElement>();
   for (const [k, t] of FIL) { const c = h("button", "ws-chip", t) as HTMLButtonElement; c.type = "button"; c.addEventListener("click", () => { filter = filter === k && k !== "all" ? "all" : k; touched = true; apply(); }); fb.set(k, c); fchips.append(c); }
@@ -2948,7 +2956,7 @@ function fillGuide(g: HTMLElement) {
   const head = h("div", "v3-gh"); head.append(h("span", "v3-count", `${done} of ${TOTAL} steps`), stepBar(cur?.id)); left.append(head);
   const line = h("p", "v3-line");
   if (isWriter()) {
-    line.append(h("strong", "", "UX writer. "), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
+    line.append(h("strong", "", `${ROLE_NAMES.writer}. `), document.createTextNode("Click a text and type your new wording. It becomes a suggestion. The designer accepts or rejects it."));
     left.append(line); g.append(left); return;
   }
   if (at) {
@@ -2963,7 +2971,7 @@ function fillGuide(g: HTMLElement) {
     if (nx.step.optional) right.append(btn("Skip", () => skipStep(nx.step.id), "small"));
     right.append(btn(`Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"), infoBtn(nx.step.id));
   } else {
-    line.append(h("strong", "", "All steps are done. "), document.createTextNode("Next: run the check, then use Assign to give the guideline to the UX writer."));
+    line.append(h("strong", "", "All steps are done. "), document.createTextNode(`Next: run the check, then use Assign to give the guideline to the ${ROLE_NAMES.writer}.`));
     left.append(line);
     right.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "small primary"));
   }
@@ -2992,7 +3000,7 @@ function nextCard(): HTMLElement {
   if (isWriter()) {
     const w = h("section", "v3-next");
     w.append(h("span", "v3-kicker", "End of the guideline"), h("h3", "", "You see all the parts that are ready"),
-      h("p", "", nx ? `As UX writer you change the wording only. The designer adds the next part: ${nx.step.title}.` : "As UX writer you change the wording only. All parts are added."));
+      h("p", "", nx ? `As ${ROLE_NAMES.writer} you change the wording only. The ${ROLE_NAMES.designer} adds the next part: ${nx.step.title}.` : `As ${ROLE_NAMES.writer} you change the wording only. All parts are added.`));
     const row = h("div", "row"); row.append(btn("Switch to Designer to add parts", () => { const r = $<HTMLSelectElement>("#role"); r.value = "designer"; r.dispatchEvent(new Event("change", { bubbles: true })); }, "small"));
     w.append(row); return w;
   }
@@ -3003,7 +3011,7 @@ function nextCard(): HTMLElement {
     if (nx.step.optional) row.append(btn("Skip this step", () => skipStep(nx.step.id), "small"));
     c.append(row); c.append(infoBtn(nx.step.id, "card-i"));
   } else {
-    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
+    c.append(h("span", "v3-kicker", "What's next"), h("h3", "", `All ${TOTAL} steps are done`), h("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give it to the next person."));
     const row = h("div", "row"); row.append(btn("Run check", () => $<HTMLButtonElement>("#runcheck").click(), "primary")); c.append(row);
   }
   if (sk.length) {
@@ -3379,7 +3387,7 @@ function ownerStep(o: { owner: string; note: string }, what: string): WStep {
       other.addEventListener("input", () => { o.owner = other.value.trim(); update(); });
       const note = h("textarea") as HTMLTextAreaElement; note.rows = 3; note.id = "w-note"; note.placeholder = "What is new, for example: add the new size S, fix the Do and Don't lists."; note.value = o.note;
       note.addEventListener("input", () => { o.note = note.value.trim(); });
-      body.append(labelled("Designer", sel), other, labelled("What is new (the designer sees it)", note));
+      body.append(labelled(ROLE_NAMES.designer, sel), other, labelled("What is new (the designer sees it)", note));
     },
     ok: () => (o.owner ? true : "Pick the designer."),
   };
