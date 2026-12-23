@@ -3,6 +3,8 @@
 // Usage: node scripts/backup.mjs make <outDir>          (GITHUB_TOKEN + GITHUB_REPOSITORY add the tasks)
 //        node scripts/backup.mjs check <outDir>
 //        node scripts/backup.mjs restore <outDir> <fromRef> <slug> <newBranch>
+//        node scripts/backup.mjs missing <outDir> <scope> [slug] [v1-160]     (brings back deleted versions and pushes them)
+// make takes a scope: full (default), published, component <slug>, release <v1-160>, version <v1-160> <slug>.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, mkdtempSync } from "node:fs";
@@ -26,19 +28,31 @@ async function pages(path) {
 const branchesOf = () => [...new Set(git(["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"]).split("\n").filter((r) => r && !r.endsWith("/HEAD"))
   .map((r) => r.replace(/^refs\/(heads|remotes\/origin)\//, "")))];
 
-async function make(out) {
+const VERSION = /^v\d+-\d+\/[a-z0-9-]+$/;
+/** The branches of one choice. */
+function pick(names, scope = "full", slug = "", ver = "") {
+  if (scope === "full") return names;
+  if (scope === "published") return names.filter((n) => n === "main");
+  const v = names.filter((n) => VERSION.test(n));
+  if (scope === "component" && slug) return v.filter((n) => n.endsWith(`/${slug}`)).concat("main");
+  if (scope === "release" && ver) return v.filter((n) => n.startsWith(`${ver}/`));
+  if (scope === "version" && ver && slug) return v.filter((n) => n === `${ver}/${slug}`);
+  throw new Error(`Choose what to back up (scope "${scope}" needs more).`);
+}
+async function make(out, scope = "full", slug = "", ver = "") {
   mkdirSync(out, { recursive: true });
-  const names = branchesOf();
+  const names = pick(branchesOf(), scope, slug, ver);
+  if (!names.length) throw new Error("There is nothing to back up for this choice.");
   for (const b of names) { try { git(["show-ref", "--verify", "-q", `refs/heads/${b}`]); } catch { git(["branch", "-q", b, `origin/${b}`]); } }
-  git(["bundle", "create", resolve(out, "repository.bundle"), "--branches", "--tags"]);
+  git(["bundle", "create", resolve(out, "repository.bundle"), ...(scope === "full" ? ["--branches", "--tags"] : names.map((n) => `refs/heads/${n}`))]);
   const files = ["repository.bundle"];
-  if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+  if (scope === "full" && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
     for (const [file, path] of [["tasks.json", "issues?state=all"], ["task-comments.json", "issues/comments"], ["pull-requests.json", "pulls?state=all"]]) {
       writeFileSync(join(out, file), JSON.stringify(await pages(path), null, 1)); files.push(file);
     }
   }
   const branches = names.map((name) => ({ name, sha: git(["rev-parse", `refs/heads/${name}`]).trim(), files: git(["ls-tree", "-r", "--name-only", `refs/heads/${name}`]).split("\n").filter(Boolean).length }));
-  writeFileSync(join(out, "manifest.json"), JSON.stringify({ time: new Date().toISOString(), branches, files: files.map((f) => ({ name: f, sha256: sum(join(out, f)) })) }, null, 2));
+  writeFileSync(join(out, "manifest.json"), JSON.stringify({ time: new Date().toISOString(), scope, slug, version: ver, branches, files: files.map((f) => ({ name: f, sha256: sum(join(out, f)) })) }, null, 2));
   writeFileSync(join(out, "HOW-TO-RESTORE.md"), `# Restore\n\nEverything:\n\n    git clone repository.bundle studio && cd studio && git branch -a\n    git push --mirror <url of an empty repository>\n\nOne article: run the "Restore" action, or\n\n    node scripts/backup.mjs restore <this folder> <branch> <guideline> <new branch>\n\nNot in this backup: tokens, keys, unsaved text, live AEM pages.\n`);
   check(out);
 }
@@ -77,5 +91,25 @@ function restore(out, from, slug, to) {
   console.log(`Restored as ${to}.`);
 }
 
+/** Deleted versions come back under their own name, built on the main of today. What exists is never touched. */
+function missing(out, scope, slug = "", ver = "") {
+  const heads = git(["bundle", "list-heads", resolve(out, "repository.bundle")]).split("\n").map((l) => l.split(" ")[1]?.replace("refs/heads/", "")).filter((n) => n && VERSION.test(n));
+  const want = scope === "full" || scope === "published" ? heads : pick(heads, scope, slug, ver).filter((n) => VERSION.test(n));
+  const here = branchesOf(), done = [];
+  for (const name of want.filter((n) => !here.includes(n))) {
+    const dir = `content/${name.split("/")[1]}`;
+    git(["fetch", "-q", resolve(out, "repository.bundle"), `refs/heads/${name}`]);
+    const old = git(["rev-parse", "FETCH_HEAD"]).trim();
+    git(["checkout", "-q", "-b", name, "origin/main"]);
+    git(["rm", "-rq", "--ignore-unmatch", dir]);
+    git(["checkout", "-q", old, "--", dir]);
+    git(["add", "-A", dir]);
+    git(["-c", "commit.gpgsign=false", "-c", "user.name=guideline-bot", "-c", "user.email=guideline-bot@users.noreply.github.com", "commit", "-qm", `Bring back ${name} from backup`, "--allow-empty"]);
+    git(["push", "-q", "origin", `${name}:refs/heads/${name}`]);
+    done.push(name);
+  }
+  console.log(done.length ? `Brought back ${done.length}: ${done.join(", ")}` : "Nothing is missing. Nothing changed.");
+}
+
 const [cmd, out, ...rest] = process.argv.slice(2);
-if (cmd === "make") await make(out); else if (cmd === "check") check(out); else if (cmd === "restore") restore(out, ...rest); else { console.error("make | check | restore"); process.exit(2); }
+if (cmd === "make") await make(out, ...rest); else if (cmd === "missing") missing(out, ...rest); else if (cmd === "check") check(out); else if (cmd === "restore") restore(out, ...rest); else { console.error("make | check | restore | missing"); process.exit(2); }

@@ -1,7 +1,7 @@
 // V4 rules: roles, permissions, safe save, publish state, AI findings. Run:
 // /Users/C5408360/Downloads/figma-aem-github/node_modules/.bin/tsx studio-v4/test/rules.test.ts
 import assert from "node:assert/strict";
-import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, type Team } from "../access";
+import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, grantsOf, savePersona, removePersona, membersLike, DEFAULT_RIGHTS, type Team, type Role } from "../access";
 import { wrongArticle, saveClash, publishState, aiWritable, noticeText } from "../trust";
 
 let n = 0; const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -18,20 +18,37 @@ t("super admin: listed, or the owner when no admin list exists", () => {
   assert.ok(isAdmin({ designer: [] }, "Own", "own"));
   assert.ok(!isAdmin({ designer: [] }, "", ""));
 });
+const g = (r: Role) => [{ like: r, rights: DEFAULT_RIGHTS[r] }];
 t("who may do what", () => {
-  const des = { roles: ["designer" as const], admin: false };
+  const des = { grants: g("designer"), admin: false };
   assert.ok(can("edit", { ...des, stage: "designer" }));
   assert.ok(!can("edit", { ...des, stage: "writer" }), "not their turn");
-  assert.ok(can("suggest", { roles: ["writer"], admin: false, stage: "writer" }));
-  assert.ok(!can("edit", { roles: ["writer"], admin: false, stage: "writer" }));
+  assert.ok(can("suggest", { grants: g("writer"), admin: false, stage: "writer" }));
+  assert.ok(!can("edit", { grants: g("writer"), admin: false, stage: "writer" }));
   assert.ok(!can("approve", { ...des, stage: "editor" }));
-  assert.ok(can("approve", { roles: ["editor"], admin: false, stage: "editor" }));
-  assert.ok(can("edit", { roles: [], admin: true, stage: "writer" }), "super admin");
-  assert.ok(!can("edit", { roles: [], admin: true, stage: "designer", viewAs: "designer" }), "view as is look only");
-  assert.ok(!can("edit", { roles: ["editor"], admin: false, stage: "approved" }), "locked");
-  assert.ok(!can("assign", { roles: [], admin: false, stage: "designer" }));
+  assert.ok(can("approve", { grants: g("editor"), admin: false, stage: "editor" }));
+  assert.ok(can("edit", { grants: [], admin: true, stage: "writer" }), "super admin");
+  assert.ok(!can("edit", { grants: [], admin: true, stage: "designer", viewAs: "designer" }), "view as is look only");
+  assert.ok(!can("edit", { grants: g("editor"), admin: false, stage: "approved" }), "locked");
+  assert.ok(!can("assign", { grants: [], admin: false, stage: "designer" }));
   assert.ok(!can("admin", { ...des, stage: "draft" }));
   assert.equal(stageRole("draft"), "designer");
+});
+t("a new role has only the rights the admin gave", () => {
+  let x = savePersona(team, "", "Reviewer", "writer", ["suggest"]);
+  x = setRoles(x, "cara", [], "Cara", undefined, ["reviewer"]);
+  const w = { grants: grantsOf(x, "cara"), admin: false, stage: "writer" };
+  assert.ok(can("suggest", w)); assert.ok(!can("assign", w)); assert.ok(!can("edit", w));
+  assert.deepEqual(rolesOf(x, "cara", "o"), ["writer"]);
+  assert.ok(membersLike(x, "writer").includes("cara"));
+  assert.deepEqual(people(x).find((p) => p.login === "cara")!.extra, ["reviewer"]);
+  assert.ok(can("assign", { ...w, grants: grantsOf(savePersona(x, "reviewer", "Reviewer", "writer", ["suggest", "assign"]), "cara") }), "rights changed, people stay");
+  assert.equal(grantsOf(removePersona(x, "reviewer"), "cara").length, 0);
+  assert.throws(() => savePersona(x, "", "Reviewer", "writer", []), /exists/);
+});
+t("rights of a built-in role can be changed", () => {
+  const x: Team = { ...team, rights: { writer: ["suggest"] } };
+  assert.ok(!can("assign", { grants: grantsOf(x, "bob"), admin: false, stage: "writer" }));
 });
 t("one person, two roles", () => {
   const two = setRoles(team, "ann", ["designer", "writer"], "Ann");

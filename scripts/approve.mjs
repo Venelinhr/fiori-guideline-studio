@@ -1,7 +1,12 @@
 // studio-v4/access.ts
 var ROLES = ["designer", "writer", "editor"];
+var DEFAULT_RIGHTS = { designer: ["edit", "decide", "assign"], writer: ["suggest", "assign"], editor: ["edit", "decide", "assign", "approve", "send", "delete"] };
 var has = (list, login) => !!login && (list ?? []).some((x) => x.toLowerCase() === login.toLowerCase());
-var rolesOf = (team, login, _owner) => ROLES.filter((r) => has(team[r], login));
+var rightsOf = (team, r) => team.rights?.[r] ?? DEFAULT_RIGHTS[r];
+var grantsOf = (team, login) => [
+  ...ROLES.filter((r) => has(team[r], login)).map((r) => ({ like: r, rights: rightsOf(team, r) })),
+  ...Object.values(team.personas ?? {}).filter((p) => has(p.members, login)).map((p) => ({ like: p.like, rights: p.rights }))
+];
 var isAdmin = (team, login, owner) => team.admin?.length ? has(team.admin, login) : !!login && login.toLowerCase() === owner.toLowerCase();
 
 // studio-v4/flow.ts
@@ -391,7 +396,7 @@ async function approve(e, f = fetch, now = () => (/* @__PURE__ */ new Date()).to
   };
   const team = (await read("content/team.json", "main")).json;
   const owner = e.repo.split("/")[0];
-  if (!rolesOf(team, e.actor, owner).includes("editor") && !isAdmin(team, e.actor, owner)) throw new Error(`${e.actor} is not an Editor. Only an Editor can approve.`);
+  if (!grantsOf(team, e.actor).some((g) => g.rights.includes("approve")) && !isAdmin(team, e.actor, owner)) throw new Error(`${e.actor} is not an Editor. Only a role with the right "Approve" can approve.`);
   const head = (await call(`/git/ref/heads/${e.ref}`)).object.sha;
   const doc = (await read(`content/${e.slug}/guideline.json`, head)).json;
   if (wrongArticle(doc.model, e.slug)) throw new Error(`The folder ${e.slug} holds another article (${doc.model.component}).`);

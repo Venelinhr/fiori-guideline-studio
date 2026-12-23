@@ -315,7 +315,7 @@ function auditModel(m, R) {
   const add = (severity, agent, rule, message, where, suggestion) => F2.push({ severity, agent, rule, message, where, ...suggestion ? { suggestion } : {} });
   const { items, images } = flatten(m);
   const skip = (t) => (R.style.skipTextStartingWith ?? []).some((p) => t.startsWith(p));
-  const at = (i) => `${i.parent === i.section ? i.section : `${i.parent} > ${i.section}`} > ${i.where}`;
+  const at2 = (i) => `${i.parent === i.section ? i.section : `${i.parent} > ${i.section}`} > ${i.where}`;
   const top = m.sections.filter((s) => !s.noTitle && s.titleLevel !== "h3" && s.titleLevel !== "h4");
   const have = new Set(top.map((s) => sectionKey2(s.title)));
   for (const req of R.requiredSections) if (!have.has(sectionKey2(req))) add("error", "structure", "required-section", `Required section "${req}" is missing.`, "page");
@@ -332,7 +332,7 @@ function auditModel(m, R) {
     else if (!hasChildren) add("warning", "structure", "empty-section", "The sub-section has no content.", s.title);
   });
   for (const it of items) if (!skip(it.text)) {
-    for (const ph of R.placeholders) if (new RegExp(`\\b${esc(ph)}\\b`, "i").test(it.text)) add("error", "structure", "placeholder", `Placeholder text "${ph}" in: "${it.text.slice(0, 80)}".`, at(it));
+    for (const ph of R.placeholders) if (new RegExp(`\\b${esc(ph)}\\b`, "i").test(it.text)) add("error", "structure", "placeholder", `Placeholder text "${ph}" in: "${it.text.slice(0, 80)}".`, at2(it));
   }
   if (R.style.requireReferenceLayout !== false)
     for (const p of referenceProblems(m)) add("error", "structure", p.rule, p.message, p.where, "Run the Figma export again: it writes the reference layout. Or move the content by hand in the editor.");
@@ -369,16 +369,16 @@ function auditModel(m, R) {
     });
   const optional = new Set((R.style.imageCaptionOptional ?? []).map((x) => x.trim().toLowerCase()));
   const looksLikeParagraph = (c) => /^for more information\b/i.test(c.trim()) || /[.!?]$/.test(c.trim()) && c.trim().split(/\s+/).length > 14;
-  for (const { block, section } of real) {
+  for (const { block, section: section2 } of real) {
     const name = block.figmaName ?? block.ref;
-    const exempt = optional.has(name.toLowerCase()) || optional.has(section.toLowerCase()) || afterFlow.has(name);
+    const exempt = optional.has(name.toLowerCase()) || optional.has(section2.toLowerCase()) || afterFlow.has(name);
     if (R.style.imagesNeedCaption && !block.caption.trim() && !exempt) {
-      if (sepCaption.has(name)) add("warning", "structure", "image-caption-separate", `Image "${name}": the caption is a separate text line after the image. Move it into the image caption.`, section, "Put that line in the caption field of the image.");
-      else add("error", "structure", "image-caption", `Image "${name}" has no caption.`, section, "Add the caption in Figma (the text under the image), or list this image in standards/rules.json > style > imageCaptionOptional if it needs none.");
+      if (sepCaption.has(name)) add("warning", "structure", "image-caption-separate", `Image "${name}": the caption is a separate text line after the image. Move it into the image caption.`, section2, "Put that line in the caption field of the image.");
+      else add("error", "structure", "image-caption", `Image "${name}" has no caption.`, section2, "Add the caption in Figma (the text under the image), or list this image in standards/rules.json > style > imageCaptionOptional if it needs none.");
     }
     if (R.style.imagesNeedCaption && block.caption.trim() && looksLikeParagraph(block.caption))
-      add("warning", "structure", "image-caption-is-paragraph", `Image "${name}": the caption "${block.caption.trim().slice(0, 60)}" reads like a paragraph or a pointer, not a description of the image.`, section, "Use a short label for the picture as the caption. Keep this line as its own text below the image.");
-    if (!block.alt?.trim()) add("error", "structure", "image-alt", `Image "${name}" has no alt text.`, section, "Add the alt text in the Alt Tag frame under the image in Figma.");
+      add("warning", "structure", "image-caption-is-paragraph", `Image "${name}": the caption "${block.caption.trim().slice(0, 60)}" reads like a paragraph or a pointer, not a description of the image.`, section2, "Use a short label for the picture as the caption. Keep this line as its own text below the image.");
+    if (!block.alt?.trim()) add("error", "structure", "image-alt", `Image "${name}" has no alt text.`, section2, "Add the alt text in the Alt Tag frame under the image in Figma.");
   }
   const ownLetters = (m.component || m.pageTitle || "").toLowerCase().replace(/[^a-z]/g, "");
   const numbered = real.filter((i) => !ownLetters || (i.block.figmaName ?? "").replace(/^\d{2}_/, "").toLowerCase().replace(/[^a-z]/g, "").includes(ownLetters));
@@ -390,17 +390,17 @@ function auditModel(m, R) {
   if (versions.length > 1) add("warning", "structure", "image-version", `Image frames have different versions: ${versions.join(", ")}.`, "page");
   for (const it of items) {
     if (skip(it.text)) continue;
-    for (const t of R.terminology) if (new RegExp(`\\b${esc(t.wrong)}\\b`, "i").test(it.text)) add(t.severity ?? "warning", "content", "terminology", `Use "${t.right}", not "${t.wrong}". ${t.why ?? ""}`.trim(), at(it), it.text.replace(new RegExp(`\\b${esc(t.wrong)}\\b`, "gi"), t.right).slice(0, 160));
-    for (const b of R.bannedPhrases) if (new RegExp(`(^|\\W)${esc(b.phrase)}(\\W|$)`, "i").test(it.text)) add("warning", "content", "banned-phrase", `Do not use "${b.phrase}". ${b.why}`, at(it));
+    for (const t of R.terminology) if (new RegExp(`\\b${esc(t.wrong)}\\b`, "i").test(it.text)) add(t.severity ?? "warning", "content", "terminology", `Use "${t.right}", not "${t.wrong}". ${t.why ?? ""}`.trim(), at2(it), it.text.replace(new RegExp(`\\b${esc(t.wrong)}\\b`, "gi"), t.right).slice(0, 160));
+    for (const b of R.bannedPhrases) if (new RegExp(`(^|\\W)${esc(b.phrase)}(\\W|$)`, "i").test(it.text)) add("warning", "content", "banned-phrase", `Do not use "${b.phrase}". ${b.why}`, at2(it));
     const bad = [...it.text.matchAll(/[A-Za-z]*[Ͱ-ϿЀ-ӿ]+[A-Za-z]*/g)].filter((x) => /[A-Za-z]/.test(x[0]) || x[0].length === 1).map((x) => x[0]);
-    if (bad.length && !/[؀-ۿ]/.test(it.text)) add("error", "content", "look-alike-letter", `Non-Latin look-alike letter in: ${bad.map((w) => `"${w}"`).join(", ")}.`, at(it), "Type the word again with the Latin keyboard layout.");
+    if (bad.length && !/[؀-ۿ]/.test(it.text)) add("error", "content", "look-alike-letter", `Non-Latin look-alike letter in: ${bad.map((w) => `"${w}"`).join(", ")}.`, at2(it), "Type the word again with the Latin keyboard layout.");
     if (["h2", "h3", "h4"].includes(it.kind)) {
-      if (!R.style.headingAmpersand && it.text.includes("&")) add("warning", "content", "heading-ampersand", `Heading "${it.text}" uses "&".`, at(it), it.text.replace(/\s*&\s*/g, " and "));
-      if (/[.:;,]$/.test(it.text)) add("warning", "content", "heading-punctuation", `Heading "${it.text}" ends with punctuation.`, at(it));
+      if (!R.style.headingAmpersand && it.text.includes("&")) add("warning", "content", "heading-ampersand", `Heading "${it.text}" uses "&".`, at2(it), it.text.replace(/\s*&\s*/g, " and "));
+      if (/[.:;,]$/.test(it.text)) add("warning", "content", "heading-punctuation", `Heading "${it.text}" ends with punctuation.`, at2(it));
     }
     if (it.kind === "p" || it.kind === "li") for (const sen of it.text.split(/(?<=[.!?])\s+/)) {
       const w = sen.split(/\s+/).length;
-      if (w > R.style.maxSentenceWords) add("info", "content", "long-sentence", `Sentence has ${w} words (limit ${R.style.maxSentenceWords}): "${sen.slice(0, 80)}\u2026"`, at(it), "Split it into two sentences.");
+      if (w > R.style.maxSentenceWords) add("info", "content", "long-sentence", `Sentence has ${w} words (limit ${R.style.maxSentenceWords}): "${sen.slice(0, 80)}\u2026"`, at2(it), "Split it into two sentences.");
     }
   }
   const h3 = items.filter((i) => i.kind === "h3" && !/^related links/i.test(i.parent) && i.text.split(/\s+/).length > 1);
@@ -416,13 +416,13 @@ function auditModel(m, R) {
   let unpinned = 0;
   for (const it of items) for (const l of it.links) {
     const inRelated = /^related links/i.test(it.parent);
-    if (L.workingToolHosts.some((h4) => l.url.includes(h4)) && !(it.kind === "td" || inRelated)) add(L.workingLinkSeverity ?? "error", "technical", "working-link", `Link "${l.text}" goes to a Figma working file: ${l.url}${L.workingLinkNote ? ` (${L.workingLinkNote})` : ""}`, at(it));
-    if (L.internalHosts.some((h4) => l.url.includes(h4)) && /external/i.test(it.parent)) add("error", "technical", "internal-link", `Internal link "${l.text}" in an external section: ${l.url}`, at(it));
-    else if (L.internalHosts.some((h4) => l.url.includes(h4)) && !inRelated) add("warning", "technical", "internal-link", `Internal link "${l.text}" in public content: ${l.url}`, at(it));
+    if (L.workingToolHosts.some((h4) => l.url.includes(h4)) && !(it.kind === "td" || inRelated)) add(L.workingLinkSeverity ?? "error", "technical", "working-link", `Link "${l.text}" goes to a Figma working file: ${l.url}${L.workingLinkNote ? ` (${L.workingLinkNote})` : ""}`, at2(it));
+    if (L.internalHosts.some((h4) => l.url.includes(h4)) && /external/i.test(it.parent)) add("error", "technical", "internal-link", `Internal link "${l.text}" in an external section: ${l.url}`, at2(it));
+    else if (L.internalHosts.some((h4) => l.url.includes(h4)) && !inRelated) add("warning", "technical", "internal-link", `Internal link "${l.text}" in public content: ${l.url}`, at2(it));
     const v = l.url.match(verRe);
     if (v) pinned.set(`${v[1]}.${v[2]}`, (pinned.get(`${v[1]}.${v[2]}`) ?? 0) + 1);
     else if (l.url.includes("/fiori-design-web/")) unpinned++;
-    if (!/^https:\/\//.test(l.url)) add("warning", "technical", "link-protocol", `Link "${l.text}" does not use https: ${l.url}`, at(it));
+    if (!/^https:\/\//.test(l.url)) add("warning", "technical", "link-protocol", `Link "${l.text}" does not use https: ${l.url}`, at2(it));
   }
   if (pinned.size && (pinned.size > 1 || unpinned)) add("warning", "technical", "link-version", `Guideline links point to different versions: ${[...pinned].map(([v, n]) => `v${v} (${n} links)`).join(", ")}${unpinned ? `, and ${unpinned} links with no version` : ""}.`, "page", "Use one rule for all links: no version, or the version of this guideline.");
   return F2;
@@ -762,10 +762,10 @@ function progress(m, skipped = []) {
   let nextSet = false;
   const all = m.sections;
   const leftOf = (sid) => {
-    const at = all.findIndex((s) => s.id === sid);
-    let end = at + 1;
+    const at2 = all.findIndex((s) => s.id === sid);
+    let end = at2 + 1;
     while (end < all.length && !isTop(all[end])) end++;
-    return placeholderCount(all.slice(at, end));
+    return placeholderCount(all.slice(at2, end));
   };
   return STEPS.map((step, i) => {
     if (on.has(step.id)) return { step, state: "done", sid: on.get(step.id), n: i + 1, left: leftOf(on.get(step.id)) };
@@ -782,18 +782,18 @@ var doneCount = (m, skipped = []) => progress(m, skipped).filter((p) => p.state 
 function insertIndexFor(m, stepId) {
   const want = stepIndex(stepId);
   const secs = m.sections;
-  let at = -1, inEarlier = false;
+  let at2 = -1, inEarlier = false;
   for (let i2 = 0; i2 < secs.length; i2++) {
     const s = secs[i2];
     if (isTop(s)) {
       const st = stepOfSection(s);
       const k = st ? stepIndex(st.id) : -1;
-      if (st && k > want) return at >= 0 ? at : i2;
+      if (st && k > want) return at2 >= 0 ? at2 : i2;
       inEarlier = st ? k < want : inEarlier;
     }
-    if (inEarlier) at = i2 + 1;
+    if (inEarlier) at2 = i2 + 1;
   }
-  if (at >= 0) return at;
+  if (at2 >= 0) return at2;
   let i = 0;
   while (i < secs.length && secs[i].noTitle) i++;
   return i;
@@ -1101,7 +1101,7 @@ async function dispatch(workflow, inputs = {}) {
 async function runsOf(workflow, n = 10) {
   try {
     const j = await api(`/actions/workflows/${workflow}/runs?per_page=${n}`);
-    return (j.workflow_runs ?? []).map((r) => ({ id: r.id, status: r.status, conclusion: r.conclusion, url: r.html_url, created: r.created_at }));
+    return (j.workflow_runs ?? []).map((r) => ({ id: r.id, status: r.status, conclusion: r.conclusion, url: r.html_url, created: r.created_at, title: r.display_title ?? "" }));
   } catch (e) {
     if (e instanceof GhError && e.status === 404) return [];
     throw e;
@@ -1125,6 +1125,15 @@ async function cancelInvitation(id) {
 }
 async function removeAccess(login) {
   await api(`/collaborators/${encodeURIComponent(login)}`, { method: "DELETE" }, true);
+}
+async function runSteps(id) {
+  const [run, jobs] = await Promise.all([api(`/actions/runs/${id}`), api(`/actions/runs/${id}/jobs`)]);
+  const steps = (jobs.jobs ?? []).flatMap((j) => j.steps ?? []);
+  const done2 = run.status === "completed", n = steps.filter((x) => x.status === "completed").length;
+  return { percent: done2 ? 100 : steps.length ? Math.min(95, Math.round(n / steps.length * 90) + 5) : 5, step: steps.find((x) => x.status === "in_progress")?.name ?? "", done: done2, ok: run.conclusion === "success" };
+}
+async function allIssues() {
+  return (await api(`/issues?state=all&per_page=100`)).filter((i) => !i.pull_request).map((i) => ({ title: i.title, url: i.html_url }));
 }
 
 // studio-v4/blocks.ts
@@ -1281,8 +1290,8 @@ function newSection(level2, title2) {
 function insertSectionAfter(m, sid, s) {
   const si = sectionIndex(m, sid);
   if (si < 0) return false;
-  const at = s.titleLevel === "h2" ? groupRange(m, si)[1] : si + 1;
-  m.sections.splice(at, 0, s);
+  const at2 = s.titleLevel === "h2" ? groupRange(m, si)[1] : si + 1;
+  m.sections.splice(at2, 0, s);
   return true;
 }
 function removeSection(m, sid) {
@@ -1346,8 +1355,8 @@ function moveSectionTo(m, sid, beforeSid) {
     secs.splice(a, 0, ...group);
     return false;
   }
-  const at = beforeSid ? secs.findIndex((s) => s.id === beforeSid) : secs.length;
-  secs.splice(at < 0 ? secs.length : at, 0, ...group);
+  const at2 = beforeSid ? secs.findIndex((s) => s.id === beforeSid) : secs.length;
+  secs.splice(at2 < 0 ? secs.length : at2, 0, ...group);
   return true;
 }
 var isMarker = (b) => b?.type === "text" && /^\s*(<p>)?\s*\[\/?(internal|external)_only\]\s*(<\/p>)?\s*$/i.test(b.html ?? "");
@@ -1948,14 +1957,14 @@ function addUnit(group, layout, one = "part", kind, tplGroup) {
   const body = kind === "table" ? [{ id: uid(), type: "table", rows: [["<p>Key combination</p>", "<p>What it does</p>"], ["", ""]] }] : cols ? [{ id: uid(), type: "columns", columnCount: 2, columns: [[text()], [image()]] }] : [text(), image()];
   if (layout === "full-sub" || layout === "cols-sub") {
     const sub = { id: uid(), title: `${cap} ${n}`, titleLevel: level2, blocks: body };
-    let at = out.length;
+    let at2 = out.length;
     if (kind === "table") {
       for (let i = out.length - 1; i > 0; i--) if (out[i].blocks.some((b) => b.type === "table")) {
-        at = i + 1;
+        at2 = i + 1;
         break;
       }
     }
-    out.splice(at, 0, sub);
+    out.splice(at2, 0, sub);
   } else {
     out[0].blocks.push({ id: uid(), type: "text", html: `<h3>${cap} ${n}</h3>` }, ...body);
   }
@@ -2070,289 +2079,652 @@ async function delImgs(slug3, version2) {
 
 // studio-v4/access.ts
 var ROLES = ["designer", "writer", "editor"];
+var RIGHTS = { edit: "Change text and layout", suggest: "Suggest new text", decide: "Accept or reject suggestions", assign: "Assign the task", approve: "Approve", send: "Send to AEM", delete: "Delete a version" };
+var DEFAULT_RIGHTS = { designer: ["edit", "decide", "assign"], writer: ["suggest", "assign"], editor: ["edit", "decide", "assign", "approve", "send", "delete"] };
 var has = (list, login) => !!login && (list ?? []).some((x) => x.toLowerCase() === login.toLowerCase());
-var rolesOf = (team3, login, _owner) => ROLES.filter((r) => has(team3[r], login));
+var rightsOf = (team3, r) => team3.rights?.[r] ?? DEFAULT_RIGHTS[r];
+var grantsOf = (team3, login) => [
+  ...ROLES.filter((r) => has(team3[r], login)).map((r) => ({ like: r, rights: rightsOf(team3, r) })),
+  ...Object.values(team3.personas ?? {}).filter((p) => has(p.members, login)).map((p) => ({ like: p.like, rights: p.rights }))
+];
+var rolesOf = (team3, login, _owner) => ROLES.filter((r) => grantsOf(team3, login).some((g) => g.like === r));
+var membersLike = (team3, like) => {
+  const all = [...team3[like] ?? [], ...Object.values(team3.personas ?? {}).filter((p) => p.like === like).flatMap((p) => p.members ?? [])];
+  return [...new Map(all.map((l) => [l.toLowerCase(), l])).values()];
+};
 var isAdmin = (team3, login, owner2) => team3.admin?.length ? has(team3.admin, login) : !!login && login.toLowerCase() === owner2.toLowerCase();
 var stageRole = (stage) => stage === "writer" ? "writer" : stage === "editor" || stage === "approved" || stage === "uploaded" ? "editor" : "designer";
 function can(action, w) {
   const locked2 = w.stage === "approved" || w.stage === "uploaded";
   if (w.viewAs) return false;
   if (action === "admin") return w.admin;
-  const is = (r) => w.admin || w.roles.includes(r);
-  const turn = w.roles.includes(stageRole(w.stage)) || w.admin;
-  switch (action) {
-    case "edit":
-      return !locked2 && (is("editor") || turn && is("designer") && stageRole(w.stage) === "designer");
-    case "suggest":
-      return !locked2 && turn && is("writer");
-    case "decide":
-      return !locked2 && (is("editor") || is("designer") && stageRole(w.stage) === "designer");
-    case "assign":
-      return !locked2 && (w.admin || w.roles.length > 0);
-    case "approve":
-    case "send":
-    case "delete":
-      return is("editor");
-  }
+  if (locked2 && action !== "approve" && action !== "send" && action !== "delete") return false;
+  if (w.admin) return true;
+  const turn = stageRole(w.stage);
+  return w.grants.some((g) => g.rights.includes(action) && (action === "edit" || action === "decide" ? g.like === "editor" || g.like === turn : action === "suggest" ? g.like === turn : true));
 }
 function people(team3) {
   const logins = /* @__PURE__ */ new Map();
-  for (const l of [...team3.admin ?? [], ...ROLES.flatMap((r) => team3[r] ?? [])]) if (!logins.has(l.toLowerCase())) logins.set(l.toLowerCase(), l);
+  for (const l of [...team3.admin ?? [], ...ROLES.flatMap((r) => membersLike(team3, r))]) if (!logins.has(l.toLowerCase())) logins.set(l.toLowerCase(), l);
   return [...logins.values()].map((login) => ({
     login,
     name: team3.people?.[login.toLowerCase()] ?? "",
     roles: ROLES.filter((r) => has(team3[r], login)),
-    admin: has(team3.admin, login)
+    admin: has(team3.admin, login),
+    extra: Object.entries(team3.personas ?? {}).filter(([, p]) => has(p.members, login)).map(([k]) => k)
   }));
 }
 var without = (list, login) => (list ?? []).filter((x) => x.toLowerCase() !== login.toLowerCase());
-function setRoles(team3, login, roles, name = "", admin) {
+function setRoles(team3, login, roles, name = "", admin, extra) {
   const out = { ...team3, people: { ...team3.people ?? {} } };
   for (const r of ROLES) out[r] = [...without(team3[r], login), ...roles.includes(r) ? [login] : []];
   if (admin !== void 0) out.admin = [...without(team3.admin, login), ...admin ? [login] : []];
   if (name) out.people[login.toLowerCase()] = name;
+  if (extra && team3.personas) out.personas = Object.fromEntries(Object.entries(team3.personas).map(([k, p]) => [k, { ...p, members: [...without(p.members, login), ...extra.includes(k) ? [login] : []] }]));
   return out;
 }
 function removePerson(team3, login, owner2) {
   if (isAdmin(team3, login, owner2) && !without(team3.admin?.length ? team3.admin : [owner2], login).length) throw new Error("This is the last super admin. Add another super admin first.");
-  const out = setRoles(team3, login, [], "", false);
+  const out = setRoles(team3, login, [], "", false, []);
   delete out.people[login.toLowerCase()];
   return out;
+}
+var keyOf = (label) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+function savePersona(team3, key, label, like, rights) {
+  const name = label.trim();
+  if (!/[a-z]/i.test(name)) throw new Error("Type a name for the role.");
+  const k = key || keyOf(name);
+  if (!key && (team3.personas?.[k] || ROLES.includes(k) || k === "admin")) throw new Error(`A role "${name}" exists already.`);
+  return { ...team3, personas: { ...team3.personas ?? {}, [k]: { label: name, like, rights, members: team3.personas?.[k]?.members ?? [] } } };
+}
+function removePersona(team3, key) {
+  const personas = { ...team3.personas ?? {} };
+  delete personas[key];
+  return { ...team3, personas };
 }
 
 // studio-v4/admin.ts
 var NAMES = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
 var h = (tag, cls = "", text = "") => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text) e.textContent = text;
   return e;
 };
-var btn = (text, fn, cls = "small") => {
+var btn = (text, fn, cls = "") => {
   const b = h("button", cls, text);
   b.type = "button";
   b.addEventListener("click", fn);
   return b;
 };
-var link = (text, href) => {
+var link = (text, href, out = true) => {
   const a = h("a", "", text);
   a.href = href;
-  a.target = "_blank";
-  a.rel = "noopener";
+  if (out) {
+    a.target = "_blank";
+    a.rel = "noopener";
+  }
   return a;
 };
+var input = (label, placeholder = label) => {
+  const i = h("input");
+  i.type = "text";
+  i.placeholder = placeholder;
+  i.setAttribute("aria-label", label);
+  return i;
+};
+var select = (label, opts) => {
+  const s = h("select");
+  s.setAttribute("aria-label", label);
+  for (const [v, t] of opts) s.add(new Option(t, v));
+  return s;
+};
+var field = (label, control) => {
+  const l = h("label", "v4-field");
+  l.append(h("span", "", label), control);
+  return l;
+};
+var check = (text, on, value, off = false) => {
+  const l = h("label", "v4-chk");
+  const c = h("input");
+  c.type = "checkbox";
+  c.checked = on;
+  c.value = value;
+  c.disabled = off;
+  l.append(c, document.createTextNode(text));
+  return { l, c };
+};
+var row = (...n) => {
+  const d = h("div", "v4-row");
+  d.append(...n);
+  return d;
+};
+var table = (head) => {
+  const t = h("table", "v4-table");
+  const tr = h("tr");
+  for (const x of head) tr.append(h("th", "", x));
+  t.append(tr);
+  return t;
+};
+var at = (t) => t ? new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+var verName = (bv) => bv.slice(1).replace("-", ".");
+function section(page2, title2, note, fill, open2 = false) {
+  const d = h("details", "v4-sec");
+  const s = h("summary");
+  const t = h("span", "v4-sum");
+  t.append(h("strong", "", title2), h("span", "", note));
+  s.append(t);
+  const body = h("div", "v4-body");
+  d.append(s, body);
+  page2.append(d);
+  let filled = false;
+  const go = () => {
+    if (d.open && !filled) {
+      filled = true;
+      fill(body);
+    }
+  };
+  d.addEventListener("toggle", go);
+  d.open = open2;
+  go();
+  return d;
+}
 async function renderAdmin(box, d) {
   const page2 = h("div", "v4-admin");
   box.append(page2);
   const fail = (e) => d.toast(`${e.message} If GitHub says "not accessible", use a classic token with the repo and workflow boxes.`, "err");
+  page2.append(h("p", "v4-note", "There is no admin password. Your GitHub token is your sign-in, and only a super admin sees this page."));
   const save2 = async (change, message) => {
     const t = change(await readJson("content/team.json", MAIN, d.team()));
     forgetSaved(MAIN);
     await commitFiles(MAIN, [{ path: "content/team.json", content: JSON.stringify(t, null, 2) + "\n" }], message);
     d.setTeam(t);
   };
-  const list = h("table", "v4-people");
-  const draw = async () => {
-    let inv = [], col = [], known2 = true;
-    try {
-      [inv, col] = await Promise.all([invitations(), collaborators()]);
-    } catch {
-      known2 = false;
-    }
-    const team3 = d.team();
-    const rows = people(team3);
-    for (const l of [...col, ...inv.map((i) => i.login)]) if (l && !rows.some((p) => p.login.toLowerCase() === l.toLowerCase())) rows.push({ login: l, name: "", roles: [], admin: false });
-    list.replaceChildren();
-    const head = h("tr");
-    for (const x of ["Person", "Roles", "State", ""]) head.append(h("th", "", x));
-    list.append(head);
-    for (const p of rows) {
-      const tr = h("tr");
-      const who2 = h("td");
-      who2.append(h("strong", "", p.name || p.login), h("span", "muted", ` @${p.login}`));
-      const roles = h("td");
-      const boxes = [...ROLES, "admin"].map((r) => {
-        const l = h("label", "v4-chk");
-        const c = h("input");
-        c.type = "checkbox";
-        c.checked = r === "admin" ? p.admin : p.roles.includes(r);
-        c.value = r;
-        l.append(c, document.createTextNode(r === "admin" ? "Super admin" : NAMES[r]));
-        roles.append(l);
-        return c;
-      });
-      const invited = inv.find((i) => i.login.toLowerCase() === p.login.toLowerCase());
-      const has2 = col.some((x) => x.toLowerCase() === p.login.toLowerCase());
-      const state = h("td", "", invited ? "Invited" : has2 ? "Active" : known2 ? "No access" : "Unknown");
-      const act = h("td", "v4-act");
-      act.append(btn("Save roles", () => {
-        const on = boxes.filter((c) => c.checked).map((c) => c.value);
-        void save2((t) => {
-          const next = setRoles(t, p.login, on.filter((x) => x !== "admin"), p.name, on.includes("admin"));
-          if (!next.admin?.length) throw new Error("There must be one super admin.");
-          return next;
-        }, `Roles of ${p.login}`).then(() => {
-          d.toast("Roles saved.", "ok");
-          return draw();
-        }).catch(fail);
-      }));
-      if (invited) act.append(btn("Cancel invitation", () => {
-        void cancelInvitation(invited.id).then(() => save2((t) => removePerson(t, p.login, d.owner), `Invitation of ${p.login} cancelled`)).then(draw).catch(fail);
-      }));
-      else if (p.login.toLowerCase() !== d.owner.toLowerCase()) act.append(btn("Remove", () => {
-        void (async () => {
-          if (!await d.confirm(`Remove ${p.name || p.login}?`, "The role and the GitHub access are removed. Give their open tasks to someone else first.", "Remove")) return;
-          try {
-            await save2((t) => removePerson(t, p.login, d.owner), `Remove ${p.login}`);
-            if (has2) await removeAccess(p.login);
-            d.toast("Removed.", "ok");
-            await draw();
-          } catch (e) {
-            fail(e);
-          }
-        })();
-      }, "small dangerfill"));
-      tr.append(who2, roles, state, act);
-      list.append(tr);
-    }
-  };
-  const user = h("input");
-  user.type = "text";
-  user.placeholder = "GitHub username";
-  user.setAttribute("aria-label", "GitHub username");
-  const name = h("input");
-  name.type = "text";
-  name.placeholder = "Name shown in Studio";
-  name.setAttribute("aria-label", "Name");
-  const found = h("div", "v4-found");
-  const role = h("select");
-  role.setAttribute("aria-label", "Role");
-  for (const r of ROLES) role.add(new Option(NAMES[r], r));
-  let checked = "";
-  const send = btn("Send invitation", () => {
-    void (async () => {
+  const extras = () => Object.entries(d.team().personas ?? {});
+  const redraw = [];
+  const refresh = () => Promise.all(redraw.map((f) => f()));
+  const nameOf = (login) => d.team().people?.[login.toLowerCase()] || login;
+  section(page2, "People", "Who is in the team, and their roles", (body) => {
+    const host = h("div");
+    body.append(host);
+    const draw = async () => {
+      let inv = [], col = [], known2 = true;
       try {
-        const u = await findUser(checked);
-        if (!u) return;
-        const already = (await collaborators()).some((x) => x.toLowerCase() === u.login.toLowerCase());
-        if (!already) await invite(u.login);
-        await save2((t) => setRoles(t, u.login, [.../* @__PURE__ */ new Set([...people(t).find((p) => p.login.toLowerCase() === u.login.toLowerCase())?.roles ?? [], role.value])], name.value.trim()), `Invite ${u.login} as ${role.value}`);
-        d.toast(already ? `${u.login} already has access. The role is saved.` : `GitHub sends ${u.login} an email. They click Accept, then connect in Studio.`, "ok");
-        user.value = name.value = checked = "";
-        found.replaceChildren();
-        send.disabled = true;
-        await draw();
-      } catch (e) {
-        fail(e);
+        [inv, col] = await Promise.all([invitations(), collaborators()]);
+      } catch {
+        known2 = false;
       }
-    })();
-  }, "small primary");
-  send.disabled = true;
-  user.addEventListener("input", () => {
-    send.disabled = true;
-    checked = "";
-    found.replaceChildren();
+      const rows = people(d.team());
+      for (const l of [...col, ...inv.map((i) => i.login)]) if (l && !rows.some((p) => p.login.toLowerCase() === l.toLowerCase())) rows.push({ login: l, name: "", roles: [], admin: false, extra: [] });
+      const t = table(["Person", "Name in Studio", "Roles", "State", ""]);
+      for (const p of rows) {
+        const tr = h("tr");
+        const who2 = h("td");
+        who2.append(h("strong", "", `@${p.login}`));
+        const name = input(`Name of ${p.login}`, "Name");
+        name.value = p.name;
+        const roles = h("td");
+        const boxes = [...ROLES.map((r) => check(NAMES[r], p.roles.includes(r), r)), ...extras().map(([k, x]) => check(x.label, p.extra.includes(k), `+${k}`)), check("Super admin", p.admin, "admin")];
+        roles.append(...boxes.map((b) => b.l));
+        const invited = inv.find((i) => i.login.toLowerCase() === p.login.toLowerCase());
+        const has2 = col.some((x) => x.toLowerCase() === p.login.toLowerCase());
+        const state = h("td");
+        state.append(h("span", `v4-state ${invited ? "wait" : has2 ? "ok" : "no"}`, invited ? "Invited" : has2 ? "Active" : known2 ? "No access" : "Unknown"));
+        const act = h("td", "v4-act");
+        act.append(btn("Save", () => {
+          const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
+          void save2((team3) => {
+            const next = setRoles(team3, p.login, on.filter((x) => ROLES.includes(x)), name.value.trim(), on.includes("admin"), on.filter((x) => x.startsWith("+")).map((x) => x.slice(1)));
+            if (!next.admin?.length) throw new Error("There must be one super admin.");
+            return next;
+          }, `Roles of ${p.login}`).then(() => {
+            d.toast("Saved.", "ok");
+            return refresh();
+          }).catch(fail);
+        }, "primary"));
+        if (invited) act.append(btn("Cancel invitation", () => {
+          void (async () => {
+            if (!await d.confirm(`Cancel the invitation of @${p.login}?`, "They cannot join with it any more.", "Cancel invitation")) return;
+            try {
+              await cancelInvitation(invited.id);
+              await save2((team3) => removePerson(team3, p.login, d.owner), `Invitation of ${p.login} cancelled`);
+              await refresh();
+            } catch (e) {
+              fail(e);
+            }
+          })();
+        }));
+        else if (p.login.toLowerCase() !== d.owner.toLowerCase()) act.append(btn("Remove", () => {
+          void (async () => {
+            if (!await d.confirm(`Remove ${p.name || p.login}?`, "The roles and the GitHub access are removed. Give their open tasks to someone else first.", "Remove")) return;
+            try {
+              await save2((team3) => removePerson(team3, p.login, d.owner), `Remove ${p.login}`);
+              if (has2) await removeAccess(p.login);
+              d.toast("Removed.", "ok");
+              await refresh();
+            } catch (e) {
+              fail(e);
+            }
+          })();
+        }, "danger"));
+        const nameCell = h("td");
+        nameCell.append(name);
+        tr.append(who2, nameCell, roles, state, act);
+        t.append(tr);
+      }
+      host.replaceChildren(t);
+    };
+    redraw.push(draw);
+    void draw().catch(fail);
+  }, true);
+  section(page2, "Roles and rights", "What each role may do. Add a new role here", (body) => {
+    const host = h("div", "v4-cards");
+    body.append(host);
+    const draw = () => {
+      host.replaceChildren();
+      const team3 = d.team();
+      const card2 = (key, label, like, rights, kind, members) => {
+        const c = h("div", "v4-card");
+        const name = input("Role name");
+        name.value = label;
+        name.disabled = kind === "base";
+        const works = select("Works like", ROLES.map((r) => [r, NAMES[r]]));
+        works.value = like;
+        works.disabled = kind === "base";
+        const boxes = Object.keys(RIGHTS).map((r) => check(RIGHTS[r], rights.includes(r), r));
+        const list = h("div", "v4-rights");
+        list.append(...boxes.map((b) => b.l));
+        const act = row(btn(kind === "new" ? "Create role" : "Save", () => {
+          const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
+          void save2((x) => kind === "base" ? { ...x, rights: { ...x.rights ?? {}, [key]: on } } : savePersona(x, key, name.value, works.value, on), `Rights of ${name.value || key}`).then(() => {
+            d.toast("Role saved.", "ok");
+            draw();
+            return refresh();
+          }).catch(fail);
+        }, "primary"));
+        if (kind === "extra") act.append(btn("Delete role", () => {
+          void (async () => {
+            if (!await d.confirm(`Delete the role ${label}?`, `${members} person${members === 1 ? "" : "s"} lose it. Their other roles stay.`, "Delete role")) return;
+            try {
+              await save2((x) => removePersona(x, key), `Delete role ${label}`);
+              draw();
+              await refresh();
+            } catch (e) {
+              fail(e);
+            }
+          })();
+        }, "danger"));
+        if (kind === "new") act.append(btn("Cancel", () => c.remove()));
+        c.append(field("Name", name), field("Works like (screen and turn)", works), list, act);
+        if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
+        return c;
+      };
+      for (const r of ROLES) host.append(card2(r, NAMES[r], r, rightsOf(team3, r), "base", (team3[r] ?? []).length));
+      for (const [k, p] of extras()) host.append(card2(k, p.label, p.like, p.rights, "extra", (p.members ?? []).length));
+      const admin = h("div", "v4-card");
+      admin.append(h("strong", "", "Super admin"), h("p", "v4-note", "Every right, plus this page. It cannot be changed, so you cannot lock yourself out."));
+      host.append(admin);
+      const add = btn("+ New role", () => host.insertBefore(card2("", "", "writer", ["suggest"], "new", 0), add), "v4-add");
+      host.append(add);
+    };
+    redraw.push(draw);
+    draw();
   });
-  user.addEventListener("change", () => {
-    const login = user.value.trim().replace(/^@/, "");
-    if (!login) return;
-    if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) {
-      found.textContent = "That is not a GitHub username. Studio cannot invite by email.";
-      return;
-    }
-    void findUser(login).then((u) => {
-      if (!u) {
-        found.textContent = `No GitHub user "${login}". Ask them to sign up at github.com/signup and send you the username.`;
+  section(page2, "Invite a person", "They get an email from GitHub", (body) => {
+    const steps = h("ol", "v4-steps");
+    for (const x of ["Type their GitHub username (not their email). Check that the picture is them.", "Pick the role and click Send invitation. GitHub sends them an email.", "They click Accept, open Studio and paste their own token in Profile. Their role is there."]) steps.append(h("li", "", x));
+    const user = input("GitHub username"), name = input("Name shown in Studio");
+    const roleOpts = () => [...ROLES.map((r) => [r, NAMES[r]]), ...extras().map(([k, x]) => [`+${k}`, x.label])];
+    const role = select("Role", roleOpts());
+    redraw.push(() => {
+      const v = role.value;
+      role.replaceChildren(...roleOpts().map(([val, t]) => new Option(t, val)));
+      if (v) role.value = v;
+    });
+    const found = h("div", "v4-found"), message = h("div");
+    let checked = "", timer = 0;
+    const send = btn("Send invitation", () => {
+      void (async () => {
+        try {
+          const u = await findUser(checked);
+          if (!u) return;
+          const already = (await collaborators()).some((x) => x.toLowerCase() === u.login.toLowerCase());
+          if (!await d.confirm(`Invite ${u.name || u.login} (@${u.login})?`, already ? "They already have access. Only the role is saved." : `GitHub sends them an email. Role: ${role.selectedOptions[0].textContent}.`, already ? "Save role" : "Send invitation", "primary")) return;
+          if (!already) await invite(u.login);
+          await save2((t) => {
+            const p = people(t).find((x) => x.login.toLowerCase() === u.login.toLowerCase());
+            const v = role.value, roles = [.../* @__PURE__ */ new Set([...p?.roles ?? [], ...v.startsWith("+") ? [] : [v]])];
+            return setRoles(t, u.login, roles, name.value.trim(), void 0, [.../* @__PURE__ */ new Set([...p?.extra ?? [], ...v.startsWith("+") ? [v.slice(1)] : []])]);
+          }, `Invite ${u.login}`);
+          d.toast(already ? "The role is saved." : "Invitation sent.", "ok");
+          const text = `Hi ${name.value.trim() || u.login}, you are invited to Guideline Studio.
+1. Accept: https://github.com/${REPO}/invitations
+2. Open: ${location.origin}${location.pathname}
+3. Click Profile and paste your GitHub token (classic, boxes repo and workflow).`;
+          const ta = h("textarea");
+          ta.readOnly = true;
+          ta.rows = 4;
+          ta.value = text;
+          ta.setAttribute("aria-label", "Message for the new person");
+          message.replaceChildren(h("p", "v4-note", "You can also send them this message:"), ta, btn("Copy message", () => {
+            void navigator.clipboard.writeText(text).then(() => d.toast("Copied.", "ok"));
+          }));
+          user.value = name.value = checked = "";
+          found.replaceChildren();
+          send.disabled = true;
+          await refresh();
+        } catch (e) {
+          fail(e);
+        }
+      })();
+    }, "primary");
+    send.disabled = true;
+    user.addEventListener("input", () => {
+      send.disabled = true;
+      checked = "";
+      found.replaceChildren();
+      clearTimeout(timer);
+      const login = user.value.trim().replace(/^@/, "");
+      if (!login) return;
+      if (!/^[A-Za-z0-9-]{1,39}$/.test(login)) {
+        found.textContent = "That is not a GitHub username. Studio cannot invite by email.";
         return;
       }
-      const img = h("img");
-      img.src = u.avatar;
-      img.alt = "";
-      img.width = img.height = 40;
-      found.replaceChildren(img, h("span", "", `${u.name || u.login} (@${u.login}). Is this the person?`));
-      checked = u.login;
-      name.value ||= u.name;
-      send.disabled = false;
+      timer = window.setTimeout(() => {
+        void findUser(login).then((u) => {
+          if (user.value.trim().replace(/^@/, "") !== login) return;
+          if (!u) {
+            found.textContent = `No GitHub user "${login}". New to GitHub: they sign up at github.com/signup and send you the username.`;
+            return;
+          }
+          const img = h("img");
+          img.src = u.avatar;
+          img.alt = "";
+          img.width = img.height = 40;
+          found.replaceChildren(img, h("span", "", `${u.name || u.login} (@${u.login}). Is this the person?`));
+          checked = u.login;
+          name.value ||= u.name;
+          send.disabled = false;
+        }).catch(fail);
+      }, 500);
+    });
+    body.append(steps, row(field("GitHub username", user), field("Name", name), field("Role", role), send), found, message);
+  });
+  let tasksP = null;
+  const loadTasks = () => tasksP ??= (async () => {
+    const names = (await listBranches(true)).filter((n) => /^v\d+-\d+\/[a-z0-9-]+$/.test(n));
+    const issues = await allIssues().catch(() => []);
+    return Promise.all(names.map(async (n) => {
+      const [bv, slug3] = n.split("/");
+      const [state, history2, doc] = await Promise.all([
+        readJson(`content/${slug3}/review/state.json`, n, {}),
+        readJson(`content/${slug3}/review/history.json`, n, []),
+        readJson(`content/${slug3}/guideline.json`, n, null)
+      ]);
+      const title2 = doc?.model?.pageTitle || d.guidelines().find((g) => g.slug === slug3)?.title || slug3;
+      return { slug: slug3, bv, title: title2, status: state.status ?? "draft", assignee: state.assignee ?? "", signoffs: state.signoffs ?? [], history: history2, issue: issues.find((i) => i.title === `${title2} ${verName(bv)} \xB7 tasks`)?.url };
+    }));
+  })().catch((e) => {
+    tasksP = null;
+    throw e;
+  });
+  const holder = (t) => {
+    if (t.status === "approved" || t.status === "uploaded") return "\u2014";
+    const r = stageRole(t.status), who2 = t.assignee || membersLike(d.team(), r)[0];
+    return `${NAMES[r]}${who2 ? `: ${nameOf(who2)}` : ": nobody"}`;
+  };
+  const events = (t) => [
+    ...t.signoffs.map((s) => ({ time: s.time, who: s.name, what: String(s.action).replace("assign-", "assigned to ").replace("writer", "UX writer") })),
+    ...t.history.filter((x) => x.kind !== "assign" || x.label !== "Assigned").map((x) => ({ time: x.time, who: x.author, what: x.kind === "structure" ? String(x.new) : x.kind === "assign" ? String(x.label) : `${x.kind}: ${x.label}${x.section ? ` (${x.section})` : ""}` }))
+  ].sort((a, b) => b.time.localeCompare(a.time));
+  section(page2, "All tasks", "Every version: status, who has it, last change", (body) => {
+    const filter = select("Status", [["", "All statuses"], ...Object.entries(STATUS)]), find = input("Search", "Search by name");
+    const host = h("div", "", "Reading all versions\u2026");
+    const draw = async () => {
+      const tasks = (await loadTasks()).filter((t2) => (!filter.value || t2.status === filter.value) && t2.title.toLowerCase().includes(find.value.toLowerCase()));
+      const t = table(["Guideline", "Version", "Status", "With", "Last change", ""]);
+      for (const x of tasks) {
+        const last = events(x)[0], tr = h("tr");
+        const st = h("td");
+        st.append(h("span", `v4-state ${x.status === "approved" || x.status === "uploaded" ? "ok" : "wait"}`, STATUS[x.status] ?? x.status));
+        const act = h("td", "v4-act");
+        act.append(link("Open", `#/${x.bv}/${x.slug}`, false));
+        if (x.issue) act.append(link("Task", x.issue));
+        const logRow = h("tr");
+        logRow.hidden = true;
+        const cell2 = h("td");
+        cell2.colSpan = 6;
+        logRow.append(cell2);
+        act.append(btn("Log", () => {
+          logRow.hidden = !logRow.hidden;
+          if (!logRow.hidden) {
+            const ul = h("ul", "v4-log");
+            for (const e of events(x)) ul.append(h("li", "", `${at(e.time)} \xB7 ${e.who} \xB7 ${e.what}`));
+            cell2.replaceChildren(events(x).length ? ul : h("p", "v4-note", "No activity yet."));
+          }
+        }, "quiet"));
+        tr.append(h("td", "", x.title), h("td", "", verName(x.bv)), st, h("td", "", holder(x)), h("td", "", last ? `${at(last.time)} \xB7 ${last.who}` : "\u2014"), act);
+        t.append(tr, logRow);
+      }
+      host.replaceChildren(tasks.length ? t : h("p", "v4-note", "No task for this filter."));
+    };
+    filter.addEventListener("change", () => void draw().catch(fail));
+    find.addEventListener("input", () => void draw().catch(fail));
+    body.append(row(filter, find, btn("Reload", () => {
+      tasksP = null;
+      host.textContent = "Reading\u2026";
+      void draw().catch(fail);
+    })), host);
+    void draw().catch(fail);
+  });
+  section(page2, "Activity log", "Who did what, newest first", (body) => {
+    const host = h("div", "", "Reading\u2026");
+    body.append(host);
+    void loadTasks().then((tasks) => {
+      const all = tasks.flatMap((t2) => events(t2).map((e) => ({ ...e, task: `${t2.title} ${verName(t2.bv)}` }))).sort((a, b) => b.time.localeCompare(a.time)).slice(0, 200);
+      const t = table(["When", "Who", "Task", "What"]);
+      for (const e of all) {
+        const tr = h("tr");
+        tr.append(h("td", "", at(e.time)), h("td", "", e.who), h("td", "", e.task), h("td", "", e.what));
+        t.append(tr);
+      }
+      host.replaceChildren(all.length ? t : h("p", "v4-note", "No activity yet."));
     }).catch(fail);
   });
-  const form = h("div", "v4-invite");
-  form.append(user, name, role, send);
-  const view = h("div", "v4-invite");
-  for (const r of ROLES) view.append(btn(`View as ${NAMES[r]}`, () => d.viewAs(r)));
-  const status = h("p", "muted", "Reading the last backup\u2026");
-  const showBackup = async () => {
-    const runs = await runsOf("backup.yml", 10);
-    const good = runs.find((r) => r.conclusion === "success"), last = runs[0];
-    status.replaceChildren();
-    if (last && last.status !== "completed") {
-      status.append("A backup is running. ", link("See it", last.url));
-      window.setTimeout(() => {
-        if (status.isConnected) void showBackup();
-      }, 8e3);
-      return;
+  function progressBar() {
+    const wrap = h("div", "v4-progress");
+    wrap.hidden = true;
+    const bar2 = h("progress");
+    bar2.max = 100;
+    const text = h("span");
+    wrap.append(bar2, text);
+    const set = (n, label) => {
+      wrap.hidden = false;
+      bar2.value = n;
+      text.textContent = `${n}% \xB7 ${label}`;
+    };
+    return { wrap, set };
+  }
+  async function runJob(workflow, inputs, p, word) {
+    const since = Date.now() - 6e4;
+    const before2 = new Set((await runsOf(workflow, 5)).map((r) => r.id));
+    p.set(0, "Starting");
+    if (!await dispatch(workflow, inputs)) {
+      p.wrap.hidden = true;
+      d.toast("This job is not on main yet. It works after the pull request is merged.", "err");
+      return false;
     }
-    if (last && last.conclusion !== "success") status.append("The last backup failed. ", link("See why", last.url), " ");
-    if (good) status.append(`Last good backup: ${new Date(good.created).toLocaleString()}. `, link("Download", good.url));
-    else status.append("No backup yet.");
-    restoreRun.replaceChildren(...runs.filter((r) => r.conclusion === "success").map((r) => new Option(new Date(r.created).toLocaleString(), String(r.id))));
-  };
-  const backup = btn("Back up everything", () => {
-    void (async () => {
-      try {
-        if (!await dispatch("backup.yml")) {
-          d.toast("The backup job is not on main yet. It works after the V4 pull request is merged.", "err");
+    let run, shown = 5;
+    for (let i = 0; i < 100; i++) {
+      await new Promise((ok) => setTimeout(ok, 3e3));
+      if (!run) {
+        run = (await runsOf(workflow, 5)).find((r) => !before2.has(r.id) && Date.parse(r.created) >= since);
+        p.set(shown, "Waiting for GitHub");
+        continue;
+      }
+      const s = await runSteps(run.id);
+      shown = Math.max(shown, s.percent);
+      p.set(shown, s.done ? s.ok ? `${word} finished` : `${word} failed` : s.step || "Working");
+      if (s.done) {
+        if (!s.ok) {
+          p.wrap.append(link("See why", run.url));
+        }
+        return s.ok;
+      }
+    }
+    p.set(shown, "Still running. Look again later.");
+    return false;
+  }
+  const backups = async () => (await runsOf("backup.yml", 15)).filter((r) => r.conclusion === "success");
+  const what = (title2) => title2.replace(/^Backup:?\s*/, "").trim() || "full";
+  const tasksOrNone = () => loadTasks().catch(() => []);
+  async function choices() {
+    const tasks = await tasksOrNone();
+    const slugs = new Map([...d.guidelines().map((g) => [g.slug, g.title]), ...tasks.map((t) => [t.slug, t.title])]);
+    const releases = [...new Set(tasks.map((t) => t.bv))].sort().reverse();
+    return { tasks, slugs: [...slugs], releases };
+  }
+  const restoreRedraw = [];
+  section(page2, "Back up", "Save a copy of everything or a part", (body) => {
+    const scope = select("What to back up", [["full", "Everything (full backup)"], ["published", "Published articles only"], ["component", "All versions of one component"], ["release", "One version number, all components"], ["version", "One version of one component"]]);
+    const comp = select("Component", []), rel = select("Version number", []), one = select("Component version", []);
+    const fields = { component: field("Component", comp), release: field("Version number", rel), version: field("Component version", one) };
+    const show = () => {
+      for (const [k, f] of Object.entries(fields)) f.hidden = scope.value !== k;
+    };
+    scope.addEventListener("change", show);
+    show();
+    void choices().then((c) => {
+      comp.replaceChildren(...c.slugs.map(([s, t]) => new Option(t, s)));
+      rel.replaceChildren(...c.releases.map((v) => new Option(verName(v), v)));
+      one.replaceChildren(...c.tasks.map((t) => new Option(`${t.title} ${verName(t.bv)}`, `${t.bv}/${t.slug}`)));
+    }).catch(fail);
+    const status = h("div"), bar2 = progressBar();
+    const showList = async () => {
+      const list = await backups();
+      if (!list.length) {
+        status.replaceChildren(h("p", "v4-note", "No backup yet."));
+        return;
+      }
+      const t = table(["When", "What is in it", ""]);
+      for (const r of list) {
+        const tr = h("tr"), act = h("td");
+        act.append(link("Download", r.url));
+        tr.append(h("td", "", at(r.created)), h("td", "", what(r.title)), act);
+        t.append(tr);
+      }
+      status.replaceChildren(h("p", "v4-note", "Download: open the run, then click studio-backup at the bottom. GitHub keeps it for 90 days."), t);
+    };
+    const go = btn("Start backup", () => {
+      void (async () => {
+        const s = scope.value, inputs = { scope: s };
+        if (s === "component") inputs.slug = comp.value;
+        if (s === "release") inputs.version = rel.value;
+        if (s === "version") [inputs.version, inputs.slug] = one.value.split("/");
+        if (s === "component" && !inputs.slug || (s === "release" || s === "version") && !inputs.version) {
+          d.toast("Pick what to back up.", "err");
           return;
         }
-        d.toast("Backup started. About a minute.", "busy");
-        status.textContent = "A backup is starting\u2026";
-        window.setTimeout(() => void showBackup().catch(fail), 6e3);
-      } catch (e) {
-        fail(e);
-      }
-    })();
-  }, "v4-big primary");
-  const restoreRun = h("select");
-  restoreRun.setAttribute("aria-label", "Backup");
-  const what = h("select");
-  what.setAttribute("aria-label", "Article version");
-  const as = h("input");
-  as.type = "text";
-  as.placeholder = "New version, for example 1.170";
-  as.setAttribute("aria-label", "New version number");
-  void (async () => {
-    for (const g of d.guidelines()) {
-      what.add(new Option(`${g.title} (published)`, `main:${g.slug}`));
-      for (const v of await d.versionsOf(g.slug)) what.add(new Option(`${g.title} ${v.slice(1).replace("-", ".")}`, `${v}/${g.slug}:${g.slug}`));
-    }
-  })();
-  const restore2 = btn("Restore as a new version", () => {
-    const [from, slug3] = what.value.split(":"), v = as.value.trim().replace(/^v/i, "");
-    if (!restoreRun.value || !/^\d+\.\d+$/.test(v)) {
-      d.toast("Pick a backup and type a new version number, for example 1.170.", "err");
-      return;
-    }
-    void dispatch("restore.yml", { run_id: restoreRun.value, from, slug: slug3, to: `v${v.replace(".", "-")}/${slug3}` }).then((ok) => d.toast(ok ? "Restore started. The new version shows in about a minute." : "The restore job is not on main yet.", ok ? "ok" : "err")).catch(fail);
+        const label = [scope.selectedOptions[0].textContent, s === "component" ? comp.selectedOptions[0]?.textContent : s === "release" ? rel.selectedOptions[0]?.textContent : s === "version" ? one.selectedOptions[0]?.textContent : ""].filter(Boolean).join(": ");
+        if (!await d.confirm("Start this backup?", `${label}. It takes about a minute. Nothing changes.`, "Start backup", "primary")) return;
+        go.disabled = true;
+        try {
+          if (await runJob("backup.yml", inputs, bar2, "Backup")) {
+            d.toast("The backup is ready.", "ok");
+            await showList();
+            await Promise.all(restoreRedraw.map((f) => f()));
+          }
+        } catch (e) {
+          fail(e);
+        } finally {
+          go.disabled = false;
+        }
+      })();
+    }, "primary");
+    body.append(
+      row(field("What", scope), fields.component, fields.release, fields.version, go),
+      bar2.wrap,
+      h("p", "v4-note", "Never in a backup: tokens, keys, unsaved text, live AEM pages. Only the full backup has the tasks."),
+      status
+    );
+    void showList().catch(fail);
   });
-  const rform = h("div", "v4-invite");
-  rform.append(restoreRun, what, as, restore2);
-  page2.append(
-    h("h2", "", "People"),
-    list,
-    h("h2", "", "Invite"),
-    form,
-    found,
-    h("h2", "", "View as"),
-    h("p", "muted", "See Studio as another role. Look only."),
-    view,
-    h("h2", "", "Backup"),
-    h("p", "muted", "All articles, versions, pictures, history, tasks, people and rules in one file. Not in it: tokens, keys, unsaved text, live AEM pages."),
-    backup,
-    status,
-    h("h2", "", "Restore one article"),
-    h("p", "muted", "It comes back as a new version. Nothing is written over."),
-    rform
-  );
-  await Promise.all([draw().catch(fail), showBackup().catch(fail)]);
+  section(page2, "Restore", "Bring work back from a backup. Nothing is written over", (body) => {
+    const from = select("Backup", []);
+    const mode = select("What to restore", [["new", "One article, as a new version"], ["version", "One deleted version"], ["component", "All deleted versions of one component"], ["release", "All deleted versions of one version number"], ["full", "Everything that is deleted"]]);
+    const art = select("Article", []), ver = input("New version number", "for example 1.170");
+    const comp = select("Component", []), rel = input("Version number", "for example 1.161");
+    const f = { art: field("Article", art), ver: field("New version number", ver), comp: field("Component", comp), rel: field("Version number", rel) };
+    const show = () => {
+      const m = mode.value;
+      f.art.hidden = m !== "new";
+      f.ver.hidden = m !== "new";
+      f.comp.hidden = m !== "component" && m !== "version";
+      f.rel.hidden = m !== "release" && m !== "version";
+    };
+    mode.addEventListener("change", show);
+    show();
+    const fill = async () => {
+      const list = await backups();
+      from.replaceChildren(...list.length ? list.map((r) => new Option(`${at(r.created)} \xB7 ${what(r.title)}`, String(r.id))) : [new Option("No backup yet. Make one first.", "")]);
+    };
+    restoreRedraw.push(fill);
+    void fill().catch(fail);
+    void choices().then((c) => {
+      art.replaceChildren(...c.slugs.map(([s, t]) => new Option(`${t} (published)`, `main:${s}`)), ...c.tasks.map((t) => new Option(`${t.title} ${verName(t.bv)}`, `${t.bv}/${t.slug}:${t.slug}`)));
+      comp.replaceChildren(...c.slugs.map(([s, t]) => new Option(t, s)));
+    }).catch(fail);
+    const bar2 = progressBar();
+    const go = btn("Restore", () => {
+      void (async () => {
+        const m = mode.value;
+        if (!from.value) {
+          d.toast("Make a backup first.", "err");
+          return;
+        }
+        const inputs = { run_id: from.value, mode: m === "new" ? "new" : "missing" };
+        const num = (x) => x.trim().replace(/^v/i, "");
+        const bad = () => d.toast("Type the version as numbers with a dot, for example 1.170.", "err");
+        let label = "";
+        if (m === "new") {
+          const [src, slug3] = art.value.split(":"), v = num(ver.value);
+          if (!/^\d+\.\d+$/.test(v)) return bad();
+          Object.assign(inputs, { from: src, slug: slug3, to: `v${v.replace(".", "-")}/${slug3}` });
+          label = `${art.selectedOptions[0]?.textContent} comes back as version ${v}.`;
+        } else {
+          inputs.scope = m;
+          if (m === "component" || m === "version") inputs.slug = comp.value;
+          if (m === "release" || m === "version") {
+            const v = num(rel.value);
+            if (!/^\d+\.\d+$/.test(v)) return bad();
+            inputs.version = `v${v.replace(".", "-")}`;
+          }
+          label = `${mode.selectedOptions[0].textContent}${inputs.slug ? `: ${comp.selectedOptions[0]?.textContent}` : ""}${inputs.version ? ` ${verName(inputs.version)}` : ""}. Versions that still exist are not touched.`;
+        }
+        if (!await d.confirm("Restore?", label, "Restore", "primary")) return;
+        go.disabled = true;
+        try {
+          if (await runJob("restore.yml", inputs, bar2, "Restore")) {
+            d.toast("Restored.", "ok");
+            tasksP = null;
+          }
+        } catch (e) {
+          fail(e);
+        } finally {
+          go.disabled = false;
+        }
+      })();
+    }, "primary");
+    body.append(
+      row(field("Backup", from), field("What", mode), f.art, f.ver, f.comp, f.rel, go),
+      bar2.wrap,
+      h("p", "v4-note", 'A version that is in the published text stays as it is. To get an old published text back, use "One article, as a new version".')
+    );
+  });
+  section(page2, "View as", "See Studio as another role. Look only", (body) => {
+    body.append(row(...ROLES.map((r) => btn(`View as ${NAMES[r]}`, () => d.viewAs(r)))));
+  });
 }
 
 // studio-v4/main.ts
@@ -2486,7 +2858,7 @@ var LABEL = { text: "Text", title: "Column heading", info: "Info box", "message-
 function collect(m) {
   const out = /* @__PURE__ */ new Map();
   let parent = "";
-  const add = (key, kind, label, section, where, get, set) => out.set(key, { key, kind, label, section, where, get, set });
+  const add = (key, kind, label, section2, where, get, set) => out.set(key, { key, kind, label, section: section2, where, get, set });
   add("page:title", "plain", "Page title", "Page", "page title", () => m.pageTitle ?? m.component, (v) => {
     m.pageTitle = v;
   });
@@ -2739,7 +3111,7 @@ var myRoles = () => {
   const mine = rolesOf(team2, ghLogin, owner());
   return amAdmin() ? [...ROLES] : mine;
 };
-var who = () => ({ roles: rolesOf(team2, ghLogin, owner()), admin: amAdmin(), stage: String(review.state.status ?? "draft"), viewAs });
+var who = () => ({ grants: grantsOf(team2, ghLogin), admin: amAdmin(), stage: String(review.state.status ?? "draft"), viewAs });
 var may = (a) => can(a, who());
 var readOnly = () => !model || !version || locked() || !(may("edit") || may("suggest"));
 var known = /* @__PURE__ */ new Set();
@@ -3078,16 +3450,16 @@ function renderPage() {
   spy();
   markSel();
 }
-function insLine(t, section = false) {
-  const d = h2("div", section ? "ins sec editonly" : "ins editonly");
+function insLine(t, section2 = false) {
+  const d = h2("div", section2 ? "ins sec editonly" : "ins editonly");
   if (readOnly()) {
     d.hidden = true;
     return d;
   }
   const b = h2("button");
   b.type = "button";
-  b.title = section ? "Add a block or section here" : "Add a block here";
-  b.innerHTML = section ? `${svg("plus", 16)}<span>Add a block or section</span>` : svg("plus", 14);
+  b.title = section2 ? "Add a block or section here" : "Add a block here";
+  b.innerHTML = section2 ? `${svg("plus", 16)}<span>Add a block or section</span>` : svg("plus", 14);
   d.dataset.t = JSON.stringify(t);
   d.append(b);
   return d;
@@ -3575,7 +3947,7 @@ function renderSide() {
     }
   }
   if (tab === "changes") {
-    const at = approvedAt();
+    const at2 = approvedAt();
     const list = review.history.filter((x) => !selKey || x.key === selKey).slice().reverse();
     const s = h2("div", "sum");
     s.append(h2("strong", "", selKey ? `${F.get(selKey)?.label ?? "Block"} \xB7 ${F.get(selKey)?.section ?? ""}` : `${list.length} change${list.length === 1 ? "" : "s"}`));
@@ -3584,14 +3956,14 @@ function renderSide() {
       flag();
       renderSide();
     }));
-    else if (at) s.append(h2("span", "muted", `approved ${when(at)}`));
+    else if (at2) s.append(h2("span", "muted", `approved ${when(at2)}`));
     p.append(s);
     if (!list.length) p.append(h2("p", "muted", selKey ? "No changes to this text yet. Click another text, or Show all." : "No changes yet."));
     const W = { edit: "changed by", suggestion: "suggested by", fix: "check fix by", restore: "brought back by", image: "image replaced by", structure: "structure change by", assign: "assigned by" };
     for (const x of list) {
       const f = F.get(x.key);
       const body = x.kind === "assign" ? document.createTextNode(`${x.old} \u2192 ${x.new}`) : x.kind === "image" ? document.createTextNode(x.old ? "A new picture was put in. The old picture is kept." : "A picture was added.") : diffNode(toText(x.old, f?.kind ?? "plain"), toText(x.new, f?.kind ?? "plain"));
-      const c = card([h2("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`, at && x.time > at ? "\xB7 after approval" : ""], body, x.key);
+      const c = card([h2("strong", "", x.label), `${W[x.kind]} ${x.author}`, x.acceptedBy ? `\xB7 accepted by ${x.acceptedBy}` : "", `\xB7 ${when(x.time)}`, at2 && x.time > at2 ? "\xB7 after approval" : ""], body, x.key);
       if (x.kind === "image" && x.old) {
         const a = h2("a", "", "See the old picture");
         a.href = x.old;
@@ -3732,7 +4104,7 @@ function renderAem(p) {
     d.append(...n);
     return d;
   };
-  p.append(h2("h5", "", "Status"), h2("p", "", ready ? "Approved in GitHub. Ready for AEM." : `Not ready yet. The article is "${STATUS[stage]}". The editor approves first.`));
+  p.append(h2("h5", "", "Status"), h2("p", "", ready ? "Approved in GitHub. Ready for AEM." : `Not ready yet. The article is "${STATUS2[stage]}". The editor approves first.`));
   if (ready) {
     const fc = finalCheck2;
     const t = !fc || fc.state === "none" || fc.state === "pending" ? "Final check is running." : fc.state === "success" ? "Final check passed." : fc.state === "failure" ? `Final check did not pass. ${fc.description}` : "Final check: no result.";
@@ -3747,8 +4119,8 @@ function renderAem(p) {
   const rawMain = `https://raw.githubusercontent.com/${REPO}/${MAIN}/content/${slug2}/guideline.json`;
   const target = aemUrl();
   const copyRow = (label, value, off) => {
-    const row = h2("div", "aem-copy");
-    row.append(h2("span", "", label));
+    const row2 = h2("div", "aem-copy");
+    row2.append(h2("span", "", label));
     const b = btn2("Copy", async () => {
       try {
         await navigator.clipboard.writeText(value);
@@ -3760,8 +4132,8 @@ function renderAem(p) {
     if (off) {
       b.disabled = true;
     }
-    row.append(b);
-    return row;
+    row2.append(b);
+    return row2;
   };
   const targetIn = h2("input", "jirakey");
   targetIn.placeholder = "AEM page link: paste it once. It is saved in the article.";
@@ -3813,26 +4185,26 @@ function statusCard() {
 }
 function signLine(s) {
   const acc = review.suggestions.filter((x) => x.status === "accepted").length, rej = review.suggestions.filter((x) => x.status === "rejected").length;
-  const at = when(s.time);
+  const at2 = when(s.time);
   switch (s.action) {
     case "sent":
     case "to-writer":
-      return `[GitHub] \u{1F4E8} Sent to UX writer by ${s.name} \xB7 ${at}`;
+      return `[GitHub] \u{1F4E8} Sent to UX writer by ${s.name} \xB7 ${at2}`;
     case "returned":
-      return `[GitHub] \u21A9 Returned to designer by ${s.name} \xB7 ${opens().length} open suggestions \xB7 ${at}`;
+      return `[GitHub] \u21A9 Returned to designer by ${s.name} \xB7 ${opens().length} open suggestions \xB7 ${at2}`;
     case "to-editor":
-      return `[GitHub] \u{1F4E8} Sent to editor by ${s.name} \xB7 ${acc + rej} suggestions decided (${acc} accepted, ${rej} rejected) \xB7 ${at}`;
+      return `[GitHub] \u{1F4E8} Sent to editor by ${s.name} \xB7 ${acc + rej} suggestions decided (${acc} accepted, ${rej} rejected) \xB7 ${at2}`;
     case "back":
-      return `[GitHub] \u21A9 Sent back to designer by ${s.name} \xB7 ${at}`;
+      return `[GitHub] \u21A9 Sent back to designer by ${s.name} \xB7 ${at2}`;
     case "approved":
-      return `[GitHub] \u2705 Approved by ${s.name}. The article is done in GitHub \xB7 ${at}`;
+      return `[GitHub] \u2705 Approved by ${s.name}. The article is done in GitHub \xB7 ${at2}`;
     case "uploaded":
-      return `[GitHub] \u{1F680} Uploaded to AEM by ${s.name} \xB7 ${at}`;
+      return `[GitHub] \u{1F680} Uploaded to AEM by ${s.name} \xB7 ${at2}`;
     default:
-      return `[GitHub] ${s.action} by ${s.name} \xB7 ${at}`;
+      return `[GitHub] ${s.action} by ${s.name} \xB7 ${at2}`;
   }
 }
-var STATUS = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
+var STATUS2 = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
 var STATUS_HINT = { draft: "Work in progress. Not sent to anyone yet.", writer: "The UX writer is reviewing the text.", designer: "The designer decides on the suggestions.", editor: "The editor is reviewing the article.", approved: "Approved by the editor. Ready to upload to AEM.", uploaded: "Uploaded to AEM." };
 var LEGACY = { review: "writer", changes: "designer", ready: "editor", shipped: "approved" };
 async function sign(action, status) {
@@ -3990,7 +4362,7 @@ function openAssignMenu(anchor) {
   amenu.querySelector("button")?.focus();
 }
 var personOf = (r) => {
-  const l = (team2[r] ?? [])[0];
+  const l = membersLike(team2, r)[0];
   return l ? team2.people?.[l.toLowerCase()] || l : "";
 };
 function nextRole() {
@@ -4002,7 +4374,7 @@ function assignWithBox(role) {
   return new Promise((done2) => {
     const d = document.createElement("dialog");
     d.className = "gate v4-assign";
-    const to = team2[role] ?? [];
+    const to = membersLike(team2, role);
     const sel = h2("select");
     for (const l of to) sel.add(new Option(team2.people?.[l.toLowerCase()] || l, l));
     const left = [...notFinished(), ...opens().length ? [`${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`] : []];
@@ -4024,9 +4396,9 @@ function assignWithBox(role) {
     d.append(h2("h3", "", `Give to ${ROLE_NAMES[role]}`));
     d.append(to.length ? sel : h2("p", "v4-warn", noticeText(role, [])));
     if (left.length) d.append(h2("p", "v4-warn", `Not finished: ${left.join("; ")}.`));
-    const row = h2("div", "row");
-    row.append(btn2("Cancel", () => end(false), "small"), btn2("Assign", () => end(true), "small primary"));
-    d.append(note, row);
+    const row2 = h2("div", "row");
+    row2.append(btn2("Cancel", () => end(false), "small"), btn2("Assign", () => end(true), "small primary"));
+    d.append(note, row2);
     d.addEventListener("cancel", () => end(false));
     document.body.append(d);
     d.showModal();
@@ -4054,7 +4426,7 @@ async function assignTo(role, back) {
     toast(`It is already with the ${ROLE_NAMES[role]}.`, "ok");
     return;
   }
-  const entry = { key: "", label: "Assigned", section: "", old: STATUS[prev] ?? prev, new: `${STATUS[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
+  const entry = { key: "", label: "Assigned", section: "", old: STATUS2[prev] ?? prev, new: `${STATUS2[to]} (${ROLE_NAMES[role]})`, author: me(), time: now(), kind: "assign" };
   review.history.push(entry);
   await sign(back ? "assign-back" : `assign-${role}`, to);
   if (review.state.status !== to) {
@@ -4065,13 +4437,13 @@ async function assignTo(role, back) {
     toast(`Taken back. The task is with you (${ROLE_NAMES[role]}). Saved to GitHub.`, "ok");
     return;
   }
-  const sent = await notifyAssignee(role, STATUS[prev] ?? prev, STATUS[to]);
+  const sent = await notifyAssignee(role, STATUS2[prev] ?? prev, STATUS2[to]);
   const warn = role === "editor" ? [opens().length ? `${opens().length} suggestion${opens().length === 1 ? " is" : "s are"} still open.` : "", openCounts().err ? `The check shows ${openCounts().err} error${openCounts().err === 1 ? "" : "s"}.` : ""].filter(Boolean).join(" ") : "";
   toast(`Assigned to the ${ROLE_NAMES[role]}. ${sent}${warn ? " Note: " + warn : ""}`, sent.startsWith("No email") ? "err" : "ok");
 }
 async function notifyAssignee(role, from, toStatus) {
   const summary = [`Changes: ${review.history.filter((x) => x.kind !== "assign").length}`, `Open suggestions: ${opens().length}`, `Check: ${review.state.lastCheck ? `${openCounts().err} errors` : "not run yet"}`, ...review.state.note ? [`Note: ${review.state.note}`] : []].join(" \xB7 ");
-  const all = (team2[role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+  const all = membersLike(team2, role).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
   const chosen = review.state.assignee && all.some((x) => x.toLowerCase() === review.state.assignee.toLowerCase()) ? review.state.assignee : "";
   const logins = chosen ? [chosen] : all;
   const inputs = { event: "assign", guideline: title(), slug: slug2, version: toDisplayVersion(version), role, from, to: toStatus, by: me(), link: `${location.origin}${location.pathname}#/${version}/${slug2}`, summary };
@@ -4090,7 +4462,7 @@ async function notifyAssignee(role, from, toStatus) {
 async function notifyAssigneeComment(role, from, toStatus) {
   try {
     const team3 = await fetch(`${rawBase(MAIN)}/content/team.json?t=${Date.now()}`).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
-    const logins = (team3[role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+    const logins = membersLike(team3, role).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
     if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
     const tokenUser = await whoami().catch(() => "");
     const others = logins.filter((l) => l.toLowerCase() !== tokenUser.toLowerCase());
@@ -4124,10 +4496,10 @@ function renderBar() {
   syncVerChip();
   const raw = review.state.status ?? "draft", st = LEGACY[raw] ?? raw, role = $("#role").value;
   const pill = $("#status");
-  pill.textContent = version ? STATUS[st] : "";
+  pill.textContent = version ? STATUS2[st] : "";
   pill.className = version ? `pill ${st}` : "pill published";
   pill.hidden = !version;
-  pill.title = version ? `Status: ${STATUS_HINT[st] ?? STATUS[st]}` : "";
+  pill.title = version ? `Status: ${STATUS_HINT[st] ?? STATUS2[st]}` : "";
   const lc = review.state.lastCheck, mark = $("#checkbadge"), stale = checkIsStale();
   queueMicrotask(() => {
     mark.hidden = !mark.textContent || !version;
@@ -4155,7 +4527,7 @@ function renderBar() {
   $("#redo").disabled = !redoStack.length || locked();
   const cl = $("#commitlink");
   if (!cl.querySelector("svg")) {
-    cl.innerHTML = svg("history", 20) + "<span> History on GitHub</span>";
+    cl.innerHTML = svg("history", 20);
     cl.setAttribute("aria-label", "Saved versions (commits) on GitHub");
   }
   cl.href = `https://github.com/${REPO}/commits/${encodeURI(branch)}`;
@@ -4172,16 +4544,16 @@ function renderBar() {
     a.append(b);
   };
   const stage = st in LEGACY ? LEGACY[st] : st;
-  if (role === "editor" && stage === "editor" && may("approve")) add("Approve", async () => {
+  if (stage === "editor" && may("approve")) add("Approve", async () => {
     if (await gateOk()) void approve();
   }, "ok", opens().length ? "Open suggestions are still waiting" : "");
-  if (role === "editor" && stage === "approved" && may("send") && published === "unfinished") {
+  if (stage === "approved" && may("approve") && published === "unfinished") {
     pill.textContent = "Approve did not finish";
     add("Finish approve", () => {
       void approve();
     }, "primary");
   }
-  if (role === "editor" && stage === "approved" && may("send") && published === "published") add("Send to AEM", async () => {
+  if (stage === "approved" && may("send") && published === "published") add("Send to AEM", async () => {
     if (await gateOk()) void sendToAem();
   }, "primary");
   if (published === "older" && stage === "approved") pill.textContent = "A newer version is published";
@@ -4235,14 +4607,12 @@ function renderBar() {
     asg.setAttribute("aria-haspopup", "true");
     $("#status").before(asg);
   }
-  const more2 = $("#more");
-  more2.querySelector(".delete")?.remove();
-  if (role === "editor" && version && may("delete")) {
-    const del = btn2("Delete this version", () => {
+  if (version && may("delete")) {
+    const del = btn2("Delete", () => {
       void deleteVersion();
     }, "delete");
     del.insertAdjacentHTML("afterbegin", svg("trash", 16));
-    more2.append(del);
+    a.append(del);
   }
   if (stage === "uploaded" && may("approve")) add("Start a new update", () => {
     review.state.status = "draft";
@@ -4759,26 +5129,26 @@ function guard() {
   }
   return true;
 }
-function structChange(what, section, key, mutate) {
+function structChange(what, section2, key, mutate) {
   if (!guard()) return false;
   if (mutate() === false) return false;
-  review.history.push({ key, label: "Structure", section, old: "", new: what, author: me(), time: now(), kind: "structure" });
+  review.history.push({ key, label: "Structure", section: section2, old: "", new: what, author: me(), time: now(), kind: "structure" });
   changed();
   return true;
 }
-function confirmBox(title2, msg, ok = "Delete") {
+function confirmBox(title2, msg, ok = "Delete", cls = "dangerfill") {
   return new Promise((resolve) => {
     const d = document.createElement("dialog");
     d.className = "gate confirm";
-    const row = h2("div", "row");
+    const row2 = h2("div", "row");
     const end = (v) => {
       d.close();
       d.remove();
       resolve(v);
     };
-    const no = btn2("Cancel", () => end(false), "small"), yes = btn2(ok, () => end(true), "small dangerfill");
-    row.append(no, yes);
-    d.append(h2("h3", "", title2), h2("p", "", msg), row);
+    const no = btn2("Cancel", () => end(false), "small"), yes = btn2(ok, () => end(true), `small ${cls}`);
+    row2.append(no, yes);
+    d.append(h2("h3", "", title2), h2("p", "", msg), row2);
     d.addEventListener("cancel", () => end(false));
     document.body.append(d);
     d.showModal();
@@ -5064,12 +5434,12 @@ function openPicker(t, group = "Next step", focus = "") {
       add.append(c);
     }
     if (st.optional) {
-      const row = h2("div", "row");
-      row.append(btn2("Skip this step", () => {
+      const row2 = h2("div", "row");
+      row2.append(btn2("Skip this step", () => {
         picker.close();
         skipStep(st.id);
       }, "small"));
-      add.append(row);
+      add.append(row2);
     }
     list.append(add);
   };
@@ -5753,7 +6123,7 @@ async function openVersionMenu(anchor, dir) {
   for (const v of list) rows.push({ v, label: "update", hash: `#/${v}/${slug2}`, on: v === version });
   if (version && !list.includes(version)) rows.push({ v: version, label: "not saved yet", hash: `#/${version}/${slug2}`, on: true });
   rows.sort((x, y) => newestFirst(x.v, y.v));
-  rows.forEach((row, i) => m.append(item(`${toDisplayVersion(row.v)} \xB7 ${row.label}${i === 0 ? " \xB7 latest" : ""}`, row.hash, row.on)));
+  rows.forEach((row2, i) => m.append(item(`${toDisplayVersion(row2.v)} \xB7 ${row2.label}${i === 0 ? " \xB7 latest" : ""}`, row2.hash, row2.on)));
 }
 $("#verchip").addEventListener("click", (e) => {
   e.stopPropagation();
@@ -5835,7 +6205,6 @@ function showAdmin() {
     toast,
     confirm: confirmBox,
     guidelines: () => guidelines.filter((g) => !g.draft),
-    versionsOf,
     viewAs: (role) => {
       viewAs = role;
       applyRole();
@@ -6239,7 +6608,7 @@ function showLanding() {
     r.dataset.mine = o.mine ? "1" : "";
     r.dataset.stage = o.stage;
     const done2 = o.stage === "approved" || o.stage === "uploaded";
-    const stat = h2("span", "ws-stat " + (done2 ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS[o.stage] ?? o.stage);
+    const stat = h2("span", "ws-stat " + (done2 ? "done" : o.stage === "published" ? "pub" : "now"), o.stage === "uploaded" ? "In AEM" : o.stage === "published" ? "On the portal" : STATUS2[o.stage] ?? o.stage);
     const ver = h2("a", "ws-ver", o.label);
     ver.href = o.href;
     ver.title = o.mine ? "Continue" : "Open";
@@ -6306,7 +6675,7 @@ function showLanding() {
         addRow(li, { kind: "wip", label: `${toDisplayVersion(v)} update`, href: `#/${v}/${g.slug}`, stage: st, who: ((l) => l ? `${st === "approved" || st === "uploaded" ? "by" : "sent by"} ${l.name}` : "")((sts[i].signoffs ?? []).slice(-1)[0]), mine });
         if (mine && cont.dataset.mine !== "1") {
           cont.dataset.mine = "1";
-          showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS[st] ?? st}`, href: `#/${v}/${g.slug}` });
+          showCont({ title: `${g.title} \xB7 ${toDisplayVersion(v)} update`, line: `Waits for you as ${ROLE_NAMES[role()] ?? role()} \xB7 ${STATUS2[st] ?? st}`, href: `#/${v}/${g.slug}` });
         }
       });
       if (!g.draft && pub) addRow(li, { kind: "pub", label: `Published ${pub}`, href: `#/${g.slug}`, stage: "published", who: "", mine: false });
@@ -6532,8 +6901,8 @@ function askCheck(reason) {
     };
     d.onclose = () => end(false);
     d.append(h2("h3", "", "Before this goes to AEM"), h2("p", "", reason), h2("p", "muted", "You decide: run the check now, or skip it if you checked the article yourself. Skipping is written in the record with your name."));
-    const row = h2("div", "row");
-    row.append(
+    const row2 = h2("div", "row");
+    row2.append(
       btn2("Run check now", () => {
         end(false);
         runCheck().catch((e) => toast(`Check failed: ${e.message}`, "err"));
@@ -6549,7 +6918,7 @@ function askCheck(reason) {
       }, "small"),
       btn2("Cancel", () => end(false), "small")
     );
-    d.append(row);
+    d.append(row2);
     d.showModal();
   });
 }
@@ -6926,9 +7295,6 @@ function popup(id, label, host, cls) {
   document.body.append(pop2);
   return pop2;
 }
-var more = popup("more", "More \u25BE", $("#bar"), "keepless");
-for (const x of ["#commitlink", "#runcheck"]) more.append($(x));
-$("#commitlink").append(h2("span", "", " History on GitHub"));
 var prof = popup("profile", "Profile", document.body, "v4-prof");
 prof.append(
   h2("label", "muted", "Name"),
@@ -7016,7 +7382,7 @@ prof.append(
     publishedOf,
     stageOf,
     roleOfStage: (st) => roleOfStage(st),
-    STATUS,
+    STATUS: STATUS2,
     STATUS_HINT,
     ROLE_NAMES,
     rules: () => rules2,
@@ -7101,9 +7467,9 @@ async function insertStep(stepId, variantId) {
   const group = presetFor(tplModel, stepId, v);
   if (!group.length) return;
   const imgs = prepImages(group);
-  const at = insertIndexFor(model, stepId);
+  const at2 = insertIndexFor(model, stepId);
   if (!structChange(`added the section "${st.title}"`, st.title, `${group[0].id}:section`, () => {
-    model.sections.splice(at, 0, ...group);
+    model.sections.splice(at2, 0, ...group);
     review.state.skipped = skippedList().filter((x) => x !== stepId);
   })) return;
   void loadImages(imgs);
@@ -7265,11 +7631,11 @@ function choiceBox(title2, intro, items, foot = "") {
     });
     list.append(b);
   }
-  const row = h2("div", "row");
-  row.append(btn2("Close", end, "small"));
+  const row2 = h2("div", "row");
+  row2.append(btn2("Close", end, "small"));
   d.append(h2("h3", "", title2), h2("p", "muted", intro), list);
   if (foot) d.append(h2("p", "v3-foot", foot));
-  d.append(row);
+  d.append(row2);
   d.addEventListener("cancel", end);
   d.addEventListener("click", (e) => {
     if (e.target === d) end();
@@ -7386,8 +7752,8 @@ function fillGuide(g) {
   const done2 = pr.filter((p) => p.state === "done" && !p.left || p.state === "skipped").length;
   const nx = pr.find((p) => p.state === "next");
   const left = h2("div", "v3-gl"), right = h2("div", "v3-gr");
-  const at = isWriter() ? void 0 : stepAtSel();
-  const cur = at ?? nx?.step;
+  const at2 = isWriter() ? void 0 : stepAtSel();
+  const cur = at2 ?? nx?.step;
   const head = h2("div", "v3-gh");
   head.append(h2("span", "v3-count", `${done2} of ${TOTAL} steps`), stepBar(cur?.id));
   left.append(head);
@@ -7398,12 +7764,12 @@ function fillGuide(g) {
     g.append(left);
     return;
   }
-  if (at) {
-    line.append(h2("strong", "", `${at.title}. `), document.createTextNode(at.what));
+  if (at2) {
+    line.append(h2("strong", "", `${at2.title}. `), document.createTextNode(at2.what));
     left.append(line);
-    if (at.variants.some((v) => v.layout) && at.variants.length > 1) right.append(btn2("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
+    if (at2.variants.some((v) => v.layout) && at2.variants.length > 1) right.append(btn2("Replace layout", () => openReplaceBox(h2IdOf({ sid: selSid, bid: selBid })), "small"));
     if (nx) right.append(btn2(`Next: Add ${nx.step.title}`, () => openStep(nx.step.id), "small primary"));
-    right.append(infoBtn(at.id));
+    right.append(infoBtn(at2.id));
   } else if (nx) {
     line.append(h2("strong", "", `${nx.step.title}. `), document.createTextNode(nx.step.what));
     left.append(line);
@@ -7430,9 +7796,9 @@ function startCard() {
   c.append(h2("span", "v3-kicker", "Start here"), h2("h2", "", "Make your guideline in 12 steps"));
   const ol = h2("ol", "v3-olist");
   ol.append(h2("li", "", "Check the name of the component at the top of the page. Click it to change it."), h2("li", "", "Add the first section: Intro. It comes with sample text and a picture."), h2("li", "", "Write over the sample text. Replace the pictures."), h2("li", "", "The line at the top always tells you the next step. Click Guide at any time to see the full structure."));
-  const row = h2("div", "row");
-  row.append(btn2("Add Intro", () => openStep("intro"), "primary"), btn2("See the 12 steps", () => openHelp(), "small"));
-  c.append(ol, row);
+  const row2 = h2("div", "row");
+  row2.append(btn2("Add Intro", () => openStep("intro"), "primary"), btn2("See the 12 steps", () => openHelp(), "small"));
+  c.append(ol, row2);
   return c;
 }
 function nextCard() {
@@ -7451,13 +7817,13 @@ function nextCard() {
       h2("h3", "", "You see all the parts that are ready"),
       h2("p", "", nx ? `As UX writer you change the wording only. The designer adds the next part: ${nx.step.title}.` : "As UX writer you change the wording only. All parts are added.")
     );
-    const row = h2("div", "row");
-    row.append(btn2("Switch to Designer to add parts", () => {
+    const row2 = h2("div", "row");
+    row2.append(btn2("Switch to Designer to add parts", () => {
       const r = $("#role");
       r.value = "designer";
       r.dispatchEvent(new Event("change", { bubbles: true }));
     }, "small"));
-    w.append(row);
+    w.append(row2);
     return w;
   }
   if (nx) {
@@ -7465,16 +7831,16 @@ function nextCard() {
     const ul = h2("ul", "v3-needs");
     nx.step.needs.slice(0, 3).forEach((x) => ul.append(h2("li", "", x)));
     c.append(ul);
-    const row = h2("div", "row");
-    row.append(btn2(`Add ${nx.step.title}`, () => openStep(nx.step.id), "primary"));
-    if (nx.step.optional) row.append(btn2("Skip this step", () => skipStep(nx.step.id), "small"));
-    c.append(row);
+    const row2 = h2("div", "row");
+    row2.append(btn2(`Add ${nx.step.title}`, () => openStep(nx.step.id), "primary"));
+    if (nx.step.optional) row2.append(btn2("Skip this step", () => skipStep(nx.step.id), "small"));
+    c.append(row2);
     c.append(infoBtn(nx.step.id, "card-i"));
   } else {
     c.append(h2("span", "v3-kicker", "What's next"), h2("h3", "", `All ${TOTAL} steps are done`), h2("p", "", "Run the check. Fix what it finds. Then use Assign at the bottom to give the guideline to the UX writer."));
-    const row = h2("div", "row");
-    row.append(btn2("Run check", () => $("#runcheck").click(), "primary"));
-    c.append(row);
+    const row2 = h2("div", "row");
+    row2.append(btn2("Run check", () => $("#runcheck").click(), "primary"));
+    c.append(row2);
   }
   if (sk.length) {
     const p = h2("p", "v3-skipped muted");
@@ -7553,11 +7919,11 @@ function openInfo(stepId, anchor) {
   st.needs.forEach((n) => ul.append(h2("li", "", n)));
   pop.append(ul);
   pop.append(h2("p", "v3-ex", `Example: ${st.example}`), h2("p", "muted", `Tip: ${st.tip}`));
-  const more2 = btn2("Open the full guide", () => {
+  const more = btn2("Open the full guide", () => {
     pop.hidden = true;
     openHelp();
   }, "linklike");
-  pop.append(more2);
+  pop.append(more);
   pop.hidden = false;
   const r = anchor.getBoundingClientRect();
   const w = Math.min(360, innerWidth - 24);
@@ -7619,12 +7985,12 @@ function renderGuideTab(p) {
     ol.append(li);
   }
   p.append(ol);
-  const at = stepAtSel() ?? pr.find((x) => x.state === "next")?.step;
-  if (at) {
-    p.append(h2("h3", "v3-h", `${stepAtSel() ? "This section" : "Next step"}: ${at.title}`), h2("p", "", at.what));
+  const at2 = stepAtSel() ?? pr.find((x) => x.state === "next")?.step;
+  if (at2) {
+    p.append(h2("h3", "v3-h", `${stepAtSel() ? "This section" : "Next step"}: ${at2.title}`), h2("p", "", at2.what));
     const ul = h2("ul", "v3-needs");
-    at.needs.forEach((n) => ul.append(h2("li", "", n)));
-    p.append(ul, h2("p", "v3-ex", `Example: ${at.example}`), h2("p", "muted", `Tip: ${at.tip}`));
+    at2.needs.forEach((n) => ul.append(h2("li", "", n)));
+    p.append(ul, h2("p", "v3-ex", `Example: ${at2.example}`), h2("p", "muted", `Tip: ${at2.tip}`));
   }
   p.append(h2("h3", "v3-h", "How to change a section"));
   const how = h2("ul", "v3-needs");
@@ -7661,7 +8027,7 @@ var TOUR = [
 ];
 function startTour(force = false) {
   if (!force && store.get("v3tour") === "done") return;
-  if (onLanding || !model || locked() || isWriter()) return;
+  if (onLanding || !model || readOnly() || isWriter()) return;
   let i = 0;
   const box = h2("div", "v3-tour");
   box.setAttribute("role", "dialog");
@@ -7676,12 +8042,12 @@ function startTour(force = false) {
     const s = TOUR[i];
     const target = document.querySelector(s.sel);
     box.replaceChildren(h2("span", "v3-kicker", `${i + 1} of ${TOUR.length}`), h2("h3", "", s.title), h2("p", "", s.text));
-    const row = h2("div", "row");
-    row.append(btn2("Skip tour", end, "small"), btn2(i < TOUR.length - 1 ? "Next" : "Done", () => {
+    const row2 = h2("div", "row");
+    row2.append(btn2("Skip tour", end, "small"), btn2(i < TOUR.length - 1 ? "Next" : "Done", () => {
       if (++i >= TOUR.length) end();
       else show();
     }, "small primary"));
-    box.append(row);
+    box.append(row2);
     if (target) {
       target.classList.add("tour-on");
       target.scrollIntoView({ block: "nearest" });
@@ -7743,8 +8109,8 @@ function changesBanner() {
   const parts = [nEdit ? `${nEdit} change${nEdit === 1 ? "" : "s"}` : "", nSug ? `${nSug} suggestion${nSug === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
   const t = h2("p", "");
   t.append(h2("strong", "", people2.join(", ")), document.createTextNode(` made ${parts} ${why}.`));
-  const row = h2("div", "row");
-  row.append(btn2(changesOn ? "Hide the marks" : "Show where", () => {
+  const row2 = h2("div", "row");
+  row2.append(btn2(changesOn ? "Hide the marks" : "Show where", () => {
     changesOn = !changesOn;
     chgIdx = 0;
     renderPage();
@@ -7754,7 +8120,7 @@ function changesBanner() {
     changesOn = false;
     renderPage();
   }, "small"));
-  b.append(h2("span", "v3-ico", ""), t, row);
+  b.append(h2("span", "v3-ico", ""), t, row2);
   b.querySelector(".v3-ico").innerHTML = svg("eye", 20);
   b.hidden = false;
   return b;
@@ -7833,9 +8199,9 @@ function askText(title2, label, value = "") {
       d.remove();
       resolve(v);
     };
-    const row = h2("div", "row");
-    row.append(btn2("Cancel", () => end(null), "small"), btn2("Save", () => end(ta.value.trim()), "small primary"));
-    d.append(h2("h3", "", title2), h2("label", "muted", label), ta, row);
+    const row2 = h2("div", "row");
+    row2.append(btn2("Cancel", () => end(null), "small"), btn2("Save", () => end(ta.value.trim()), "small primary"));
+    d.append(h2("h3", "", title2), h2("label", "muted", label), ta, row2);
     d.addEventListener("cancel", () => end(null));
     document.body.append(d);
     d.showModal();
@@ -7899,7 +8265,7 @@ async function feedCollect(g, vs, sts) {
       homeTasks.push({ slug: g.slug, title: g.title, v, stage, edits: others.length, sugs: sg.length, open: rv.suggestions.filter((x) => x.status === "open").length, times: [...others, ...sg].map((x) => x.time) });
     }
     const first = (st.signoffs ?? [])[0]?.time ?? rv.history[0]?.time ?? "";
-    feedItems.push({ ...base, who: (st.signoffs ?? [])[0]?.name ?? "", time: first, text: `${g.title} ${dv} is new \xB7 ${STATUS[stage] ?? stage}`, where: "", key: "", kind: "new" });
+    feedItems.push({ ...base, who: (st.signoffs ?? [])[0]?.name ?? "", time: first, text: `${g.title} ${dv} is new \xB7 ${STATUS2[stage] ?? stage}`, where: "", key: "", kind: "new" });
     for (const sg of st.signoffs ?? []) feedItems.push({ ...base, who: sg.name, time: sg.time, text: `${g.title} ${dv}: ${SIGN_SAID[sg.action] ?? sg.action}`, where: "", key: "", kind: "move" });
     for (const x of rv.history) if (x.kind !== "assign" && x.key && !x.key.startsWith("step:")) feedItems.push({ ...base, who: x.author, time: x.time, text: x.kind === "structure" ? x.new : x.kind === "image" ? "replaced a picture" : `${VERB[x.kind] ?? "changed"} ${x.label.toLowerCase()}${x.old || x.new ? `: ${snippet(x.old, x.new)}` : ""}`, where: `${g.title} ${dv} \xB7 ${x.section}`, key: x.key, kind: "edit" });
     for (const x of rv.suggestions) feedItems.push({ ...base, who: x.author, time: x.time, text: `suggested for ${x.label.toLowerCase()}: ${snippet(x.old, x.new)}${x.status !== "open" ? ` (${x.status}${x.by ? ` by ${x.by}` : ""})` : ""}`, where: `${g.title} ${dv} \xB7 ${x.section}`, key: x.key, kind: "sug" });
@@ -7936,7 +8302,7 @@ function taskRow(t, since, onlyNew) {
   const main = h2("span", "v3-tmain");
   const nameCol = h2("span", "v3-tcol");
   nameCol.append(h2("span", "v3-tname", `${t.title} ${toDisplayVersion(t.v)}`));
-  if (onlyNew) nameCol.append(h2("span", "muted v3-tstat", STATUS[t.stage] ?? t.stage));
+  if (onlyNew) nameCol.append(h2("span", "muted v3-tstat", STATUS2[t.stage] ?? t.stage));
   main.append(nameCol);
   const tc = h2("span", "v3-tc");
   parts.forEach((x) => tc.append(h2("span", "v3-tg", x)));

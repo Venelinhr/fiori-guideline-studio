@@ -59,6 +59,15 @@ await t("backup holds every branch, and one article comes back as a new version"
   const doc = JSON.parse(git(work, "show", "v1-9/x:content/x/guideline.json"));
   assert.deepEqual(doc, { meta: { version: "1.9" }, model: { text: "draft" } });
   assert.throws(() => run(work, "restore", out, "v1-2/x", "x", "v1-2/x"), "never over a branch");
+  const part = join(root, "part");
+  assert.match(run(work, "make", part, "component", "x"), /3 branches/);
+  assert.match(run(work, "make", join(root, "one"), "version", "x", "v1-2"), /1 branches/);
+  assert.throws(() => run(work, "make", join(root, "none"), "release", "", "v9-9"), "nothing to back up");
+  assert.match(run(work, "missing", out, "full"), /Nothing is missing/);
+  git(origin, "branch", "-qD", "v1-2/x"); git(work, "fetch", "-qp"); git(work, "branch", "-qD", "v1-2/x");
+  git(work, "checkout", "-q", "main"); git(origin, "checkout", "-q", "main");
+  assert.match(run(work, "missing", out, "component", "x"), /Brought back 1: v1-2\/x/);
+  assert.match(git(origin, "show", "v1-2/x:content/x/guideline.json"), /draft/);
   cpSync(join(out, "manifest.json"), join(out, "manifest.bak"));
   writeFileSync(join(out, "repository.bundle"), "broken");
   assert.throws(() => run(work, "check", out));

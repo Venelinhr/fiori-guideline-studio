@@ -1,22 +1,32 @@
-# Brings one article back from a backup, as a NEW version branch. It never writes over a branch.
+# Brings work back from a backup. It never writes over a branch.
+#   mode "new": one article version comes back as a new version.
+#   mode "missing": deleted versions come back under their own name.
 name: Restore
+run-name: "Restore: ${{ inputs.mode }} ${{ inputs.scope }} ${{ inputs.slug }} ${{ inputs.version }} ${{ inputs.to }}"
 on:
   workflow_dispatch:
     inputs:
       run_id: { description: "Run number of the Backup", required: true }
-      from: { description: "Branch in the backup: main or v1-160/name", required: true }
-      slug: { description: "Guideline folder", required: true }
-      to: { description: "New branch, for example v1-170/name", required: true }
+      mode: { description: "new or missing", required: false, default: new }
+      from: { description: "new: branch in the backup, main or v1-160/name", required: false }
+      to: { description: "new: new branch, for example v1-170/name", required: false }
+      scope: { description: "missing: full, component, release or version", required: false, default: full }
+      slug: { description: "Guideline folder", required: false }
+      version: { description: "For example v1-160", required: false }
 permissions:
   contents: write
   actions: read
+concurrency: restore
 jobs:
   restore:
     runs-on: ubuntu-latest
     env:
+      MODE: ${{ inputs.mode }}
       FROM: ${{ inputs.from }}
-      SLUG: ${{ inputs.slug }}
       TO: ${{ inputs.to }}
+      SCOPE: ${{ inputs.scope }}
+      SLUG: ${{ inputs.slug }}
+      VER: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,8 +40,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check the backup, then restore
+      - name: Check the backup
+        run: node scripts/backup.mjs check "$RUNNER_TEMP/backup"
+      - name: Restore
         run: |
-          node scripts/backup.mjs check "$RUNNER_TEMP/backup"
-          node scripts/backup.mjs restore "$RUNNER_TEMP/backup" "$FROM" "$SLUG" "$TO"
-          git push origin "HEAD:refs/heads/$TO"
+          if [ "$MODE" = "missing" ]; then
+            node scripts/backup.mjs missing "$RUNNER_TEMP/backup" "$SCOPE" "$SLUG" "$VER"
+          else
+            node scripts/backup.mjs restore "$RUNNER_TEMP/backup" "$FROM" "$SLUG" "$TO"
+            git push origin "HEAD:refs/heads/$TO"
+          fi

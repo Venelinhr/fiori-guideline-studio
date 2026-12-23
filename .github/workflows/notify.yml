@@ -84,7 +84,8 @@ jobs:
               if (!ROLE_NAMES[role]) { core.setFailed(`Unknown role: ${role}`); return; }
               let team = {};
               try { team = JSON.parse(require("fs").readFileSync("content/team.json", "utf8")); } catch (e) { /* no team file */ }
-              const logins = (Array.isArray(team[role]) ? team[role] : []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+              const extra = Object.values(team.personas || {}).filter((p) => p.like === role).flatMap((p) => p.members || []);
+              const logins = [...new Set([...(Array.isArray(team[role]) ? team[role] : []), ...extra])].filter((x) => /^[A-Za-z0-9-]+$/.test(x));
               // Only the chosen person, when they really have the role.
               const chosen = logins.filter((l) => l.toLowerCase() === clean(env.TO_USER).toLowerCase());
               const mention = logins.length ? (chosen.length ? chosen : logins).map((l) => "@" + l).join(" ") : `(no GitHub name for the ${ROLE_NAMES[role]} in content/team.json)`;

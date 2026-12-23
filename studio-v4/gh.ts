@@ -269,10 +269,10 @@ export async function dispatch(workflow: string, inputs: Record<string, string> 
   try { await api(`/actions/workflows/${workflow}/dispatches`, { method: "POST", json: { ref: MAIN, inputs } }, true); return true; }
   catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
 }
-export async function runsOf(workflow: string, n = 10): Promise<{ id: number; status: string; conclusion: string | null; url: string; created: string }[]> {
+export async function runsOf(workflow: string, n = 10): Promise<{ id: number; status: string; conclusion: string | null; url: string; created: string; title: string }[]> {
   try {
     const j = await api<any>(`/actions/workflows/${workflow}/runs?per_page=${n}`);
-    return (j.workflow_runs ?? []).map((r: any) => ({ id: r.id, status: r.status, conclusion: r.conclusion, url: r.html_url, created: r.created_at }));
+    return (j.workflow_runs ?? []).map((r: any) => ({ id: r.id, status: r.status, conclusion: r.conclusion, url: r.html_url, created: r.created_at, title: r.display_title ?? "" }));
   } catch (e) { if (e instanceof GhError && e.status === 404) return []; throw e; }
 }
 
@@ -289,3 +289,14 @@ export const invitations = async (): Promise<{ id: number; login: string }[]> =>
 export async function invite(login: string) { await api(`/collaborators/${encodeURIComponent(login)}`, { method: "PUT", json: { permission: "push" } }, true); }
 export async function cancelInvitation(id: number) { await api(`/invitations/${id}`, { method: "DELETE" }, true); }
 export async function removeAccess(login: string) { await api(`/collaborators/${encodeURIComponent(login)}`, { method: "DELETE" }, true); }
+
+/** How far a job is: finished steps of all steps. */
+export async function runSteps(id: number): Promise<{ percent: number; step: string; done: boolean; ok: boolean }> {
+  const [run, jobs] = await Promise.all([api<any>(`/actions/runs/${id}`), api<any>(`/actions/runs/${id}/jobs`)]);
+  const steps: any[] = (jobs.jobs ?? []).flatMap((j: any) => j.steps ?? []);
+  const done = run.status === "completed", n = steps.filter((x) => x.status === "completed").length;
+  return { percent: done ? 100 : steps.length ? Math.min(95, Math.round((n / steps.length) * 90) + 5) : 5, step: steps.find((x) => x.status === "in_progress")?.name ?? "", done, ok: run.conclusion === "success" };
+}
+export async function allIssues(): Promise<{ title: string; url: string }[]> {
+  return (await api<any[]>(`/issues?state=all&per_page=100`)).filter((i) => !i.pull_request).map((i) => ({ title: i.title, url: i.html_url }));
+}
