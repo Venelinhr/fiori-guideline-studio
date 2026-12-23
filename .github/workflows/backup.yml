@@ -1,8 +1,13 @@
 # Super backup: everything in one download. By button (Studio admin page), and each Sunday.
 # Optional second copy in a private repository: set the variable BACKUP_REPO (owner/name) and the secret BACKUP_TOKEN.
 name: Backup
+run-name: "Backup: ${{ inputs.scope || 'full' }} ${{ inputs.slug }} ${{ inputs.version }}"
 on:
   workflow_dispatch:
+    inputs:
+      scope: { description: "full, published, component, release or version", required: false, default: full }
+      slug: { description: "Guideline folder (component, version)", required: false }
+      version: { description: "For example v1-160 (release, version)", required: false }
   schedule:
     - cron: "0 3 * * 0"
 permissions:
@@ -22,7 +27,10 @@ jobs:
       - name: Make and check the backup
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/backup.mjs make "$RUNNER_TEMP/backup"
+          SCOPE: ${{ inputs.scope || 'full' }}
+          SLUG: ${{ inputs.slug }}
+          VER: ${{ inputs.version }}
+        run: node scripts/backup.mjs make "$RUNNER_TEMP/backup" "$SCOPE" "$SLUG" "$VER"
       - uses: actions/upload-artifact@v4
         with:
           name: studio-backup

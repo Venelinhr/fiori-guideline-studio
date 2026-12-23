@@ -391,26 +391,60 @@ ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
 .v4-pop[hidden] { display: none; }
 .v4-pop.v4-prof { top: 96px; right: 14px; width: 260px; }
 .v4-pop.v4-prof .rolemenu { position: static; }
-.v4-pop.keepless { bottom: 62px; right: 14px; min-width: 220px; align-items: stretch; }
-.v4-pop #commitlink { display: flex; gap: 8px; align-items: center; }
-body.landing #morebtn { display: none; }
 .v4-away { position: fixed; left: 50%; transform: translateX(-50%); bottom: 68px; z-index: 30; display: flex; gap: 12px; align-items: center; background: #fff3d6; border: 1px solid #e8c36a; border-radius: 999px; padding: 6px 8px 6px 16px; white-space: nowrap; }
 body.landing .v4-away { display: none; }
 .assign { background: #0064d9 !important; color: #fff !important; border-color: #0064d9 !important; }
 .gate.v4-assign { min-width: 340px; max-width: 460px; }
 .gate.v4-assign select, .gate.v4-assign textarea { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
 .v4-warn { background: #fff3d6; border-radius: 8px; padding: 6px 10px; }
-.v4-admin { max-width: 900px; display: flex; flex-direction: column; gap: 10px; }
-.v4-admin h2 { margin: 26px 0 0; }
-.v4-people { border-collapse: collapse; width: 100%; font-size: 14px; }
-.v4-people th, .v4-people td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #d5dadd; }
-.v4-chk { display: inline-flex; gap: 4px; margin-right: 12px; white-space: nowrap; }
-.v4-act { display: flex; gap: 6px; flex-wrap: wrap; }
-.v4-invite { display: flex; gap: 8px; flex-wrap: wrap; }
-.v4-invite input, .v4-invite select { padding: 6px 10px; border: 1px solid #89919a; border-radius: 8px; font: inherit; }
+/* Admin page: the same buttons, fields, chevrons and sizes as the bar and the panel. */
+.v4-admin { max-width: 1100px; display: flex; flex-direction: column; gap: 12px; font: 14px/20px var(--font); }
+.v4-admin button, .gate.v4-assign button.v4 { border: 1px solid #bcc3ca; background: #fff; border-radius: 8px; padding: 4px 12px; min-height: 32px; cursor: pointer; color: var(--link); font: 600 14px var(--font); }
+.v4-admin button:hover:not(:disabled) { background: #eaecee; }
+.v4-admin button.primary { background: #0070f2; border-color: #0070f2; color: #fff; }
+.v4-admin button.primary:hover:not(:disabled) { background: #0064d9; }
+.v4-admin button.danger { color: #aa0808; }
+.v4-admin button.quiet { border-color: transparent; }
+.v4-admin input[type=text], .v4-admin select, .v4-admin textarea, .gate select, .gate textarea { border: 1px solid #5b738b; border-radius: 8px; padding: 4px 10px; min-height: 32px; font: 14px var(--font); color: var(--text); background: #fff; box-sizing: border-box; }
+.v4-admin input:disabled, .v4-admin select:disabled { border-color: #d5dadd; color: #556b82; background: #f5f6f7; }
+.v4-admin select, .gate select { appearance: none; -webkit-appearance: none; padding-right: 32px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%230064d9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.v4-admin input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: #0070f2; }
+.v4-sec { border: 1px solid #d5dadd; border-radius: 12px; background: #fff; }
+.v4-sec > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 12px; }
+.v4-sec > summary::-webkit-details-marker { display: none; }
+.v4-sec > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--link); border-bottom: 2px solid var(--link); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+.v4-sec[open] > summary::after { transform: rotate(-135deg); }
+.v4-sec > summary:hover { background: #f5f6f7; }
+.v4-sum strong { font: 700 16px/22px var(--font); display: block; }
+.v4-sum span { color: #556b82; font-size: 13px; }
+.v4-body { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; overflow-x: auto; }
+.v4-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.v4-field { display: flex; flex-direction: column; gap: 4px; font: 600 12px/16px var(--font); color: var(--grey8); }
+.v4-field[hidden] { display: none; }
+.v4-field select, .v4-field input[type=text] { min-width: 200px; }
+.v4-table { border-collapse: collapse; width: 100%; }
+.v4-table th { font: 600 12px/16px var(--font); color: #556b82; }
+.v4-table th, .v4-table td { text-align: left; vertical-align: middle; padding: 8px; border-bottom: 1px solid #e5e8ea; }
+.v4-table tr[hidden] { display: none; }
+.v4-chk { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; white-space: nowrap; min-height: 24px; }
+.v4-act { white-space: nowrap; }
+.v4-act > * { margin-right: 6px; }
+.v4-act a { font-weight: 600; color: var(--link); }
+.v4-state { border-radius: 999px; padding: 2px 10px; font: 700 12px var(--font); background: #eaecee; white-space: nowrap; }
+.v4-state.ok { background: #f5fae5; color: #256f3a; }
+.v4-state.wait { background: #fff3d6; color: #8d5200; }
+.v4-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.v4-card { border: 1px solid #d5dadd; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.v4-rights { display: flex; flex-direction: column; gap: 2px; }
+.v4-admin button.v4-add { min-height: 120px; border-style: dashed; }
+.v4-steps { margin: 0; padding-left: 20px; color: var(--grey8); }
+.v4-note { margin: 0; color: #556b82; font-size: 13px; }
+.v4-admin textarea { width: 100%; }
 .v4-found { display: flex; gap: 10px; align-items: center; min-height: 20px; }
 .v4-found img { border-radius: 50%; }
-.v4-admin button.v4-big { align-self: flex-start; font-size: 18px; padding: 14px 28px; }
+.v4-progress { display: flex; align-items: center; gap: 12px; }
+.v4-progress[hidden] { display: none; }
+.v4-progress progress { width: 320px; height: 10px; accent-color: #0070f2; }
 .hero-info button, .hero-info span, .hero-info a { margin-right: 18px; }
 @media (max-width: 1200px) { #bar #saved { display: none; } }
 .v4-popbtn.v4-prof { border: 0; border-radius: 999px; padding: 4px 14px; background: #fff; color: #0057d2; font: 600 13px var(--font); cursor: pointer; }

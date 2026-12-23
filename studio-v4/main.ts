@@ -15,7 +15,7 @@ import * as FL from "./flow";
 import * as P from "./presets";
 import * as AS from "./autosave";
 import * as IDB from "./idb";
-import { rolesOf, isAdmin, can, stageRole, ROLES, type Team as People, type Role, type Action } from "./access";
+import { rolesOf, grantsOf, membersLike, isAdmin, can, stageRole, ROLES, type Team as People, type Role, type Action } from "./access";
 import { wrongArticle, publishState, aiWritable, noticeText } from "./trust";
 import { renderAdmin } from "./admin";
 
@@ -282,7 +282,7 @@ let team: People = {}, viewAs: Role | "" = "";
 const owner = () => gh.OWNER;
 const amAdmin = () => isAdmin(team, ghLogin, owner());
 const myRoles = (): Role[] => { const mine = rolesOf(team, ghLogin, owner()); return amAdmin() ? [...ROLES] : mine; };
-const who = () => ({ roles: rolesOf(team, ghLogin, owner()), admin: amAdmin(), stage: String(review.state.status ?? "draft"), viewAs });
+const who = () => ({ grants: grantsOf(team, ghLogin), admin: amAdmin(), stage: String(review.state.status ?? "draft"), viewAs });
 const may = (a: Action) => can(a, who());
 /** True when this person cannot change the article now: locked, not their turn, no role, or the published text. */
 const readOnly = () => !model || !version || locked() || !(may("edit") || may("suggest"));
@@ -973,7 +973,7 @@ function openAssignMenu(anchor: HTMLElement) {
   const r = anchor.getBoundingClientRect(); amenu.style.position = "fixed"; amenu.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px"; amenu.style.bottom = innerHeight - r.top + 6 + "px"; amenu.style.right = "auto"; amenu.style.top = "auto";
   amenu.hidden = false; (amenu.querySelector("button") as HTMLButtonElement | null)?.focus();
 }
-const personOf = (r: Role): string => { const l = (team[r] ?? [])[0]; return l ? team.people?.[l.toLowerCase()] || l : ""; };
+const personOf = (r: Role): string => { const l = membersLike(team, r)[0]; return l ? team.people?.[l.toLowerCase()] || l : ""; };
 /** Who normally gets it after me. */
 function nextRole(): Role {
   const stage = stageRole(String(review.state.status ?? "draft"));
@@ -983,7 +983,7 @@ function nextRole(): Role {
 function assignWithBox(role: Role): Promise<void> {
   return new Promise((done) => {
     const d = document.createElement("dialog"); d.className = "gate v4-assign";
-    const to = (team[role] ?? []);
+    const to = membersLike(team, role);
     const sel = h("select") as HTMLSelectElement; for (const l of to) sel.add(new Option(team.people?.[l.toLowerCase()] || l, l));
     const left = [...notFinished(), ...(opens().length ? [`${opens().length} open suggestion${opens().length === 1 ? "" : "s"}`] : [])];
     const note = h("textarea") as HTMLTextAreaElement; note.rows = 2; note.placeholder = "Note for them (optional)"; note.setAttribute("aria-label", "Note");
@@ -1027,7 +1027,7 @@ async function assignTo(role: string, back: boolean) {
 // Who gets it: content/team.json on main, for example { "writer": ["github-login"] }.
 async function notifyAssignee(role: string, from: string, toStatus: string): Promise<string> {
   const summary = [`Changes: ${review.history.filter((x) => x.kind !== "assign").length}`, `Open suggestions: ${opens().length}`, `Check: ${review.state.lastCheck ? `${openCounts().err} errors` : "not run yet"}`, ...(review.state.note ? [`Note: ${review.state.note}`] : [])].join(" · ");
-  const all = (team[role as Role] ?? []).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
+  const all = membersLike(team, role as Role).filter((x) => /^[A-Za-z0-9-]+$/.test(x));
   const chosen = review.state.assignee && all.some((x) => x.toLowerCase() === review.state.assignee!.toLowerCase()) ? review.state.assignee : "";
   const logins = chosen ? [chosen] : all;
   const inputs: Record<string, string> = { event: "assign", guideline: title(), slug, version: toDisplayVersion(version), role, from, to: toStatus, by: me(), link: `${location.origin}${location.pathname}#/${version}/${slug}`, summary };
@@ -1043,7 +1043,7 @@ async function notifyAssignee(role: string, from: string, toStatus: string): Pro
 async function notifyAssigneeComment(role: string, from: string, toStatus: string): Promise<string> {
   try {
     const team = await fetch(`${gh.rawBase(gh.MAIN)}/content/team.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    const logins: string[] = ((team as any)[role] ?? []).filter((x: string) => /^[A-Za-z0-9-]+$/.test(x));
+    const logins: string[] = membersLike(team as any, role as Role).filter((x: string) => /^[A-Za-z0-9-]+$/.test(x));
     if (!logins.length) return `No email: add the GitHub name of the ${ROLE_NAMES[role]} to content/team.json.`;
     // GitHub never emails you about your own action. If the token belongs to the receiver, nobody gets the email.
     const tokenUser = await gh.whoami().catch(() => "");
@@ -1093,15 +1093,15 @@ function renderBar() {
   else setMark("fail", "alert", `${n} error${n === 1 ? "" : "s"}`, `${countTitle(openCounts())}. Click to see them.`);
   const c = $<HTMLButtonElement>("#commit"); c.disabled = !dirty; c.textContent = dirty ? "Save" : "Saved"; c.title = branch === gh.MAIN ? "Save: the first save creates this version on GitHub" : `Save to ${branch} on GitHub`;
   $<HTMLButtonElement>("#undo").disabled = !undoStack.length || locked(); $<HTMLButtonElement>("#redo").disabled = !redoStack.length || locked();
-  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20) + "<span> History on GitHub</span>"; cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
+  const cl = $<HTMLAnchorElement>("#commitlink"); if (!cl.querySelector("svg")) { cl.innerHTML = svg("history", 20); cl.setAttribute("aria-label", "Saved versions (commits) on GitHub"); } cl.href = `https://github.com/${gh.REPO}/commits/${encodeURI(branch)}`; cl.title = `Saved versions (commits) on ${branch}`;
   document.querySelector("#assignbtn")?.remove();
   const a = $("#actions"); a.replaceChildren();
   const add = (text: string, fn: () => void, cls: string, off = "") => { const b = btn(text, fn, cls); if (off) { b.disabled = true; b.title = off; } a.append(b); };
   // One way to pass the task on: Assign. The editor decides with Approve, then sends to AEM.
   const stage = (st as string) in LEGACY ? LEGACY[st as string] : st;
-  if (role === "editor" && stage === "editor" && may("approve")) add("Approve", async () => { if (await gateOk()) void approve(); }, "ok", opens().length ? "Open suggestions are still waiting" : "");
-  if (role === "editor" && stage === "approved" && may("send") && published === "unfinished") { pill.textContent = "Approve did not finish"; add("Finish approve", () => { void approve(); }, "primary"); }
-  if (role === "editor" && stage === "approved" && may("send") && published === "published") add("Send to AEM", async () => { if (await gateOk()) void sendToAem(); }, "primary");
+  if (stage === "editor" && may("approve")) add("Approve", async () => { if (await gateOk()) void approve(); }, "ok", opens().length ? "Open suggestions are still waiting" : "");
+  if (stage === "approved" && may("approve") && published === "unfinished") { pill.textContent = "Approve did not finish"; add("Finish approve", () => { void approve(); }, "primary"); }
+  if (stage === "approved" && may("send") && published === "published") add("Send to AEM", async () => { if (await gateOk()) void sendToAem(); }, "primary");
   if (published === "older" && stage === "approved") pill.textContent = "A newer version is published";
   { let sc = document.querySelector<HTMLButtonElement>("#sugcount"); if (!sc) { sc = btn("", () => { const f = opens()[0]; if (!f) return; tab = "history"; document.body.classList.add("drawer-open"); renderSide(); jump(f.key); }, "v3-sugcount"); sc.id = "sugcount"; $("#checkbadge").after(sc); }
     const n = opens().length; sc.hidden = !n || !version; sc.textContent = `${n} open suggestion${n === 1 ? "" : "s"}`; sc.title = "Click to go to the first open suggestion"; }
@@ -1122,10 +1122,9 @@ function renderBar() {
     const asg = btn("Assign ▾", () => openAssignMenu(asg), "assign"); asg.id = "assignbtn"; asg.title = "Assign this version to a role, or take it back"; asg.setAttribute("aria-haspopup", "true"); $("#status").before(asg);
   }
   // Editor only: a version is deleted on GitHub (delete its branch). Ask first, then open the branches page.
-  const more = $("#more"); more.querySelector(".delete")?.remove();
-  if (role === "editor" && version && may("delete")) {
-    const del = btn("Delete this version", () => { void deleteVersion(); }, "delete");
-    del.insertAdjacentHTML("afterbegin", svg("trash", 16)); more.append(del);
+  if (version && may("delete")) {
+    const del = btn("Delete", () => { void deleteVersion(); }, "delete");
+    del.insertAdjacentHTML("afterbegin", svg("trash", 16)); a.append(del);
   }
   if (stage === "uploaded" && may("approve")) add("Start a new update", () => { review.state.status = "draft"; renderPage(); renderBar(); renderSide(); save(); }, "");
 }
@@ -1419,12 +1418,12 @@ function structChange(what: string, section: string, key: string, mutate: () => 
   changed(); return true;
 }
 // An in-page question (no browser pop-up).
-function confirmBox(title: string, msg: string, ok = "Delete"): Promise<boolean> {
+function confirmBox(title: string, msg: string, ok = "Delete", cls = "dangerfill"): Promise<boolean> {
   return new Promise((resolve) => {
     const d = document.createElement("dialog"); d.className = "gate confirm";
     const row = h("div", "row");
     const end = (v: boolean) => { d.close(); d.remove(); resolve(v); };
-    const no = btn("Cancel", () => end(false), "small"), yes = btn(ok, () => end(true), "small dangerfill");
+    const no = btn("Cancel", () => end(false), "small"), yes = btn(ok, () => end(true), `small ${cls}`);
     row.append(no, yes);
     d.append(h("h3", "", title), h("p", "", msg), row); d.addEventListener("cancel", () => end(false));
     document.body.append(d); d.showModal(); no.focus();
@@ -1982,7 +1981,7 @@ function showAdmin() {
   noArticle(); onLanding = false; plainHeader("Admin", [{ text: "Home", href: "#/" }, { text: "Admin" }]); $("#saved").textContent = "";
   const box = $("#content"); box.replaceChildren();
   if (!amAdmin() || viewAs) { box.append(h("p", "", "Only the super admin can open this page. Connect GitHub with the admin account.")); return; }
-  void renderAdmin(box, { owner: owner(), me: ghLogin, team: () => team, setTeam: (t) => { team = t; applyRole(); }, toast, confirm: confirmBox, guidelines: () => guidelines.filter((g) => !g.draft), versionsOf,
+  void renderAdmin(box, { owner: owner(), me: ghLogin, team: () => team, setTeam: (t) => { team = t; applyRole(); }, toast, confirm: confirmBox, guidelines: () => guidelines.filter((g) => !g.draft),
     viewAs: (role) => { viewAs = role; applyRole(); location.hash = "#/"; toast(role ? `You now see Studio as ${ROLE_NAMES[role]}. Nothing can be changed.` : "Back to your own view.", "ok"); } });
 }
 // All guidelines: the published ones (content/index.json) and new ones that exist only on a version branch (draft).
@@ -2676,9 +2675,6 @@ function popup(id: string, label: string, host: HTMLElement, cls: string): HTMLE
   document.addEventListener("click", (e) => { const t = e.target as HTMLElement; if (t.isConnected && !t.closest(`#${id}, #${id}btn, #rolemenu`)) pop.hidden = true; });
   host.append(b); document.body.append(pop); return pop;
 }
-const more = popup("more", "More ▾", $("#bar"), "keepless");
-for (const x of ["#commitlink", "#runcheck"]) more.append($(x));
-$("#commitlink").append(h("span", "", " History on GitHub"));
 const prof = popup("profile", "Profile", document.body, "v4-prof");
 prof.append(h("label", "muted", "Name"), $("#name"), h("label", "muted", "Role"), $(".rolewrap"), h("label", "muted", "GitHub token"), $("#token"),
   h("p", "muted", "If the repository is not yours, use a classic token with the repo and workflow boxes."));
@@ -3119,7 +3115,7 @@ const TOUR = [
 ];
 function startTour(force = false) {
   if (!force && store.get("v3tour") === "done") return;
-  if (onLanding || !model || locked() || isWriter()) return;
+  if (onLanding || !model || readOnly() || isWriter()) return;
   let i = 0;
   const box = h("div", "v3-tour"); box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Tour");
   const end = () => { box.remove(); document.querySelectorAll(".tour-on").forEach((x) => x.classList.remove("tour-on")); store.set("v3tour", "done"); };

@@ -1,6 +1,6 @@
 // The editor's Approve, run by GitHub (approve.yml) so the role is checked outside the browser.
 // Order: role, finished, merge into main, then write "approved". A failed step never leaves a false "Approved".
-import { rolesOf, isAdmin, type Team } from "./access";
+import { grantsOf, isAdmin, type Team } from "./access";
 import { wrongArticle } from "./trust";
 import * as FL from "./flow";
 import { checkGuideline, type Rules } from "../checks/final-check";
@@ -25,7 +25,7 @@ export async function approve(e: Env, f: F = fetch, now = () => new Date().toISO
   };
   const team = (await read("content/team.json", "main")).json as Team;
   const owner = e.repo.split("/")[0];
-  if (!rolesOf(team, e.actor, owner).includes("editor") && !isAdmin(team, e.actor, owner)) throw new Error(`${e.actor} is not an Editor. Only an Editor can approve.`);
+  if (!grantsOf(team, e.actor).some((g) => g.rights.includes("approve")) && !isAdmin(team, e.actor, owner)) throw new Error(`${e.actor} is not an Editor. Only a role with the right "Approve" can approve.`);
 
   // The head is taken first: exactly what is checked is what is merged.
   const head = (await call(`/git/ref/heads/${e.ref}`)).object.sha as string;
