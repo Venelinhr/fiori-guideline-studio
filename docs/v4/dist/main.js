@@ -6279,8 +6279,17 @@ function route() {
 function showAdmin() {
   noArticle();
   onLanding = false;
-  plainHeader("Admin", [{ text: "Home", href: "#/" }, { text: "Admin" }]);
+  plainHeader("Studio Admin", [{ text: "Home", href: "#/" }, { text: "Studio Admin" }]);
   $("#saved").textContent = "";
+  {
+    const info = h2("p", "hero-info"), help = h2("a", "", "Help and manual");
+    help.href = "./help.html#admin";
+    help.target = "_blank";
+    help.rel = "noopener";
+    help.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14));
+    info.append(document.createTextNode("Manage people, roles and tasks. Back up and restore the work. Only the super admin sees this page."), h2("br"), help);
+    $("#hero").append(info);
+  }
   const box = $("#content");
   box.replaceChildren();
   if (!amAdmin() || viewAs) {

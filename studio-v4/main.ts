@@ -1986,7 +1986,9 @@ function route() {
 }
 // V4: the super admin page (people, invitations, backup).
 function showAdmin() {
-  noArticle(); onLanding = false; plainHeader("Admin", [{ text: "Home", href: "#/" }, { text: "Admin" }]); $("#saved").textContent = "";
+  noArticle(); onLanding = false; plainHeader("Studio Admin", [{ text: "Home", href: "#/" }, { text: "Studio Admin" }]); $("#saved").textContent = "";
+  { const info = h("p", "hero-info"), help = h("a", "", "Help and manual") as HTMLAnchorElement; help.href = "./help.html#admin"; help.target = "_blank"; help.rel = "noopener"; help.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14));
+    info.append(document.createTextNode("Manage people, roles and tasks. Back up and restore the work. Only the super admin sees this page."), h("br"), help); $("#hero").append(info); }
   const box = $("#content"); box.replaceChildren();
   if (!amAdmin() || viewAs) { box.append(h("p", "", "Only the super admin can open this page. Connect GitHub with the admin account.")); return; }
   void renderAdmin(box, { owner: owner(), me: ghLogin, team: () => team, setTeam: (t) => { team = t; applyRole(); }, toast, confirm: confirmBox, guidelines: () => guidelines.filter((g) => !g.draft),

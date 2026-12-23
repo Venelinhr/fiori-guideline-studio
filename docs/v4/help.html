@@ -71,7 +71,9 @@
     <a href="#change">Add, remove, replace</a>
     <a href="#review">Changes and suggestions</a>
     <a href="#faq">Questions</a>
-    <b>The 12 steps</b>
+    <b>Admin</b>
+<a href="#admin">Studio Admin</a>
+<b>The 12 steps</b>
     <div id="stepnav" style="display:flex;flex-direction:column;gap:6px"></div>
   </nav>
   <div>
@@ -84,6 +86,24 @@
 <li><b>Two people:</b> if someone saved after you opened, nothing is written over.</li>
 <li><b>Admin</b> (super admin only): people, roles and rights (also new roles), invitations by GitHub username, all tasks and the activity log, back up all or a part, restore, View as. There is no admin password: your GitHub token is the sign-in.</li>
 </ul></section>
+<section id="admin"><h2>Studio Admin</h2>
+<p>Only the super admin sees it. There is no admin password: your GitHub token is the sign-in.</p>
+<h3>Open it</h3>
+<ol>
+<li>Make a classic token at <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a>. Tick <b>repo</b> and <b>workflow</b>.</li>
+<li>In Studio click <b>Profile</b> (top right), paste the token and press Enter.</li>
+<li>On the start screen click <b>Admin: people and backup</b>.</li>
+</ol>
+<h3>People and invitations</h3>
+<p>In <b>Invite a person</b> type the GitHub username (not the email), check the picture, pick a role and click <b>Send invitation</b>. The person accepts the email and signs in with their own token. In <b>People</b> you change roles or remove a person.</p>
+<h3>Roles and rights</h3>
+<p>Cards are locked. Click <b>Edit</b> and confirm, change the name or the rights, then <b>Save</b> and confirm. <b>Cancel</b> puts it back. <b>+ New role</b> makes a role with a new name.</p>
+<h3>Tasks and log</h3>
+<p><b>All tasks</b> shows each version with status, who has it and the last change. <b>Activity log</b> shows who did what, 30 lines per page.</p>
+<h3>Back up and restore</h3>
+<p><b>Back up</b>: everything or a part, with a progress bar. <b>Restore</b>: one article as a new version, or bring back deleted versions. Nothing is written over. Tokens, keys, unsaved text and live AEM pages are not in a backup.</p>
+</section>
+
 <section id="start">
       <h2>Your first guideline</h2>
       <ol>
