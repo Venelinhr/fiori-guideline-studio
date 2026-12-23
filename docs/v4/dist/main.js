@@ -2401,8 +2401,12 @@ async function renderAdmin(box, d) {
         if (kind !== "new") {
           act.append(btn("Cancel", () => draw()));
           const view = row(btn("Edit", () => {
-            lock(false);
-            name.focus();
+            void d.confirm(`Edit the role "${label}"?`, `You can then change its name and rights. ${count(members)} will be affected. Nothing is saved until you click Save.`, "Edit", "primary").then((ok) => {
+              if (ok) {
+                lock(false);
+                name.focus();
+              }
+            });
           }));
           const lock = (on) => {
             name.disabled = on;
