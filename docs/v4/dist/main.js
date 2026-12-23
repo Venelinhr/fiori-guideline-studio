@@ -2401,8 +2401,12 @@ async function renderAdmin(box, d) {
         if (kind !== "new") {
           act.append(btn("Cancel", () => draw()));
           const view = row(btn("Edit", () => {
-            lock(false);
-            name.focus();
+            void d.confirm(`Edit the role "${label}"?`, `You can then change its name and rights. ${count(members)} will be affected. Nothing is saved until you click Save.`, "Edit", "primary").then((ok) => {
+              if (ok) {
+                lock(false);
+                name.focus();
+              }
+            });
           }));
           const lock = (on) => {
             name.disabled = on;
@@ -6275,8 +6279,17 @@ function route() {
 function showAdmin() {
   noArticle();
   onLanding = false;
-  plainHeader("Admin", [{ text: "Home", href: "#/" }, { text: "Admin" }]);
+  plainHeader("Studio Admin", [{ text: "Home", href: "#/" }, { text: "Studio Admin" }]);
   $("#saved").textContent = "";
+  {
+    const info = h2("p", "hero-info"), help = h2("a", "", "Help and manual");
+    help.href = "./help.html#admin";
+    help.target = "_blank";
+    help.rel = "noopener";
+    help.insertAdjacentHTML("beforeend", svg("arrowUpRight", 14));
+    info.append(document.createTextNode("Manage people, roles and tasks. Back up and restore the work. Only the super admin sees this page."), h2("br"), help);
+    $("#hero").append(info);
+  }
   const box = $("#content");
   box.replaceChildren();
   if (!amAdmin() || viewAs) {
