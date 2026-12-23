@@ -2,7 +2,7 @@
 // people, roles and rights, invite, all tasks, activity, backup, restore, view as.
 // Invitations are GitHub's own, by username. People and roles are saved in content/team.json on main.
 import * as gh from "./gh";
-import { ROLES, RIGHTS, people, rightsOf, setRoles, removePerson, savePersona, removePersona, saveRole, labelOf, stageRole, membersLike, type Team, type Role, type Right, type Person } from "./access";
+import { ROLES, RIGHTS, people, rightsOf, setRoles, removePerson, savePersona, removePersona, saveRole, labelOf, likeFor, stageRole, membersLike, type Team, type Role, type Right, type Person } from "./access";
 
 export interface AdminDeps {
   owner: string; me: string; team: () => Team; setTeam: (t: Team) => void;
@@ -117,24 +117,22 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
     const draw = () => {
       host.replaceChildren();
       const team = d.team();
-      const card = (key: string, label: string, like: Role | "", rights: Right[], kind: "base" | "extra" | "new", members: number) => {
+      const card = (key: string, label: string, like: Role, rights: Right[], kind: "base" | "extra" | "new", members: number) => {
         const c = h("div", "v4-card");
         const name = input("Role name", kind === "new" ? "Type any new name" : "Role name"); name.value = label;
-        const works = select("Takes its turn at", [...(kind === "new" ? [["", "Choose a step…"] as [string, string]] : []), ...ROLES.map((r) => [r, `${NAMES[r]} step`] as [string, string])]); works.value = like; works.disabled = kind === "base";
         const boxes = (Object.keys(RIGHTS) as Right[]).map((r) => check(RIGHTS[r], rights.includes(r), r));
         const list = h("div", "v4-rights"); list.append(...boxes.map((b) => b.l));
         const act = row(btn(kind === "new" ? "Create role" : "Save", () => { void (async () => {
           const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value as Right);
           const newName = name.value.trim(), who = `${members} person${members === 1 ? "" : "s"}`;
-          const change = (x: Team) => (kind === "base" ? saveRole(x, key as Role, newName, on) : savePersona(x, key, newName, works.value as Role, on));
-          if (kind !== "base" && !works.value) { d.toast("Choose the step where this role takes its turn.", "err"); return; }
+          const change = (x: Team) => (kind === "base" ? saveRole(x, key as Role, newName, on) : savePersona(x, key, newName, likeFor(on), on));
           change(d.team()); // a wrong name stops here, before the question
           const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
-          const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && works.value !== like;
+          const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && likeFor(on) !== like;
           if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) { d.toast("Nothing changed.", "ok"); return; }
           const what = kind === "new"
-            ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. Takes its turn at: ${works.selectedOptions[0].textContent}.`
-            : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `Turn moves to: ${works.selectedOptions[0].textContent}.` : "", `This changes ${who}.`].filter(Boolean).join(" ");
+            ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. It works at the ${NAMES[likeFor(on)]} step.`
+            : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `It now works at the ${NAMES[likeFor(on)]} step.` : "", `This changes ${who}.`].filter(Boolean).join(" ");
           if (!(await d.confirm(kind === "new" ? `Create the role "${newName}"?` : `Change the role "${label}"?`, what, kind === "new" ? "Create role" : "Yes, change", removed.length ? "dangerfill" : "primary"))) return;
           await save(change, `Role ${newName}`); d.toast("Role saved.", "ok"); draw(); await refresh();
         })().catch(fail); }, "primary"));
@@ -143,14 +141,14 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
           try { await save((x) => removePersona(x, key), `Delete role ${label}`); draw(); await refresh(); } catch (e) { fail(e); }
         })(); }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
-        c.append(field("Name", name), field("Takes its turn at", works), list, act);
+        c.append(field("Name", name), list, act);
         if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
         return c;
       };
       for (const r of ROLES) host.append(card(r, NAMES[r], r, rightsOf(team, r), "base", (team[r] ?? []).length));
       for (const [k, p] of extras()) host.append(card(k, p.label, p.like, p.rights, "extra", (p.members ?? []).length));
       const admin = h("div", "v4-card"); admin.append(h("strong", "", "Super admin"), h("p", "v4-note", "Every right, plus this page. It cannot be changed, so you cannot lock yourself out.")); host.append(admin);
-      const add = btn("+ New role", () => { const c = card("", "", "", [], "new", 0); host.insertBefore(c, add); c.querySelector("input")?.focus(); }, "v4-add");
+      const add = btn("+ New role", () => { const c = card("", "", "writer", [], "new", 0); host.insertBefore(c, add); c.querySelector("input")?.focus(); }, "v4-add");
       host.append(add);
     };
     redraw.push(draw); draw();
