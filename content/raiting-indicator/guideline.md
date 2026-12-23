@@ -38,37 +38,3 @@ This component is available in the following libraries:
 | SAP Fiori for Web UI Kit (Figma) | <Component name in Figma UI Kit> [link to **external** UI Kit] | :badge, info, large, _, Figma: |
 
 [/external_only]
-
-## When to Use
-
-::: do
-Use the <component> to:
-
-- Do bullet
-
-- Do bullet
-
-- Do bullet
-:::
-
-::: dont
-Don’t use the <component> to:
-
-- Don't bullet
-
-- Don't bullet
-
-- Don't bullet
-:::
-
-::: info toptip
-- Top tip 1
-
-- Top tip 2
-
-- Top tip 3
-
-- Top tip 4
-
-- Top tip 5
-:::

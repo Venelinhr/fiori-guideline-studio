@@ -111,37 +111,6 @@
         "id": "uh949ngl",
         "step": "intro",
         "variant": "intro"
-      },
-      {
-        "title": "When to Use",
-        "blocks": [
-          {
-            "type": "when-to-use",
-            "items": [
-              {
-                "doOrDont": "do",
-                "html": "<p>Use the &lt;component&gt; to:</p>\n<ul>\n <li>Do bullet</li>\n <li>Do bullet</li>\n <li>Do bullet</li>\n</ul>",
-                "showDivider": false
-              },
-              {
-                "doOrDont": "dont",
-                "html": "<p>Don’t use the &lt;component&gt; to:</p>\n<ul>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n <li>Don't bullet</li>\n</ul>",
-                "showDivider": false
-              }
-            ],
-            "id": "bh4xst38"
-          },
-          {
-            "type": "info",
-            "infoClass": "toptip",
-            "html": "<ul>\n <li>Top tip 1</li>\n <li>Top tip 2</li>\n <li>Top tip 3</li>\n <li>Top tip 4</li>\n <li>Top tip 5</li>\n</ul>",
-            "id": "9eihj765"
-          }
-        ],
-        "titleLevel": "h2",
-        "id": "1rpsqosj",
-        "step": "when",
-        "variant": "when"
       }
     ],
     "pageTitle": "Raiting Indicator"
