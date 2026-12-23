@@ -2562,17 +2562,36 @@ async function renderAdmin(box, d) {
     void draw().catch(fail);
   });
   section(page2, "Activity log", "Who did what, newest first", (body) => {
-    const host = h("div", "", "Reading\u2026");
-    body.append(host);
+    const PER_PAGE = 30;
+    const host = h("div", "", "Reading\u2026"), pages = h("nav", "v4-pages");
+    pages.setAttribute("aria-label", "Pages of the activity log");
+    body.append(host, pages);
     void loadTasks().then((tasks) => {
-      const all = tasks.flatMap((t2) => events(t2).map((e) => ({ ...e, task: `${t2.title} ${verName(t2.bv)}` }))).sort((a, b) => b.time.localeCompare(a.time)).slice(0, 200);
-      const t = table(["When", "Who", "Task", "What"]);
-      for (const e of all) {
-        const tr = h("tr");
-        tr.append(h("td", "", at(e.time)), h("td", "", e.who), h("td", "", e.task), h("td", "", e.what));
-        t.append(tr);
+      const all = tasks.flatMap((t) => events(t).map((e) => ({ ...e, task: `${t.title} ${verName(t.bv)}` }))).sort((a, b) => b.time.localeCompare(a.time));
+      if (!all.length) {
+        host.replaceChildren(h("p", "v4-note", "No activity yet."));
+        return;
       }
-      host.replaceChildren(all.length ? t : h("p", "v4-note", "No activity yet."));
+      const count = Math.ceil(all.length / PER_PAGE);
+      const show = (n) => {
+        const from = (n - 1) * PER_PAGE, rows = all.slice(from, from + PER_PAGE);
+        const t = table(["When", "Who", "Task", "What"]);
+        for (const e of rows) {
+          const tr = h("tr");
+          tr.append(h("td", "", at(e.time)), h("td", "", e.who), h("td", "", e.task), h("td", "", e.what));
+          t.append(tr);
+        }
+        host.replaceChildren(h("p", "v4-note", `${from + 1}-${from + rows.length} of ${all.length}`), t);
+        pages.replaceChildren(...count < 2 ? [] : Array.from({ length: count }, (_, i) => {
+          const b = btn(String(i + 1), () => {
+            show(i + 1);
+            pages.scrollIntoView({ block: "nearest" });
+          }, i + 1 === n ? "primary" : "");
+          if (i + 1 === n) b.setAttribute("aria-current", "page");
+          return b;
+        }));
+      };
+      show(1);
     }).catch(fail);
   });
   function progressBar() {

@@ -437,6 +437,8 @@ body.landing .v4-away { display: none; }
 .v4-card { border: 1px solid #d5dadd; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .v4-rights { display: flex; flex-direction: column; gap: 2px; }
 .v4-admin button.v4-add { min-height: 120px; border-style: dashed; }
+.v4-pages { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.v4-admin .v4-pages button { min-width: 32px; padding: 4px 8px; }
 .v4-steps { margin: 0; padding-left: 20px; color: var(--grey8); }
 .v4-note { margin: 0; color: #556b82; font-size: 13px; }
 .v4-admin textarea { width: 100%; }
