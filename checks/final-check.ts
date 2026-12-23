@@ -39,4 +39,5 @@ async function main() {
   }
   if (results.some((r) => r.state === "failure")) process.exitCode = 1;
 }
-if (process.argv[1] && /final-check/.test(process.argv[1])) main().catch((e) => { console.error(e); process.exit(2); });
+export { checkGuideline, type Rules };
+if (process.argv[1] && /final-check\.(mjs|ts)$/.test(process.argv[1])) main().catch((e) => { console.error(e); process.exit(2); });

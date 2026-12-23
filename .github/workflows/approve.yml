@@ -1,0 +1,28 @@
+# The editor's Approve. GitHub checks the role of the person who clicked, then merges the version into main.
+name: Approve
+on:
+  workflow_dispatch:
+    inputs:
+      slug: { description: "Guideline folder", required: true }
+      ref: { description: "Version branch, for example v1-157/expandable-text", required: true }
+permissions:
+  contents: write
+  statuses: write
+concurrency: approve
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    env:
+      SLUG: ${{ inputs.slug }}
+      REF: ${{ inputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check and publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/approve.mjs

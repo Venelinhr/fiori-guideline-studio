@@ -3,6 +3,7 @@
 # and saves the report as content/<guideline>/review/ai-report.json on the branch reports/<version>/<guideline>.
 # Needs the repository secret ANTHROPIC_API_KEY.
 name: AI check
+run-name: "AI check ${{ inputs.slug }} ${{ inputs.ref }}"
 on:
   workflow_dispatch:
     inputs:
