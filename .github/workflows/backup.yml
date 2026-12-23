@@ -1,0 +1,41 @@
+# Super backup: everything in one download. By button (Studio admin page), and each Sunday.
+# Optional second copy in a private repository: set the variable BACKUP_REPO (owner/name) and the secret BACKUP_TOKEN.
+name: Backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make and check the backup
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/backup.mjs make "$RUNNER_TEMP/backup"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-backup
+          path: ${{ runner.temp }}/backup
+          retention-days: 90
+      - name: Second copy in the private repository (keeps the last 12)
+        if: vars.BACKUP_REPO != ''
+        env:
+          GH_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+          TARGET: ${{ vars.BACKUP_REPO }}
+        run: |
+          [ "$(gh repo view "$TARGET" --json isPrivate -q .isPrivate)" = "true" ] || { echo "The backup repository must be private."; exit 1; }
+          tag="backup-$(date -u +%Y%m%d-%H%M%S)"
+          (cd "$RUNNER_TEMP/backup" && zip -qr "$RUNNER_TEMP/$tag.zip" .)
+          gh release create "$tag" "$RUNNER_TEMP/$tag.zip" --repo "$TARGET" --title "$tag" --notes "Studio backup"
+          gh release list --repo "$TARGET" --limit 100 --json tagName -q '.[12:][].tagName' | while read -r old; do gh release delete "$old" --repo "$TARGET" --yes --cleanup-tag; done

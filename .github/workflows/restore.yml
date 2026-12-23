@@ -1,0 +1,37 @@
+# Brings one article back from a backup, as a NEW version branch. It never writes over a branch.
+name: Restore
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Run number of the Backup", required: true }
+      from: { description: "Branch in the backup: main or v1-160/name", required: true }
+      slug: { description: "Guideline folder", required: true }
+      to: { description: "New branch, for example v1-170/name", required: true }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    env:
+      FROM: ${{ inputs.from }}
+      SLUG: ${{ inputs.slug }}
+      TO: ${{ inputs.to }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-backup
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/backup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the backup, then restore
+        run: |
+          node scripts/backup.mjs check "$RUNNER_TEMP/backup"
+          node scripts/backup.mjs restore "$RUNNER_TEMP/backup" "$FROM" "$SLUG" "$TO"
+          git push origin "HEAD:refs/heads/$TO"

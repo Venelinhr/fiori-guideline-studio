@@ -45,7 +45,8 @@ const system = `${readFileSync(".github/copilot-instructions.md", "utf8")}
 
 You get the article as plain text: headings, one paragraph or list item per line, then image captions and alt texts.
 Answer with ONLY JSON, no other words:
-{"findings":[{"where":"Section > Sub-section","severity":"error|hint","problem":"what is wrong, short","original":"the EXACT wrong text, copied from the article, as short as possible (a phrase or one sentence)","fix":"the replacement for exactly that text"}]}
+{"findings":[{"where":"Section > Sub-section","severity":"error|hint","problem":"what is wrong, short","original":"the EXACT wrong text, copied from the article, as short as possible (a phrase or one sentence)","fix":"the replacement for exactly that text","type":"exact or write"}]}
+Use type "exact" only when "fix" can go into the article as it is. Use "write" when "fix" tells the writer what to do.
 "original" must appear in the article exactly as you write it. "fix" replaces "original" only. Return {"findings":[]} when nothing is wrong. Do not invent problems. At most 25 findings. Mark as "error" only clear mistakes: wrong term, missing full stop, wrong letter, grammar. Everything else is a "hint".`;
 
 const res = await fetch(process.env.AI_API_URL || "https://api.anthropic.com/v1/messages", {
@@ -63,7 +64,7 @@ try {
 } catch (e) { console.error(`The answer was not the expected JSON (${e.message}):`, raw.slice(0, 500)); process.exit(1); }
 // Keep only findings that point at real text in the article. This drops anything the model made up.
 const kept = findings.filter((f) => typeof f?.original === "string" && typeof f?.fix === "string" && f.original && f.original !== f.fix && article.includes(f.original))
-  .map((f) => ({ where: String(f.where ?? ""), severity: f.severity === "error" ? "error" : "hint", problem: String(f.problem ?? ""), original: f.original, fix: f.fix }));
+  .map((f) => ({ where: String(f.where ?? ""), severity: f.severity === "error" ? "error" : "hint", problem: String(f.problem ?? ""), original: f.original, fix: f.fix, ...(f.type === "write" ? { type: "write" } : {}) }));
 const report = { time: new Date().toISOString(), model: MODEL, slug, errors: kept.filter((f) => f.severity === "error").length, hints: kept.filter((f) => f.severity !== "error").length, dropped: findings.length - kept.length, findings: kept };
 const dir = `${base}/content/${slug}/review`; mkdirSync(dir, { recursive: true });
 writeFileSync(`${dir}/ai-report.json`, JSON.stringify(report, null, 2) + "\n");

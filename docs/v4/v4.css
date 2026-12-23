@@ -1,0 +1,419 @@
+/* Guideline Studio v3: only the differences from studio.css. Guide, ready section blocks, help, changes, home per role. */
+
+/* Buttons in the v3 parts (same look as the work bar) */
+:is(.v3-guide, .v3-start, .v3-next, .v3-banner, .v3-chgbar, .v3-pop, .v3-tour, .v3-box, .v3-wfoot, .v3-chips, .picker .row) button,
+.v3-more {
+  border: 1px solid #bcc3ca; background: #fff; border-radius: 8px; padding: 6px 12px; min-height: 32px; cursor: pointer; color: var(--link); font: 600 14px var(--font);
+}
+:is(.v3-guide, .v3-start, .v3-next, .v3-banner, .v3-chgbar, .v3-pop, .v3-tour, .picker, .v3-box, .v3-wfoot) button:hover:not(:disabled), .v3-more:hover { background: #eaecee; }
+:is(.v3-guide, .v3-start, .v3-next, .v3-banner, .v3-chgbar, .v3-tour, .picker, .v3-wfoot) button.primary { background: #0070f2; border-color: #0070f2; color: #fff; }
+:is(.v3-guide, .v3-start, .v3-next, .v3-banner, .v3-chgbar, .v3-tour, .picker) button.primary:hover:not(:disabled) { background: #0057d2; }
+:is(.v3-guide, .v3-next, .v3-banner, .v3-chgbar, .v3-tour, .picker, .v3-box) button.small { padding: 3px 10px; min-height: 28px; font-size: 13px; }
+button.linklike { border: 0 !important; background: none !important; padding: 0 !important; min-height: 0 !important; color: var(--link2) !important; font: 600 14px var(--font); cursor: pointer; text-decoration: underline; }
+.v3-start .row, .v3-next .row, .v3-banner .row, .v3-tour .row, .picker .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Info icon */
+/* The info icon is only the "i" in a circle: no square border, no box, in every place of the Studio. */
+button.v3-i.v3-i, button.v3-i.v3-i:hover, button.v3-i.v3-i:focus { border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 50% !important; padding: 0 !important; min-height: 0 !important; }
+/* Mouse over: only the icon turns blue. No fill, no border. */
+button.v3-i.v3-i:hover { color: #0070f2; background: none !important; border: 0 !important; }
+button.v3-i.v3-i:focus-visible { outline: 2px solid #0a6ed1; outline-offset: 1px; }
+button.v3-i { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid transparent; background: none; border-radius: 999px; color: #556b82; cursor: pointer; flex: none; }
+.v3-i svg { width: 18px; height: 18px; }
+.sec { position: relative; scroll-margin-top: 84px; }
+.v3-i.sec-i { position: absolute; right: 0; top: 34px; }
+
+/* The guide line on top of the page */
+.v3-guide { position: sticky; top: 8px; z-index: 12; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  margin: 12px 0 28px; padding: 12px 16px; background: #ebf8ff; border: 0; border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .16); }
+.v3-guide[hidden] { display: none; }
+.v3-gl { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.v3-gr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.v3-gh { display: flex; gap: 12px; align-items: center; }
+.v3-count { font: 700 13px var(--font); color: var(--grey9); white-space: nowrap; }
+.v3-steps { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; flex: 1; max-width: 300px; }
+.v3-seg { height: 6px; border-radius: 3px; background: #c9d3dc; }
+.v3-seg.now { background: #0070f2; }
+.content .v3-line, .content .v3-note { margin: 0; font: 15px/22px var(--font); color: var(--grey9); }
+.content .v3-note { background: #fff; border-radius: 8px; padding: 6px 10px; border: 1px solid #bcd7f5; }
+.v3-ph { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: #fff3d6; color: var(--amber); font: 600 12px/20px var(--font); }
+.v3-help { display: inline-flex !important; align-items: center; gap: 6px; }
+.v3-help svg, .helpbtn svg { width: 16px; height: 16px; }
+
+/* Start card and "What's next" card */
+.v3-start, .v3-next { margin: 24px 0; border: 0; border-radius: 16px; padding: 24px 28px; background: #f7fbff; display: flex; flex-direction: column; gap: 12px; }
+.v3-start[hidden], .v3-next[hidden] { display: none; }
+.content .v3-start h2 { font: 500 28px/32px var(--brand); }
+.v3-kicker { font: 700 12px/16px var(--font); letter-spacing: .04em; text-transform: uppercase; color: #0057d2; }
+.content .v3-olist, .content .v3-needs { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
+.v3-next .v3-needs { color: var(--grey8); font-size: 15px; }
+.content .v3-skipped { margin: 0; font-size: 14px; }
+.v3-more { align-self: flex-start; margin-top: -8px; }
+
+/* "On this page": steps that are not on the page yet */
+.op-todo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 6px 16px; border: 0; background: none; text-align: left; font: 500 14px/15px var(--brand); color: #9aa5b0; border-radius: 4px; cursor: pointer; width: 100%; }
+.op-todo:disabled { cursor: default; opacity: 1; }
+.op-todo.next { color: #9aa5b0; background: none; }
+.op-todo.skipped { color: #6a7d90; }
+.op-todo.skipped > span:first-child { text-decoration: line-through; text-decoration-color: #c9d3dc; }
+.op-todo:hover:not(:disabled) { background: #eaf3fb; }
+.op-st { font: 700 11px var(--font); text-transform: uppercase; letter-spacing: .03em; }
+.op-dot { margin-left: auto; min-width: 20px; height: 20px; border-radius: 999px; background: #f0a400; color: #fff; font: 700 11px/20px var(--font); text-align: center; padding: 0 6px; }
+
+/* Picker (+ list) */
+.picker .v3-pk { margin: 4px 14px 0; font: 700 12px var(--font); text-transform: uppercase; color: #0057d2; letter-spacing: .04em; }
+.picker .v3-ph3 { margin: 2px 14px 4px; font: 500 22px/26px var(--brand); }
+.picker .v3-pwhat { margin: 0 14px 8px; font-size: 14px; }
+.picker .row { margin: 10px 14px 0; }
+.picker .plist > button.small { align-self: flex-start; margin: 0 14px 6px; }
+.picker .v3-srow { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+.picker .v3-srow .v3-st { display: flex; flex-direction: column; gap: 2px; }
+.picker .v3-srow.later strong { color: #9aa5b0; }
+.picker .v3-srow.done strong { color: var(--grey8); }
+.v3-tag { flex: none; font: 700 11px var(--font); padding: 2px 8px; border-radius: 999px; background: #eaecee; color: var(--grey8); white-space: nowrap; }
+.v3-tag.next { background: #0070f2; color: #fff; } .v3-tag.done { background: var(--ins); color: var(--do); } .v3-tag.skipped { background: #fff3d6; color: var(--amber); }
+
+/* Choice box (Replace, Remove) */
+dialog.v3-choice { width: min(560px, 92vw); max-width: none; }
+.v3-clist { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+dialog.gate .v3-citem { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 10px 14px; color: var(--text); font-weight: 400; }
+.v3-citem .v3-ct { display: flex; flex-direction: column; gap: 2px; }
+.v3-citem strong { font: 600 15px var(--font); }
+.v3-citem .muted { font-size: 13px; }
+dialog.gate .v3-citem.danger:hover { background: #fde0e0; border-color: #d20a0a; }
+dialog.gate .v3-citem.on { border-color: #0070f2; background: #eaf3fb; opacity: 1; }
+.v3-foot { font-size: 13px; color: var(--grey8); }
+dialog.v3-ask textarea { width: 100%; border: 1px solid #5b738b; border-radius: 8px; padding: 8px; font: 14px/20px var(--font); margin-top: 4px; }
+
+/* Info popover */
+.v3-pop { position: fixed; z-index: 60; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; box-shadow: 0 8px 32px rgba(34, 54, 73, .3); font: 14px/20px var(--font); max-height: 80vh; overflow: auto; }
+.v3-pop[hidden] { display: none; }
+.v3-pop h3 { margin: 0 28px 6px 0; font: 700 17px/22px var(--font); }
+.v3-pop h4 { margin: 10px 0 4px; font: 700 14px var(--font); }
+.v3-pop p { margin: 0 0 6px; }
+.v3-pop ul { margin: 0 0 8px; padding-left: 20px; }
+.v3-pop button.v3-x { position: absolute; top: 8px; right: 8px; border: 0; background: none; font-size: 16px; min-height: 0; padding: 4px 8px; cursor: pointer; color: var(--grey8); }
+.v3-ex { background: var(--bgsoft); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+
+/* Guide tab in the panel */
+.v3-h { margin: 16px 0 6px; font: 700 15px var(--font); }
+ol.v3-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+ol.v3-check li { display: flex; align-items: center; gap: 4px; }
+.drawer button.v3-crow { flex: 1; display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 6px 8px; color: var(--text); font: 500 14px var(--font); }
+.v3-ci { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font: 700 11px var(--font); background: #eaecee; color: var(--grey8); }
+.v3-ci svg { width: 14px; height: 14px; }
+.next .v3-ci { background: #0070f2; color: #fff; } .skipped .v3-ci { background: #fff3d6; color: var(--amber); }
+.later .v3-cn { color: #9aa5b0; }
+.v3-cs { font: 700 11px var(--font); color: var(--grey8); text-transform: uppercase; }
+.drawer .v3-needs { margin: 0; padding-left: 20px; font-size: 14px; }
+.drawer .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+
+/* Tour */
+.v3-tour { position: fixed; z-index: 70; width: 320px; background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); border: 2px solid #0070f2; font: 14px/20px var(--font); }
+.v3-tour h3 { margin: 4px 0 6px; font: 700 17px/22px var(--font); }
+.v3-tour p { margin: 0; }
+.v3-tour .row { margin-top: 12px; justify-content: flex-end; }
+.tour-on { outline: 3px solid #0070f2 !important; outline-offset: 4px; border-radius: 8px; }
+
+/* Changes by others: banner, marks on the page, and the bar to step through them */
+.v3-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; background: #fff3d6; border: 1px solid #f0c36d; }
+.v3-banner[hidden] { display: none; }
+.content .v3-banner p { flex: 1; margin: 0; font: 15px/22px var(--font); }
+.v3-ico { color: var(--amber); display: flex; }
+.v3-chg { outline: 2px solid #f0a400; outline-offset: 3px; border-radius: 4px; position: relative; }
+.v3-chg::before { content: attr(data-who); position: absolute; right: 0; top: -22px; font: 600 11px/16px var(--font); background: #f0a400; color: #fff; padding: 1px 6px; border-radius: 6px; white-space: nowrap; z-index: 2; pointer-events: none; }
+.v3-chg-now { outline-width: 3px; outline-color: #0070f2; }
+.v3-chg-now::before { background: #0070f2; }
+.v3-chgbar { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: 72px; width: min(820px, 94vw); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: #fff; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(34, 54, 73, .3); font: 14px/20px var(--font); }
+.v3-chgbar[hidden] { display: none; }
+.v3-chgbar .v3-ct { flex: 1; min-width: 240px; }
+.v3-cd { margin-top: 4px; font-size: 13px; max-height: 60px; overflow: auto; }
+
+/* Suggestions: old and new, reason, replies */
+/* A change has a clear start and end: a box around the struck old text and around the new text. */
+.sug del, .sug ins { padding: 1px 3px; border-radius: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sug del { background: #ffe3e3; color: #aa0808; text-decoration: line-through; text-decoration-color: #aa0808; }
+.sug ins { background: #dff5e3; color: #0e5a1f; text-decoration: none; }
+.v3-why { margin-top: 6px; font: italic 13px/19px var(--font); color: var(--grey9); }
+.v3-ctitle { margin-top: 10px; font: 600 13px/18px var(--font); color: var(--grey9, #354a5f); cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 2px; user-select: none; }
+.v3-ctitle::-webkit-details-marker { display: none; }
+.v3-ctitle .v3-cchev { display: inline-flex; transition: transform .15s; }
+.v3-comments[open] > .v3-ctitle .v3-cchev { transform: rotate(180deg); }
+.v3-ctitle:hover { color: #0070f2; }
+.v3-reply { position: relative; margin-top: 4px; padding: 2px 28px 2px 10px; border-left: 2px solid #0070f2; }
+.v3-rh { font: 12px/18px var(--font); color: var(--grey8); }
+.v3-rn { font-weight: 400; color: #131e29; }
+.v3-rtx { margin-top: 2px; font: 400 15px/22px var(--font); color: #131e29; }
+.workbar .v3-sugcount { background: #fffaf0; border-color: #f0c36d; color: var(--amber); }
+.workbar .v3-sugcount[hidden] { display: none; }
+.workbar .helpbtn { display: inline-flex; align-items: center; gap: 6px; }
+.workbar .v3-main { font-size: 15px; padding: 6px 16px; }
+body.role-writer .suggestwrap { display: none; }
+body.role-writer .ins, body.role-writer .v3-more { display: none !important; }
+
+/* Home: feed boxes and wizards */
+.v3-feed { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.v3-box { border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.ws .v3-box .ws-h { margin: 12px 0 0; font-size: 20px; }
+.v3-box > p { margin: 0; }
+.v3-box > button { align-self: flex-start; }
+.ws ul.v3-flist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v3-fi { margin: 0; }
+.v3-fi a { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--text); font: 14px/20px var(--font); }
+.v3-fi a:hover { background: #eaf3fb; }
+.v3-fi + .v3-fi { border-top: 1px solid #eef0f2; }
+.v3-fwho { font-size: 13px; }
+.v3-fwhere { font-size: 12px; }
+.v3-fi.k-new .v3-ftext::before { content: "New · "; color: var(--do); font-weight: 700; }
+.ws .v3-sub { margin: 0; }
+.ws-tiles.v3-two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.v3-empty { padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
+ol.v3-wbar { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; flex-wrap: wrap; }
+.v3-wbar li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border-radius: 999px; background: #eaecee; color: var(--grey8); font: 600 13px var(--font); }
+.v3-wbar li.now { background: #0070f2; color: #fff; }
+.v3-wbar li.done { background: var(--ins); color: var(--do); }
+.v3-wn { width: 22px; height: 22px; border-radius: 999px; background: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.v3-wbar li.now .v3-wn { color: #0070f2; }
+.v3-wbody { display: flex; flex-direction: column; gap: 10px; }
+.ws-panel .v3-wq { margin: 4px 0 0; font: 500 22px/26px var(--brand); }
+.v3-wlist { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; }
+.ws-panel label.v3-wopt { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; font: 500 15px var(--font); cursor: pointer; }
+.ws-panel label.v3-wopt.on { border-color: #0070f2; background: #eaf3fb; }
+.v3-wopt .muted { font-weight: 400; }
+.ws-panel input[type=search] { border: 1px solid #5b738b; border-radius: 8px; padding: 6px 10px; min-height: 34px; font: 14px var(--font); }
+.ws-panel textarea { border: 1px solid #5b738b; border-radius: 8px; padding: 8px; font: 14px/20px var(--font); }
+.v3-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.v3-chips button.chip { border-radius: 999px; padding: 3px 12px; min-height: 28px; }
+.ws-panel .v3-whint { min-height: 20px; color: var(--amber); }
+.v3-wfoot { display: flex; gap: 8px; }
+.ws-panel .v3-wfoot .go { margin-top: 0; }
+.ws-panel .v3-wfoot button[hidden] { display: none; }
+.v3-addr { font-size: 13px; }
+
+
+/* The version switch stays under the side panel (the panel is z-index 25). */
+.vsw { z-index: 20; }
+/* Home preview for the designer and the UX writer: one line per task */
+.v3-feed.one { grid-template-columns: 1fr; }
+.ws ul.v3-tlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v3-ti + .v3-ti { border-top: 0; }
+.v3-ti a { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px; border-radius: 8px; text-decoration: none; color: var(--text); font: 15px/22px var(--font); }
+.v3-ti a:hover { background: #eaf3fb; }
+.v3-tname { font-weight: 700; }
+.v3-tarrow { color: var(--grey8); }
+.v3-tc { font-size: 14px; color: var(--grey9); }
+.v3-tnew { font: 700 12px/20px var(--font); padding: 0 8px; border-radius: 999px; background: #fff3d6; color: var(--amber); }
+.v3-topen { margin-left: auto; font: 600 14px var(--font); color: var(--link); }
+.drawer .card.v3-isnew { border-color: #f0a400; background: #fffaf0; }
+.v3-box[hidden] { display: none; }
+/* A picture that is not there yet shows the template placeholder, with a hint */
+.imgbox { min-height: 120px; }
+
+/* On this page: no rounded corners on hover, no dashed border */
+.op-item, .op-item:hover, .op-todo, .op-todo:hover { border-radius: 0; }
+.op-todo.next { outline: 0; }
+/* The note of the editor: its own grey line with a close icon */
+.v3-tnote { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 12px 16px; background: #eef0f2; border-radius: 12px; }
+.v3-tnote[hidden] { display: none; }
+.content .v3-tnote p { margin: 0; font: 15px/22px var(--font); color: var(--grey9); }
+.v3-tnote button.v3-nx { border: 0; background: none; padding: 4px; min-height: 0; width: 28px; height: 28px; border-radius: 50%; color: #556b82; cursor: pointer; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.v3-tnote button.v3-nx:hover { color: #0070f2; }
+.v3-guide { margin-top: 8px; }
+/* What's next card: the info icon sits top right */
+.v3-next { position: relative; }
+.v3-next button.v3-i.card-i { position: absolute; top: 14px; right: 14px; }
+
+/* "2 of 12 steps": regular weight */
+.v3-count { font-weight: 400; }
+
+/* The guide line uses the same light blue as Top Tips */
+.v3-next { background: #ebf8ff; }
+
+/* A selected section is one framed block: heading, parts and sub-sections (the frame is drawn around all of them) */
+.v3-selframe { position: fixed; z-index: 14; pointer-events: none; border: 2px solid #4e7cf5; border-radius: 10px; }
+.v3-selframe[hidden] { display: none; }
+#content [data-sid].selected { outline: 0 !important; box-shadow: none !important; }
+
+/* + list: clear zones. Left: the 3 tabs. Right: 1. the step, 2. what it needs, 3. what to add (the next one stands out). */
+.picker .pbody { grid-template-columns: 220px 1fr; }
+.picker .ptabs { border-right: 1px solid var(--line); padding: 16px 12px 16px 20px; gap: 4px; background: #fff; }
+.picker .ptabs button { background: none; border-left: 3px solid transparent; border-radius: 0; padding: 8px 12px; font: 15px var(--font); color: var(--grey8); }
+.picker .ptabs button:hover { background: none; color: #000; }
+.picker .ptabs button.on { background: none; border-left-color: #000; color: #000; box-shadow: none; }
+.picker .ptabs .cnt { color: var(--grey8); font-weight: 400; }
+.picker .plist { padding: 20px 28px 24px; gap: 0; }
+.picker .v3-psec { padding: 16px 0; border-top: 1px solid var(--line); }
+.picker .v3-psec.v3-phead { border-top: 0; padding-top: 0; }
+.picker .v3-ptop { display: flex; align-items: center; gap: 12px; }
+.picker .v3-ptop .v3-steps { max-width: 220px; flex: 1; }
+.picker .v3-pk { margin: 0; }
+.picker .v3-ph3 { margin: 6px 0 4px; font: 500 28px/32px var(--brand); }
+.picker .v3-pwhat { margin: 0 0 4px; font-size: 15px; }
+.picker .v3-ph4 { margin: 0 0 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--grey8); }
+.picker .v3-needs { margin: 0; padding-left: 20px; font-size: 15px; color: var(--grey9); display: flex; flex-direction: column; gap: 4px; }
+.picker .v3-tag { text-transform: none; letter-spacing: 0; }
+.picker button.v3-vcard { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; width: 100%; text-align: left; margin: 0 0 10px; padding: 16px 18px; border: 1px solid #bcc3ca; border-radius: 12px; background: #fff; cursor: pointer; }
+.picker button.v3-vcard:hover { background: #f2f7fd; border-color: #0070f2; }
+.picker button.v3-vcard.next { border: 1px solid #0070f2; background: #ebf8ff; }
+.picker .v3-vt { display: flex; flex-direction: column; gap: 2px; }
+.picker .v3-vt strong { font: 600 18px/24px var(--font); color: #000; }
+.picker .v3-vt .phint { font-size: 14px; color: var(--grey8); }
+.picker .v3-srow.next { border: 1px solid #0070f2; background: #ebf8ff; }
+.picker .v3-srow { border: 1px solid transparent; margin-bottom: 4px; }
+
+.picker .v3-vt .v3-vwhat { font-size: 15px; color: var(--grey9); }
+.picker .v3-psec.v3-phead { padding-top: 4px; }
+
+/* The card is the button: grey border; on mouse over a blue border and a light blue fill */
+.picker button.v3-vcard, .picker button.v3-vcard.next { border: 1px solid #bcc3ca; background: #fff; }
+.picker button.v3-vcard:hover, .picker button.v3-vcard:focus-visible, .picker button.v3-vcard.next:hover { border-color: #0070f2; background: #ebf8ff; outline: 0; }
+
+/* The Next step card looks like the next row in the Blocks tab: same blue border, same light blue fill, same hover */
+.picker button.v3-vcard, .picker button.v3-vcard.next, .picker .v3-srow.next { border: 1px solid #0070f2; background: #ebf8ff; }
+.picker button.v3-vcard:hover, .picker button.v3-vcard:focus-visible, .picker button.v3-vcard.next:hover,
+.picker .v3-srow.next:hover:not(:disabled) { border-color: #0070f2; background: #d9eefc; outline: 0; }
+
+/* "Add" above the next card, as its own small label */
+.picker .v3-addk { display: block; margin: 0 0 6px; font: 700 12px/16px var(--font); text-transform: uppercase; letter-spacing: .04em; color: var(--grey8); }
+
+/* + list: calmer sizes and spacing, also for steps with several layouts */
+.picker .plist { padding: 20px 28px 24px; }
+.picker .v3-psec.v3-phead { padding: 0; }
+.picker .v3-addk { margin: 0 0 8px; }
+.picker .v3-ph3 { margin: 0 0 4px; font: 600 20px/26px var(--font); color: #000; }
+.picker .v3-pwhat { margin: 0 0 6px; font-size: 14px; line-height: 20px; color: var(--grey9); }
+.picker .v3-phint2 { margin: 0 0 18px; font-size: 13px; line-height: 18px; color: var(--grey8); }
+.picker button.v3-vcard { margin: 0 0 8px; padding: 12px 16px; border-radius: 10px; }
+.picker .v3-vt strong { font: 600 16px/22px var(--font); }
+.picker .v3-vt .v3-vwhat { font-size: 14px; line-height: 20px; }
+.picker .v3-vt .phint { font-size: 13px; line-height: 18px; }
+
+/* The frame of a selected section stays under the guide line; when it is cut, no top edge */
+.v3-selframe.cut { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+/* The intro lines (what it is for, and the hint) have one style and one size */
+.picker .v3-pwhat, .picker .v3-pwhat.v3-phint2 { font: 14px/20px var(--font); color: var(--grey9); }
+.picker .v3-pwhat { margin: 0 0 6px; }
+.picker .v3-pwhat.v3-phint2 { margin: 0 0 18px; }
+
+/* v3: no red or amber lines on the page. The problems are listed in the Checks tab (click one to go to the text). */
+#content [data-key].flag-error, #content [data-key].flag-warning, body #content [data-key].flag-error:hover { box-shadow: none !important; outline: 0; }
+
+/* Guide tab: done = dark number circle, current = blue (text, tag, icon), not done = grey; tags are written as Added / Next / Optional */
+.v3-cs { text-transform: none; letter-spacing: 0; font: 600 13px var(--font); }
+ol.v3-check li.done .v3-ci { background: #354a5f; color: #fff; }
+ol.v3-check li.done .v3-cn { color: #000; font-weight: 500; }
+ol.v3-check li.done .v3-cs { color: #354a5f; }
+ol.v3-check li.next .v3-cn, ol.v3-check li.next .v3-cs { color: #0070f2; font-weight: 600; }
+ol.v3-check li.next button.v3-i.v3-i { color: #0070f2; }
+ol.v3-check li.later .v3-cn, ol.v3-check li.later .v3-cs { color: #aab4bf; }
+ol.v3-check li.later .v3-ci { background: #f0f2f4; color: #aab4bf; }
+ol.v3-check li.later button.v3-i.v3-i { color: #c0c8d0; }
+.ai-box .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Fix / Look / Note filter in the Checks tab: the same size as the Run AI check button */
+.fpills button.fpill { padding: 1px 8px; min-height: 24px; font-size: 12px; }
+
+/* Flat look: square corners for Top Tips, pictures, tables, the steps bar, the What's next card and notes.
+   The message strip keeps its own corners. */
+#page .guidance, #page .guidance .gd-icon, #page .imgbox, #content .selected .imgbox, #page .imgbox img,
+#page table, #page th, #page td, .v3-guide, .v3-next, .v3-start, .v3-tnote { border-radius: 0 !important; }
+/* The "made N suggestions" note: no border line */
+.v3-banner { border: 0; }
+/* Close (X) in the changes bar */
+.v3-chgbar button.v3-x { display: inline-flex; align-items: center; justify-content: center; padding: 3px 6px; }
+
+/* Flat: the "Alex made N suggestions" note and the suggestion card have square corners and no border line */
+.v3-banner, .sug, .v3-banner.v3-banner, #content .sug { border: 0 !important; border-radius: 0 !important; }
+
+/* One colour for every text edit: suggestion cards and texts changed by others, everywhere and always */
+:root { --sug-bg: #fffaf0; }
+.sug, #content .sug, .hero .sug, #content [data-key].v3-chg { background: var(--sug-bg) !important; }
+/* Accept: filled blue, the same as "Show where" */
+.sug button.primary, .drawer .card button.primary { background: #0070f2; border-color: #0070f2; color: #fff; }
+.sug button.primary:hover, .drawer .card button.primary:hover { background: #0057d2; border-color: #0057d2; color: #fff; }
+
+/* The reply strip inside a suggestion has no colour of its own (only the blue line on the left): the whole card is one colour */
+.sug .v3-reply { background: transparent !important; }
+
+/* Delete a comment: a small trash icon on mouse over, then a question that covers the comment */
+.v3-reply button.v3-rdel { position: absolute; right: 0; top: 2px; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; background: none; color: #556b82; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; border-radius: 0; }
+.v3-reply:hover button.v3-rdel, .v3-reply button.v3-rdel:focus-visible { opacity: 1; }
+.v3-reply button.v3-rdel:hover { color: #aa0808; background: none; }
+@media (hover: none) { .v3-reply button.v3-rdel { opacity: 1; } }
+.v3-rconfirm { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #fff; border-left: 2px solid #aa0808; font: 13px/18px var(--font); color: #131e29; }
+.v3-rconfirm span { flex: 1; }
+
+/* Start screen: "Unfinished work" and "Since your last visit" / "Your tasks" on one row, clearly visible, for every role */
+.v3-feed { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; margin-top: 24px; }
+.v3-feed > .v3-box { border: 1px solid #d5dadd; box-shadow: none; padding: 6px 22px 18px; }
+.ws .v3-feed > .v3-box .ws-h { font: 700 22px/28px var(--brand); color: #131e29; margin: 14px 0 0; }
+
+/* Start screen: the same side space (24px) in "Continue where you stopped", "Unfinished work" and "Your tasks":
+   the titles and the texts start at the same distance from the card edge, and the links end at the same distance. */
+.ws .ws-cont { padding: 14px 24px; }
+.v3-feed > .v3-box { padding: 6px 23px 18px; }
+.ws ul.v3-tlist { margin: 0 -10px; }
+/* A task row: the text wraps inside its own block; the Open / Continue link stays at the right, on the first line */
+.v3-ti a { flex-wrap: nowrap; align-items: flex-start; }
+.v3-tmain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; flex: 1 1 auto; min-width: 0; }
+.v3-ti .v3-topen { margin-left: 0; flex: none; }
+
+/* Start screen lists: the texts sit in columns, the same in every row (like the Guidelines list):
+   name | [status] | text | Open or Continue. A column is as wide as its widest text. */
+.ws ul.v3-tlist { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 28px; }
+.ws ul.v3-tlist > .v3-ti { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.v3-ti a { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; column-gap: inherit; }
+.v3-tmain { display: contents; }
+.v3-ti .v3-topen { justify-self: end; }
+.v3-tc .v3-tnew { margin-left: 6px; white-space: nowrap; }
+/* The second box (Since your last visit / Your tasks) is wider than the first, so its columns have room */
+.v3-feed { display: flex; flex-wrap: wrap; }
+.v3-feed > .v3-box { flex: 1 1 340px; min-width: 0; }
+.v3-feed > .v3-box:nth-child(2) { flex-grow: 1.7; }
+.v3-tcol { display: flex; flex-direction: column; }
+.v3-tcol .v3-tstat { font-size: 13px; line-height: 18px; }
+
+/* Start screen lists: the same row spacing as the Guidelines list (rows 34px apart) */
+.v3-ti a { padding: 6px 10px; }
+/* On a narrow window the boxes are small: a smaller space between the columns, so the text does not break into many lines */
+@media (max-width: 1100px) { .ws ul.v3-tlist { column-gap: 14px; } }
+
+/* A list row: the texts are groups with space between them (no dot) */
+.v3-tc .v3-tg { display: inline-block; margin-right: 28px; }
+.v3-tc .v3-tg:last-of-type { margin-right: 0; }
+
+/* ---------- V4 ---------- */
+.v3-seg.done { background: #188918; }
+.v3-seg.started { background: #f5b042; }
+.v3-seg.now { outline: 2px solid #0070f2; outline-offset: 1px; }
+.v4-popbtn.v4-prof { position: fixed; top: 58px; right: 14px; z-index: 40; }
+.v4-pop { position: fixed; z-index: 60; background: #fff; border: 1px solid #d5dadd; border-radius: 12px; box-shadow: 0 8px 28px rgba(20,30,45,.18); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.v4-pop[hidden] { display: none; }
+.v4-pop.v4-prof { top: 96px; right: 14px; width: 260px; }
+.v4-pop.v4-prof .rolemenu { position: static; }
+.v4-pop.keepless { bottom: 62px; right: 14px; min-width: 220px; align-items: stretch; }
+.v4-pop #commitlink { display: flex; gap: 8px; align-items: center; }
+body.landing #morebtn { display: none; }
+.v4-away { position: fixed; left: 50%; transform: translateX(-50%); bottom: 68px; z-index: 30; display: flex; gap: 12px; align-items: center; background: #fff3d6; border: 1px solid #e8c36a; border-radius: 999px; padding: 6px 8px 6px 16px; white-space: nowrap; }
+body.landing .v4-away { display: none; }
+.assign { background: #0064d9 !important; color: #fff !important; border-color: #0064d9 !important; }
+.gate.v4-assign { min-width: 340px; max-width: 460px; }
+.gate.v4-assign select, .gate.v4-assign textarea { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+.v4-warn { background: #fff3d6; border-radius: 8px; padding: 6px 10px; }
+.v4-admin { max-width: 900px; display: flex; flex-direction: column; gap: 10px; }
+.v4-admin h2 { margin: 26px 0 0; }
+.v4-people { border-collapse: collapse; width: 100%; font-size: 14px; }
+.v4-people th, .v4-people td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid #d5dadd; }
+.v4-chk { display: inline-flex; gap: 4px; margin-right: 12px; white-space: nowrap; }
+.v4-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.v4-invite { display: flex; gap: 8px; flex-wrap: wrap; }
+.v4-invite input, .v4-invite select { padding: 6px 10px; border: 1px solid #89919a; border-radius: 8px; font: inherit; }
+.v4-found { display: flex; gap: 10px; align-items: center; min-height: 20px; }
+.v4-found img { border-radius: 50%; }
+.v4-admin button.v4-big { align-self: flex-start; font-size: 18px; padding: 14px 28px; }
+.hero-info button, .hero-info span, .hero-info a { margin-right: 18px; }
+@media (max-width: 1200px) { #bar #saved { display: none; } }
+.v4-popbtn.v4-prof { border: 0; border-radius: 999px; padding: 4px 14px; background: #fff; color: #0057d2; font: 600 13px var(--font); cursor: pointer; }
+#tabs button[hidden] { display: none; }
+body.drawer-open .v4-popbtn.v4-prof { display: none; }
+body.landing #bar { display: none; }
