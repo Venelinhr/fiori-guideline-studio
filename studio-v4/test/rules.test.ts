@@ -1,7 +1,7 @@
 // V4 rules: roles, permissions, safe save, publish state, AI findings. Run:
 // /Users/C5408360/Downloads/figma-aem-github/node_modules/.bin/tsx studio-v4/test/rules.test.ts
 import assert from "node:assert/strict";
-import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, grantsOf, savePersona, removePersona, membersLike, DEFAULT_RIGHTS, type Team, type Role } from "../access";
+import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, grantsOf, savePersona, removePersona, saveRole, labelOf, membersLike, DEFAULT_RIGHTS, type Team, type Role } from "../access";
 import { wrongArticle, saveClash, publishState, aiWritable, noticeText } from "../trust";
 
 let n = 0; const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -85,5 +85,18 @@ t("an AI instruction is not text for the article", () => {
 t("notice text says the truth when nobody gets an email", () => {
   assert.match(noticeText("writer", []), /No email/);
   assert.match(noticeText("writer", ["bob"]), /@bob/);
+});
+t("every role can be renamed, names stay unique", () => {
+  const x = saveRole(team, "writer", "Content writer", ["suggest"]);
+  assert.equal(labelOf(x, "writer"), "Content writer");
+  assert.deepEqual(rolesOf(x, "bob", "o"), ["writer"], "people stay");
+  assert.throws(() => saveRole(x, "editor", "content writer", []), /exists/);
+  assert.throws(() => savePersona(x, "", "Content writer", "editor", []), /exists/);
+  assert.equal(labelOf(saveRole(x, "writer", "UX writer", []), "writer"), "UX writer");
+  let y = savePersona(x, "", "Translator", "writer", ["suggest"]);
+  y = savePersona(y, "translator", "Localizer", "writer", ["suggest"]);
+  assert.equal(y.personas!.translator.label, "Localizer");
+  y = savePersona(y, "", "Translator", "writer", []);
+  assert.equal(y.personas!["translator-2"].label, "Translator", "old key is not written over");
 });
 console.log(`${n} checks passed`);

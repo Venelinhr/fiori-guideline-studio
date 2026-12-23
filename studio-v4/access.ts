@@ -8,6 +8,8 @@ export interface Team {
   people?: Record<string, string>; names?: Record<string, string>; _comment?: string;
   /** Changed rights of the three built-in roles. */
   rights?: Partial<Record<Role, Right[]>>;
+  /** New names of the three built-in roles. */
+  labels?: Partial<Record<Role, string>>;
   /** Extra roles the admin made: a name, the role it works like (screen and turn), its rights and its people. */
   personas?: Record<string, Persona>;
 }
@@ -20,6 +22,23 @@ export interface Grant { like: Role; rights: Right[] }
 export type Action = "edit" | "suggest" | "decide" | "assign" | "approve" | "send" | "delete" | "admin";
 
 const has = (list: string[] | undefined, login: string) => !!login && (list ?? []).some((x) => x.toLowerCase() === login.toLowerCase());
+export const DEFAULT_LABELS: Record<Role, string> = { designer: "Designer", writer: "UX writer", editor: "Editor" };
+export const labelOf = (team: Team, r: Role): string => team.labels?.[r] || DEFAULT_LABELS[r];
+/** A role name must be its own: not the name of another role. `except` is the role being renamed. */
+function cleanName(team: Team, label: string, except: string): string {
+  const name = label.trim().replace(/\s+/g, " ");
+  if (!/\p{L}/u.test(name)) throw new Error("Type a name for the role.");
+  if (name.length > 30) throw new Error("Use a name of 30 letters or less.");
+  const others = [...ROLES.filter((r) => r !== except).map((r) => labelOf(team, r)), ...Object.entries(team.personas ?? {}).filter(([k]) => k !== except).map(([, p]) => p.label), "Super admin"];
+  if (others.some((o) => o.toLowerCase() === name.toLowerCase())) throw new Error(`A role "${name}" exists already.`);
+  return name;
+}
+/** Changes the shown name and the rights of a built-in role. Its people and its place in the flow stay. */
+export function saveRole(team: Team, r: Role, label: string, rights: Right[]): Team {
+  const name = cleanName(team, label, r), labels = { ...(team.labels ?? {}) };
+  if (name === DEFAULT_LABELS[r]) delete labels[r]; else labels[r] = name;
+  return { ...team, labels, rights: { ...(team.rights ?? {}), [r]: rights } };
+}
 export const rightsOf = (team: Team, r: Role): Right[] => team.rights?.[r] ?? DEFAULT_RIGHTS[r];
 export const grantsOf = (team: Team, login: string): Grant[] => [
   ...ROLES.filter((r) => has(team[r], login)).map((r) => ({ like: r, rights: rightsOf(team, r) })),
@@ -76,12 +95,13 @@ export function removePerson(team: Team, login: string, owner: string): Team {
   return out;
 }
 
-const keyOf = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-/** Adds or changes an extra role. Its people stay. */
+const keyOf = (label: string) => label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+/** Adds or changes a role the admin made. Its people stay. The key never changes, so a rename keeps everything. */
 export function savePersona(team: Team, key: string, label: string, like: Role, rights: Right[]): Team {
-  const name = label.trim(); if (!/[a-z]/i.test(name)) throw new Error("Type a name for the role.");
-  const k = key || keyOf(name);
-  if (!key && (team.personas?.[k] || (ROLES as string[]).includes(k) || k === "admin")) throw new Error(`A role "${name}" exists already.`);
+  const name = cleanName(team, label, key);
+  let k = key || keyOf(name);
+  // An old role may still hold this key after a rename.
+  if (!key) for (let i = 2; team.personas?.[k] || (ROLES as string[]).includes(k) || k === "admin"; i++) k = `${keyOf(name)}-${i}`;
   return { ...team, personas: { ...(team.personas ?? {}), [k]: { label: name, like, rights, members: team.personas?.[k]?.members ?? [] } } };
 }
 export function removePersona(team: Team, key: string): Team {

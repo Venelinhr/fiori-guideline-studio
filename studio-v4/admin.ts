@@ -2,7 +2,7 @@
 // people, roles and rights, invite, all tasks, activity, backup, restore, view as.
 // Invitations are GitHub's own, by username. People and roles are saved in content/team.json on main.
 import * as gh from "./gh";
-import { ROLES, RIGHTS, people, rightsOf, setRoles, removePerson, savePersona, removePersona, stageRole, membersLike, type Team, type Role, type Right, type Person } from "./access";
+import { ROLES, RIGHTS, people, rightsOf, setRoles, removePerson, savePersona, removePersona, saveRole, labelOf, stageRole, membersLike, type Team, type Role, type Right, type Person } from "./access";
 
 export interface AdminDeps {
   owner: string; me: string; team: () => Team; setTeam: (t: Team) => void;
@@ -11,7 +11,6 @@ export interface AdminDeps {
   guidelines: () => { slug: string; title: string }[];
   viewAs: (role: Role | "") => void;
 }
-const NAMES: Record<Role, string> = { designer: "Designer", writer: "UX writer", editor: "Editor" };
 const STATUS: Record<string, string> = { draft: "Draft", writer: "With UX writer", designer: "With designer", editor: "In editor review", approved: "Approved", uploaded: "In AEM" };
 const h = (tag: string, cls = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const btn = (text: string, fn: () => void, cls = "") => { const b = h("button", cls, text) as HTMLButtonElement; b.type = "button"; b.addEventListener("click", fn); return b; };
@@ -19,7 +18,7 @@ const link = (text: string, href: string, out = true) => { const a = h("a", "", 
 const input = (label: string, placeholder = label) => { const i = h("input") as HTMLInputElement; i.type = "text"; i.placeholder = placeholder; i.setAttribute("aria-label", label); return i; };
 const select = (label: string, opts: [string, string][]) => { const s = h("select") as HTMLSelectElement; s.setAttribute("aria-label", label); for (const [v, t] of opts) s.add(new Option(t, v)); return s; };
 const field = (label: string, control: HTMLElement) => { const l = h("label", "v4-field"); l.append(h("span", "", label), control); return l; };
-const check = (text: string, on: boolean, value: string, off = false) => { const l = h("label", "v4-chk"); const c = h("input") as HTMLInputElement; c.type = "checkbox"; c.checked = on; c.value = value; c.disabled = off; l.append(c, document.createTextNode(text)); return { l, c }; };
+const check = (text: string, on: boolean, value: string, off = false) => { const l = h("label", "v4-chk"); const c = h("input") as HTMLInputElement; c.type = "checkbox"; c.defaultChecked = c.checked = on; c.value = value; c.disabled = off; l.append(c, document.createTextNode(text)); return { l, c }; };
 const row = (...n: (Node | string)[]) => { const d = h("div", "v4-row"); d.append(...n); return d; };
 const table = (head: string[]) => { const t = h("table", "v4-table"); const tr = h("tr"); for (const x of head) tr.append(h("th", "", x)); t.append(tr); return t; };
 const at = (t: string) => (t ? new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
@@ -48,9 +47,12 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
     const t = change(await gh.readJson<Team>("content/team.json", gh.MAIN, d.team()));
     gh.forgetSaved(gh.MAIN);
     await gh.commitFiles(gh.MAIN, [{ path: "content/team.json", content: JSON.stringify(t, null, 2) + "\n" }], message);
-    d.setTeam(t);
+    d.setTeam(t); names();
   };
   const extras = () => Object.entries(d.team().personas ?? {});
+  const NAMES = {} as Record<Role, string>;
+  const names = () => { for (const r of ROLES) NAMES[r] = labelOf(d.team(), r); };
+  names();
   const redraw: (() => unknown)[] = [];
   const refresh = () => Promise.all(redraw.map((f) => f()));
   const nameOf = (login: string) => d.team().people?.[login.toLowerCase()] || login;
@@ -78,11 +80,19 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
         const act = h("td", "v4-act");
         act.append(btn("Save", () => {
           const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
-          void save((team) => {
+          void (async () => {
+          const text = (b: { l: HTMLElement }) => b.l.textContent ?? "";
+          const added = boxes.filter((b) => b.c.checked && !b.c.defaultChecked).map(text), removed = boxes.filter((b) => !b.c.checked && b.c.defaultChecked).map(text);
+          const renamed = name.value.trim() !== p.name && !!name.value.trim();
+          if (!added.length && !removed.length && !renamed) { d.toast("Nothing changed.", "ok"); return; }
+          const what = [added.length ? `Gets: ${added.join(", ")}.` : "", removed.length ? `Loses: ${removed.join(", ")}.` : "", renamed ? `New name: ${name.value.trim()}.` : "", added.includes("Super admin") ? "A super admin can change everything, also your own rights." : ""].filter(Boolean).join(" ");
+          if (!(await d.confirm(`Change the rights of @${p.login}?`, what, "Yes, change", added.includes("Super admin") || removed.length ? "dangerfill" : "primary"))) return;
+          await save((team) => {
             const next = setRoles(team, p.login, on.filter((x) => (ROLES as string[]).includes(x)) as Role[], name.value.trim(), on.includes("admin"), on.filter((x) => x.startsWith("+")).map((x) => x.slice(1)));
             if (!next.admin?.length) throw new Error("There must be one super admin.");
             return next;
-          }, `Roles of ${p.login}`).then(() => { d.toast("Saved.", "ok"); return refresh(); }).catch(fail);
+          }, `Roles of ${p.login}`); d.toast("Saved.", "ok"); await refresh();
+          })().catch(fail);
         }, "primary"));
         if (invited) act.append(btn("Cancel invitation", () => { void (async () => {
           if (!(await d.confirm(`Cancel the invitation of @${p.login}?`, "They cannot join with it any more.", "Cancel invitation"))) return;
@@ -107,30 +117,40 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
     const draw = () => {
       host.replaceChildren();
       const team = d.team();
-      const card = (key: string, label: string, like: Role, rights: Right[], kind: "base" | "extra" | "new", members: number) => {
+      const card = (key: string, label: string, like: Role | "", rights: Right[], kind: "base" | "extra" | "new", members: number) => {
         const c = h("div", "v4-card");
-        const name = input("Role name"); name.value = label; name.disabled = kind === "base";
-        const works = select("Works like", ROLES.map((r) => [r, NAMES[r]] as [string, string])); works.value = like; works.disabled = kind === "base";
+        const name = input("Role name", kind === "new" ? "Type any new name" : "Role name"); name.value = label;
+        const works = select("Takes its turn at", [...(kind === "new" ? [["", "Choose a step…"] as [string, string]] : []), ...ROLES.map((r) => [r, `${NAMES[r]} step`] as [string, string])]); works.value = like; works.disabled = kind === "base";
         const boxes = (Object.keys(RIGHTS) as Right[]).map((r) => check(RIGHTS[r], rights.includes(r), r));
         const list = h("div", "v4-rights"); list.append(...boxes.map((b) => b.l));
-        const act = row(btn(kind === "new" ? "Create role" : "Save", () => {
+        const act = row(btn(kind === "new" ? "Create role" : "Save", () => { void (async () => {
           const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value as Right);
-          void save((x) => (kind === "base" ? { ...x, rights: { ...(x.rights ?? {}), [key]: on } } : savePersona(x, key, name.value, works.value as Role, on)), `Rights of ${name.value || key}`)
-            .then(() => { d.toast("Role saved.", "ok"); draw(); return refresh(); }).catch(fail);
-        }, "primary"));
+          const newName = name.value.trim(), who = `${members} person${members === 1 ? "" : "s"}`;
+          const change = (x: Team) => (kind === "base" ? saveRole(x, key as Role, newName, on) : savePersona(x, key, newName, works.value as Role, on));
+          if (kind !== "base" && !works.value) { d.toast("Choose the step where this role takes its turn.", "err"); return; }
+          change(d.team()); // a wrong name stops here, before the question
+          const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
+          const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && works.value !== like;
+          if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) { d.toast("Nothing changed.", "ok"); return; }
+          const what = kind === "new"
+            ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. Takes its turn at: ${works.selectedOptions[0].textContent}.`
+            : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `Turn moves to: ${works.selectedOptions[0].textContent}.` : "", `This changes ${who}.`].filter(Boolean).join(" ");
+          if (!(await d.confirm(kind === "new" ? `Create the role "${newName}"?` : `Change the role "${label}"?`, what, kind === "new" ? "Create role" : "Yes, change", removed.length ? "dangerfill" : "primary"))) return;
+          await save(change, `Role ${newName}`); d.toast("Role saved.", "ok"); draw(); await refresh();
+        })().catch(fail); }, "primary"));
         if (kind === "extra") act.append(btn("Delete role", () => { void (async () => {
           if (!(await d.confirm(`Delete the role ${label}?`, `${members} person${members === 1 ? "" : "s"} lose it. Their other roles stay.`, "Delete role"))) return;
           try { await save((x) => removePersona(x, key), `Delete role ${label}`); draw(); await refresh(); } catch (e) { fail(e); }
         })(); }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
-        c.append(field("Name", name), field("Works like (screen and turn)", works), list, act);
+        c.append(field("Name", name), field("Takes its turn at", works), list, act);
         if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
         return c;
       };
       for (const r of ROLES) host.append(card(r, NAMES[r], r, rightsOf(team, r), "base", (team[r] ?? []).length));
       for (const [k, p] of extras()) host.append(card(k, p.label, p.like, p.rights, "extra", (p.members ?? []).length));
       const admin = h("div", "v4-card"); admin.append(h("strong", "", "Super admin"), h("p", "v4-note", "Every right, plus this page. It cannot be changed, so you cannot lock yourself out.")); host.append(admin);
-      const add = btn("+ New role", () => host.insertBefore(card("", "", "writer", ["suggest"], "new", 0), add), "v4-add");
+      const add = btn("+ New role", () => { const c = card("", "", "", [], "new", 0); host.insertBefore(c, add); c.querySelector("input")?.focus(); }, "v4-add");
       host.append(add);
     };
     redraw.push(draw); draw();
