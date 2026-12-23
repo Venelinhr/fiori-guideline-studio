@@ -435,6 +435,9 @@ body.landing .v4-away { display: none; }
 .v4-state.wait { background: #fff3d6; color: #8d5200; }
 .v4-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .v4-card { border: 1px solid #d5dadd; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.v4-row[hidden] { display: none; }
+.v4-card.locked .v4-chk { color: #8396a8; }
+.v4-card.locked input[type=checkbox] { opacity: .5; }
 .v4-rights { display: flex; flex-direction: column; gap: 2px; }
 .v4-admin button.v4-add { min-height: 120px; border-style: dashed; }
 .v4-pages { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
