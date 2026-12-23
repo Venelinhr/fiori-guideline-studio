@@ -1,1 +1,11 @@
-{"status": "editor"}
+{
+  "status": "approved",
+  "signoffs": [
+    {
+      "role": "editor",
+      "name": "Venelinhr",
+      "action": "approved",
+      "time": "2026-12-23T14:15:57.127Z"
+    }
+  ]
+}
