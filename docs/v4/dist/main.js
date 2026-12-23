@@ -2355,6 +2355,7 @@ async function renderAdmin(box, d) {
     const draw = () => {
       host.replaceChildren();
       const team3 = d.team();
+      const count = (n) => n === 1 ? "1 person" : `${n} people`;
       const card2 = (key, label, like, rights, kind, members) => {
         const c = h("div", "v4-card");
         const name = input("Role name", kind === "new" ? "Type any new name" : "Role name");
@@ -2365,13 +2366,14 @@ async function renderAdmin(box, d) {
         const act = row(btn(kind === "new" ? "Create role" : "Save", () => {
           void (async () => {
             const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
-            const newName = name.value.trim(), who2 = `${members} person${members === 1 ? "" : "s"}`;
+            const newName = name.value.trim(), who2 = count(members);
             const change = (x) => kind === "base" ? saveRole(x, key, newName, on) : savePersona(x, key, newName, likeFor(on), on);
             change(d.team());
             const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
             const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && likeFor(on) !== like;
             if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) {
               d.toast("Nothing changed.", "ok");
+              draw();
               return;
             }
             const what2 = kind === "new" ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. It works at the ${NAMES[likeFor(on)]} step.` : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `It now works at the ${NAMES[likeFor(on)]} step.` : "", `This changes ${who2}.`].filter(Boolean).join(" ");
@@ -2384,7 +2386,7 @@ async function renderAdmin(box, d) {
         }, "primary"));
         if (kind === "extra") act.append(btn("Delete role", () => {
           void (async () => {
-            if (!await d.confirm(`Delete the role ${label}?`, `${members} person${members === 1 ? "" : "s"} lose it. Their other roles stay.`, "Delete role")) return;
+            if (!await d.confirm(`Delete the role ${label}?`, `Lost by ${count(members)}. Their other roles stay.`, "Delete role")) return;
             try {
               await save2((x) => removePersona(x, key), `Delete role ${label}`);
               draw();
@@ -2396,7 +2398,23 @@ async function renderAdmin(box, d) {
         }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
         c.append(field("Name", name), list, act);
-        if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
+        if (kind !== "new") {
+          act.append(btn("Cancel", () => draw()));
+          const view = row(btn("Edit", () => {
+            lock(false);
+            name.focus();
+          }));
+          const lock = (on) => {
+            name.disabled = on;
+            for (const b of boxes) b.c.disabled = on;
+            c.classList.toggle("locked", on);
+            act.hidden = on;
+            view.hidden = !on;
+          };
+          act.after(view);
+          c.append(h("p", "v4-note", count(members)));
+          lock(true);
+        }
         return c;
       };
       for (const r of ROLES) host.append(card2(r, NAMES[r], r, rightsOf(team3, r), "base", (team3[r] ?? []).length));

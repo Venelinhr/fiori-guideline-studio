@@ -117,6 +117,7 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
     const draw = () => {
       host.replaceChildren();
       const team = d.team();
+      const count = (n: number) => (n === 1 ? "1 person" : `${n} people`);
       const card = (key: string, label: string, like: Role, rights: Right[], kind: "base" | "extra" | "new", members: number) => {
         const c = h("div", "v4-card");
         const name = input("Role name", kind === "new" ? "Type any new name" : "Role name"); name.value = label;
@@ -124,12 +125,12 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
         const list = h("div", "v4-rights"); list.append(...boxes.map((b) => b.l));
         const act = row(btn(kind === "new" ? "Create role" : "Save", () => { void (async () => {
           const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value as Right);
-          const newName = name.value.trim(), who = `${members} person${members === 1 ? "" : "s"}`;
+          const newName = name.value.trim(), who = count(members);
           const change = (x: Team) => (kind === "base" ? saveRole(x, key as Role, newName, on) : savePersona(x, key, newName, likeFor(on), on));
           change(d.team()); // a wrong name stops here, before the question
           const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
           const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && likeFor(on) !== like;
-          if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) { d.toast("Nothing changed.", "ok"); return; }
+          if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) { d.toast("Nothing changed.", "ok"); draw(); return; }
           const what = kind === "new"
             ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. It works at the ${NAMES[likeFor(on)]} step.`
             : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `It now works at the ${NAMES[likeFor(on)]} step.` : "", `This changes ${who}.`].filter(Boolean).join(" ");
@@ -137,12 +138,18 @@ export async function renderAdmin(box: HTMLElement, d: AdminDeps): Promise<void>
           await save(change, `Role ${newName}`); d.toast("Role saved.", "ok"); draw(); await refresh();
         })().catch(fail); }, "primary"));
         if (kind === "extra") act.append(btn("Delete role", () => { void (async () => {
-          if (!(await d.confirm(`Delete the role ${label}?`, `${members} person${members === 1 ? "" : "s"} lose it. Their other roles stay.`, "Delete role"))) return;
+          if (!(await d.confirm(`Delete the role ${label}?`, `Lost by ${count(members)}. Their other roles stay.`, "Delete role"))) return;
           try { await save((x) => removePersona(x, key), `Delete role ${label}`); draw(); await refresh(); } catch (e) { fail(e); }
         })(); }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
         c.append(field("Name", name), list, act);
-        if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
+        if (kind !== "new") {
+          // Locked until Edit: nothing changes by a stray click. Save asks first, Cancel puts back what was there.
+          act.append(btn("Cancel", () => draw()));
+          const view = row(btn("Edit", () => { lock(false); name.focus(); }));
+          const lock = (on: boolean) => { name.disabled = on; for (const b of boxes) b.c.disabled = on; c.classList.toggle("locked", on); act.hidden = on; view.hidden = !on; };
+          act.after(view); c.append(h("p", "v4-note", count(members))); lock(true);
+        }
         return c;
       };
       for (const r of ROLES) host.append(card(r, NAMES[r], r, rightsOf(team, r), "base", (team[r] ?? []).length));
