@@ -1,7 +1,7 @@
 // V4 rules: roles, permissions, safe save, publish state, AI findings. Run:
 // /Users/C5408360/Downloads/figma-aem-github/node_modules/.bin/tsx studio-v4/test/rules.test.ts
 import assert from "node:assert/strict";
-import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, grantsOf, savePersona, removePersona, saveRole, labelOf, membersLike, DEFAULT_RIGHTS, type Team, type Role } from "../access";
+import { rolesOf, isAdmin, can, stageRole, setRoles, removePerson, people, grantsOf, savePersona, removePersona, saveRole, labelOf, likeFor, membersLike, DEFAULT_RIGHTS, type Team, type Role } from "../access";
 import { wrongArticle, saveClash, publishState, aiWritable, noticeText } from "../trust";
 
 let n = 0; const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -98,5 +98,11 @@ t("every role can be renamed, names stay unique", () => {
   assert.equal(y.personas!.translator.label, "Localizer");
   y = savePersona(y, "", "Translator", "writer", []);
   assert.equal(y.personas!["translator-2"].label, "Translator", "old key is not written over");
+});
+t("the step of a new role follows its rights", () => {
+  assert.equal(likeFor(["suggest", "assign"]), "writer");
+  assert.equal(likeFor(["edit"]), "designer");
+  assert.equal(likeFor(["edit", "approve"]), "editor");
+  assert.equal(likeFor([]), "writer");
 });
 console.log(`${n} checks passed`);

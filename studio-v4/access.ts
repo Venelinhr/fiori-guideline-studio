@@ -39,6 +39,9 @@ export function saveRole(team: Team, r: Role, label: string, rights: Right[]): T
   if (name === DEFAULT_LABELS[r]) delete labels[r]; else labels[r] = name;
   return { ...team, labels, rights: { ...(team.rights ?? {}), [r]: rights } };
 }
+/** The step where a new role takes its turn. It follows from the rights, so the admin only types a name and ticks. */
+export const likeFor = (rights: Right[]): Role =>
+  rights.some((r) => r === "approve" || r === "send" || r === "delete") ? "editor" : rights.includes("edit") || rights.includes("decide") ? "designer" : "writer";
 export const rightsOf = (team: Team, r: Role): Right[] => team.rights?.[r] ?? DEFAULT_RIGHTS[r];
 export const grantsOf = (team: Team, login: string): Grant[] => [
   ...ROLES.filter((r) => has(team[r], login)).map((r) => ({ like: r, rights: rightsOf(team, r) })),

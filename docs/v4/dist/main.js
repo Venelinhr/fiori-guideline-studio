@@ -2098,6 +2098,7 @@ function saveRole(team3, r, label, rights) {
   else labels[r] = name;
   return { ...team3, labels, rights: { ...team3.rights ?? {}, [r]: rights } };
 }
+var likeFor = (rights) => rights.some((r) => r === "approve" || r === "send" || r === "delete") ? "editor" : rights.includes("edit") || rights.includes("decide") ? "designer" : "writer";
 var rightsOf = (team3, r) => team3.rights?.[r] ?? DEFAULT_RIGHTS[r];
 var grantsOf = (team3, login) => [
   ...ROLES.filter((r) => has(team3[r], login)).map((r) => ({ like: r, rights: rightsOf(team3, r) })),
@@ -2358,9 +2359,6 @@ async function renderAdmin(box, d) {
         const c = h("div", "v4-card");
         const name = input("Role name", kind === "new" ? "Type any new name" : "Role name");
         name.value = label;
-        const works = select("Takes its turn at", [...kind === "new" ? [["", "Choose a step\u2026"]] : [], ...ROLES.map((r) => [r, `${NAMES[r]} step`])]);
-        works.value = like;
-        works.disabled = kind === "base";
         const boxes = Object.keys(RIGHTS).map((r) => check(RIGHTS[r], rights.includes(r), r));
         const list = h("div", "v4-rights");
         list.append(...boxes.map((b) => b.l));
@@ -2368,19 +2366,15 @@ async function renderAdmin(box, d) {
           void (async () => {
             const on = boxes.filter((b) => b.c.checked).map((b) => b.c.value);
             const newName = name.value.trim(), who2 = `${members} person${members === 1 ? "" : "s"}`;
-            const change = (x) => kind === "base" ? saveRole(x, key, newName, on) : savePersona(x, key, newName, works.value, on);
-            if (kind !== "base" && !works.value) {
-              d.toast("Choose the step where this role takes its turn.", "err");
-              return;
-            }
+            const change = (x) => kind === "base" ? saveRole(x, key, newName, on) : savePersona(x, key, newName, likeFor(on), on);
             change(d.team());
             const added = on.filter((r) => !rights.includes(r)).map((r) => RIGHTS[r]), removed = rights.filter((r) => !on.includes(r)).map((r) => RIGHTS[r]);
-            const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && works.value !== like;
+            const renamed = kind !== "new" && newName !== label, moved = kind === "extra" && likeFor(on) !== like;
             if (kind !== "new" && !added.length && !removed.length && !renamed && !moved) {
               d.toast("Nothing changed.", "ok");
               return;
             }
-            const what2 = kind === "new" ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. Takes its turn at: ${works.selectedOptions[0].textContent}.` : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `Turn moves to: ${works.selectedOptions[0].textContent}.` : "", `This changes ${who2}.`].filter(Boolean).join(" ");
+            const what2 = kind === "new" ? `Rights: ${on.map((r) => RIGHTS[r]).join(", ") || "none, look only"}. It works at the ${NAMES[likeFor(on)]} step.` : [renamed ? `New name: ${newName}.` : "", added.length ? `Adds: ${added.join(", ")}.` : "", removed.length ? `Removes: ${removed.join(", ")}.` : "", moved ? `It now works at the ${NAMES[likeFor(on)]} step.` : "", `This changes ${who2}.`].filter(Boolean).join(" ");
             if (!await d.confirm(kind === "new" ? `Create the role "${newName}"?` : `Change the role "${label}"?`, what2, kind === "new" ? "Create role" : "Yes, change", removed.length ? "dangerfill" : "primary")) return;
             await save2(change, `Role ${newName}`);
             d.toast("Role saved.", "ok");
@@ -2401,7 +2395,7 @@ async function renderAdmin(box, d) {
           })();
         }, "danger"));
         if (kind === "new") act.append(btn("Cancel", () => c.remove()));
-        c.append(field("Name", name), field("Takes its turn at", works), list, act);
+        c.append(field("Name", name), list, act);
         if (kind !== "new") c.append(h("p", "v4-note", `${members} person${members === 1 ? "" : "s"}`));
         return c;
       };
@@ -2411,7 +2405,7 @@ async function renderAdmin(box, d) {
       admin.append(h("strong", "", "Super admin"), h("p", "v4-note", "Every right, plus this page. It cannot be changed, so you cannot lock yourself out."));
       host.append(admin);
       const add = btn("+ New role", () => {
-        const c = card2("", "", "", [], "new", 0);
+        const c = card2("", "", "writer", [], "new", 0);
         host.insertBefore(c, add);
         c.querySelector("input")?.focus();
       }, "v4-add");
