@@ -2,7 +2,7 @@
   "meta": {
     "figmaUrl": "https://www.figma.com/design/M0n1mwb5Jv5cd2XFDH55ns/TEST",
     "fileKey": "M0n1mwb5Jv5cd2XFDH55ns",
-    "version": "1.1"
+    "version": "1.2"
   },
   "model": {
     "component": "zz-v4-test",
@@ -40,7 +40,7 @@
           },
           {
             "type": "text",
-            "html": "<h3>Component availability</h3><p>This\u00a0component\u00a0is available in the following\u00a0libraries:</p>",
+            "html": "<h3>Component availability</h3><p>This component is available in the following libraries:</p>",
             "id": "s2b0"
           },
           {
@@ -228,7 +228,7 @@
             "figmaName": "06_Expandable Text_States_v1.151",
             "caption": "Interaction states of expandable text",
             "variant": "large",
-            "alt": "Three expandable text items labeled A\u2013C showing truncated text. B displays an underlined \"Show More\" link, while A and C do not.",
+            "alt": "Three expandable text items labeled A–C showing truncated text. B displays an underlined \"Show More\" link, while A and C do not.",
             "id": "s11b1"
           },
           {
@@ -271,7 +271,7 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>Display an en dash (\u2013) to denote empty content and make values easier to scan in forms and similar contexts. \u2028The symbol may vary depending on the user's language.</p>",
+            "html": "<p>Display an en dash (–) to denote empty content and make values easier to scan in forms and similar contexts.  The symbol may vary depending on the user's language.</p>",
             "id": "s13b0"
           },
           {
@@ -280,7 +280,7 @@
             "figmaName": "08_Expandable Text_States_v1.151",
             "caption": "Expandable text - empty state",
             "variant": "large",
-            "alt": "A responsive table with columns 'Product', 'Attribute 1', and 'Attribute 2': 'Product 1' shows truncated text 'This is a product description. It provides supplementary information about the item without taking...' in the Attribute 1 column, while 'Product 2' shows a dash (\u2013) indicating no content.",
+            "alt": "A responsive table with columns 'Product', 'Attribute 1', and 'Attribute 2': 'Product 1' shows truncated text 'This is a product description. It provides supplementary information about the item without taking...' in the Attribute 1 column, while 'Product 2' shows a dash (–) indicating no content.",
             "id": "s13b1"
           },
           {
@@ -343,7 +343,7 @@
           },
           {
             "type": "text",
-            "html": "<p>For more information, see\u00a0<a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/interaction/gestures#tap-press-and-release\">Gestures</a>.</p>",
+            "html": "<p>For more information, see <a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/interaction/gestures#tap-press-and-release\">Gestures</a>.</p>",
             "id": "s16b1"
           }
         ],
@@ -364,12 +364,12 @@
           },
           {
             "type": "text",
-            "html": "<p>For more information, see\u00a0<a href=\"https://www.sap.com/design-system/fiori-design-web/v1-136/foundations/visual/cozy-compact\">Content Density</a>.</p>",
+            "html": "<p>For more information, see <a href=\"https://www.sap.com/design-system/fiori-design-web/v1-136/foundations/visual/cozy-compact\">Content Density</a>.</p>",
             "id": "s17b1"
           },
           {
             "type": "text",
-            "html": "<p>The expandable text is responsive and supports all screen sizes. It does not change size between compact and cozy content densities.</p><p>\u2028The expandable text supports inline and popover expansion on all screen sizes. On mobile, popovers don't float, they open as a full-screen overlay, making it easier to read and interact with the content.</p>",
+            "html": "<p>The expandable text is responsive and supports all screen sizes. It does not change size between compact and cozy content densities.</p><p> The expandable text supports inline and popover expansion on all screen sizes. On mobile, popovers don't float, they open as a full-screen overlay, making it easier to read and interact with the content.</p>",
             "id": "s17b2"
           }
         ],
@@ -381,7 +381,7 @@
         "blocks": [
           {
             "type": "text",
-            "html": "<p>SAP follows international standards, such as WCAG and WAI-ARIA, and strives to make our business solutions accessible and inclusive.\u00a0For more information, see\u00a0<a href=\"https://www.sap.com/design-system/fiori-design-web/discover/sap-design-system/product-standards/accessibility-in-sap-fiori\">Accessibility in SAP Fiori</a>\u00a0and the\u00a0<a href=\"https://www.sap.com/documents/2023/11/bc210d8b-977e-0010-bca6-c68f7e60039b.html\">Accessibility Design Tools Handbook</a>.\u00a0</p>",
+            "html": "<p>SAP follows international standards, such as WCAG and WAI-ARIA, and strives to make our business solutions accessible and inclusive. For more information, see <a href=\"https://www.sap.com/design-system/fiori-design-web/discover/sap-design-system/product-standards/accessibility-in-sap-fiori\">Accessibility in SAP Fiori</a> and the <a href=\"https://www.sap.com/documents/2023/11/bc210d8b-977e-0010-bca6-c68f7e60039b.html\">Accessibility Design Tools Handbook</a>. </p>",
             "id": "s18b0"
           }
         ],
@@ -458,7 +458,7 @@
           },
           {
             "type": "text",
-            "html": "<p>For more information, see\u00a0<a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/interaction/wrapping-and-truncation\">Wrapping &amp; Truncation</a> \u00a0and <a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/writing-and-wording/ux-writing/wrapping-and-truncating-text\">Wrapping and Truncating Text</a>.</p>",
+            "html": "<p>For more information, see <a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/interaction/wrapping-and-truncation\">Wrapping &amp; Truncation</a>  and <a href=\"https://www.sap.com/design-system/fiori-design-web/foundations/writing-and-wording/ux-writing/wrapping-and-truncating-text\">Wrapping and Truncating Text</a>.</p>",
             "id": "s23b2"
           }
         ],
@@ -577,7 +577,7 @@
                 },
                 {
                   "type": "text",
-                  "html": "<p>Components</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/text\">Text</a></p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/link\">Link</a>\u00a0</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/popover\">Popover</a>\u00a0</p>",
+                  "html": "<p>Components</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/text\">Text</a></p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/link\">Link</a> </p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/popover\">Popover</a> </p>",
                   "id": "s30b0"
                 }
               ],
@@ -590,7 +590,7 @@
                 },
                 {
                   "type": "text",
-                  "html": "<p>SAPUI5</p><p><a href=\"https://ui5.sap.com/#/entity/sap.m.ExpandableText\">Expandable text</a>\u00a0(samples)</p><p><a href=\"https://ui5.sap.com/#/api/sap.m.ExpandableText\">Expandable text</a>\u00a0(API reference)</p><p>UI5 Web Components</p><p><a href=\"https://ui5.github.io/webcomponents/components/ExpandableText/\">Expandable text</a></p>",
+                  "html": "<p>SAPUI5</p><p><a href=\"https://ui5.sap.com/#/entity/sap.m.ExpandableText\">Expandable text</a> (samples)</p><p><a href=\"https://ui5.sap.com/#/api/sap.m.ExpandableText\">Expandable text</a> (API reference)</p><p>UI5 Web Components</p><p><a href=\"https://ui5.github.io/webcomponents/components/ExpandableText/\">Expandable text</a></p>",
                   "id": "s31b0"
                 }
               ],
@@ -644,7 +644,7 @@
                 },
                 {
                   "type": "text",
-                  "html": "<p>Components</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/text\">Text</a></p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/link\">Link</a>\u00a0</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/popover\">Popover</a>\u00a0</p>",
+                  "html": "<p>Components</p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/text\">Text</a></p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/link\">Link</a> </p><p><a href=\"https://www.sap.com/design-system/fiori-design-web/v1-151/ui-elements/popover\">Popover</a> </p>",
                   "id": "s35b0"
                 }
               ],
@@ -657,7 +657,7 @@
                 },
                 {
                   "type": "text",
-                  "html": "<p>SAPUI5</p><p><a href=\"https://ui5.sap.com/#/entity/sap.m.ExpandableText\">Expandable text</a>\u00a0(samples)</p><p><a href=\"https://ui5.sap.com/#/api/sap.m.ExpandableText\">Expandable text</a>\u00a0(API reference)</p><p>UI5 Web Components</p><p><a href=\"https://ui5.github.io/webcomponents/components/ExpandableText/\">Expandable text</a></p>",
+                  "html": "<p>SAPUI5</p><p><a href=\"https://ui5.sap.com/#/entity/sap.m.ExpandableText\">Expandable text</a> (samples)</p><p><a href=\"https://ui5.sap.com/#/api/sap.m.ExpandableText\">Expandable text</a> (API reference)</p><p>UI5 Web Components</p><p><a href=\"https://ui5.github.io/webcomponents/components/ExpandableText/\">Expandable text</a></p>",
                   "id": "s36b0"
                 }
               ],
