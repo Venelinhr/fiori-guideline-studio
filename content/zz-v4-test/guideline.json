@@ -13,11 +13,6 @@
         "noTitle": true,
         "blocks": [
           {
-            "type": "text",
-            "id": "zzsample",
-            "html": "<p>Your introduction text.</p>"
-          },
-          {
             "type": "message-strip",
             "style": "information",
             "html": "<p>This guideline now covers both SAPUI5 and SAP Web Components. Learn More.</p>",
